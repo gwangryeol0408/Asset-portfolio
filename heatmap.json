@@ -1,0 +1,20 @@
+{
+ "_note": "시세 탭 히트맵 종목(공개). 섹터별 대표 대형주, 타일 크기는 동일.",
+ "us": [
+  {"name": "기술", "tickers": [{"tk": "NVDA", "name": "엔비디아"}, {"tk": "AAPL", "name": "애플"}, {"tk": "MSFT", "name": "마이크로소프트"}, {"tk": "AVGO", "name": "브로드컴"}, {"tk": "ORCL", "name": "오라클"}, {"tk": "AMD", "name": "AMD"}]},
+  {"name": "커뮤니케이션", "tickers": [{"tk": "GOOGL", "name": "알파벳"}, {"tk": "META", "name": "메타"}, {"tk": "NFLX", "name": "넷플릭스"}]},
+  {"name": "소비재", "tickers": [{"tk": "AMZN", "name": "아마존"}, {"tk": "TSLA", "name": "테슬라"}, {"tk": "WMT", "name": "월마트"}, {"tk": "COST", "name": "코스트코"}]},
+  {"name": "금융", "tickers": [{"tk": "JPM", "name": "JP모건"}, {"tk": "V", "name": "비자"}, {"tk": "MA", "name": "마스터카드"}, {"tk": "BAC", "name": "BoA"}]},
+  {"name": "헬스케어", "tickers": [{"tk": "LLY", "name": "일라이릴리"}, {"tk": "UNH", "name": "유나이티드헬스"}, {"tk": "JNJ", "name": "J&J"}]},
+  {"name": "에너지 · 산업", "tickers": [{"tk": "XOM", "name": "엑슨모빌"}, {"tk": "CVX", "name": "셰브론"}, {"tk": "GE", "name": "GE"}, {"tk": "CAT", "name": "캐터필러"}]}
+ ],
+ "kr": [
+  {"name": "반도체", "tickers": [{"tk": "005930", "name": "삼성전자"}, {"tk": "000660", "name": "SK하이닉스"}]},
+  {"name": "2차전지 · 소재", "tickers": [{"tk": "373220", "name": "LG에너지솔루션"}, {"tk": "006400", "name": "삼성SDI"}, {"tk": "005490", "name": "POSCO홀딩스"}]},
+  {"name": "자동차", "tickers": [{"tk": "005380", "name": "현대차"}, {"tk": "000270", "name": "기아"}, {"tk": "012330", "name": "현대모비스"}]},
+  {"name": "바이오", "tickers": [{"tk": "207940", "name": "삼성바이오로직스"}, {"tk": "068270", "name": "셀트리온"}]},
+  {"name": "금융", "tickers": [{"tk": "105560", "name": "KB금융"}, {"tk": "055550", "name": "신한지주"}, {"tk": "086790", "name": "하나금융지주"}]},
+  {"name": "인터넷", "tickers": [{"tk": "035420", "name": "NAVER"}, {"tk": "035720", "name": "카카오"}]},
+  {"name": "방산 · 조선 · 전력", "tickers": [{"tk": "012450", "name": "한화에어로스페이스"}, {"tk": "329180", "name": "HD현대중공업"}, {"tk": "042660", "name": "한화오션"}, {"tk": "034020", "name": "두산에너빌리티"}, {"tk": "010120", "name": "LS ELECTRIC"}]}
+ ]
+}

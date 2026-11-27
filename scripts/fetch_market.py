@@ -58,11 +58,11 @@ def rnd(v):
 
 
 def ohlc(df):
-    """DataFrame -> [[t, o, h, l, c], ...] (missing o/h/l fall back to close)."""
+    """DataFrame -> [[t, o, h, l, c, v], ...] (missing o/h/l fall back to close, v to 0)."""
     out = []
     if df is None or df.empty:
         return out
-    cols = {k: (df[k] if k in df else None) for k in ("Open", "High", "Low", "Close")}
+    cols = {k: (df[k] if k in df else None) for k in ("Open", "High", "Low", "Close", "Volume")}
     for i, ts in enumerate(df.index):
         c = _f(cols["Close"].iloc[i])
         if c is None:
@@ -71,7 +71,8 @@ def ohlc(df):
         o = c if o is None else o
         h = max(c, o) if h is None else h
         l = min(c, o) if l is None else l
-        out.append([int(ts.timestamp()), rnd(o), rnd(h), rnd(l), rnd(c)])
+        v = _f(cols["Volume"].iloc[i]) if cols["Volume"] is not None else None
+        out.append([int(ts.timestamp()), rnd(o), rnd(h), rnd(l), rnd(c), int(v or 0)])
     return out
 
 
@@ -107,14 +108,16 @@ def spark(bars):
 def aggregate(bars, keyfn):
     """Merge bars into larger candles; keyfn maps a bar's local date to its group."""
     out, cur, k0 = [], None, None
-    for t, o, h, l, c in bars:
+    for b in bars:
+        t, o, h, l, c = b[:5]
+        v = b[5] if len(b) > 5 else 0
         k = keyfn(datetime.fromtimestamp(t + 12 * 3600, timezone.utc).date())  # +12h: exchange-midnight stamps -> right date
         if k != k0:
             if cur:
                 out.append(cur)
-            cur, k0 = [t, o, h, l, c], k
+            cur, k0 = [t, o, h, l, c, v], k
         else:
-            cur[2], cur[3], cur[4] = max(cur[2], h), min(cur[3], l), c
+            cur[2], cur[3], cur[4], cur[5] = max(cur[2], h), min(cur[3], l), c, cur[5] + v
     if cur:
         out.append(cur)
     return out
@@ -164,7 +167,7 @@ def fred(series_id):
             x = float(v)
         except ValueError:
             continue
-        d1.append([t, x, x, x, x])
+        d1.append([t, x, x, x, x, 0])
     allbars = d1
     d1 = d1[-2600:]
     year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400]
@@ -225,6 +228,123 @@ def load_watchlist():
     return res
 
 
+def load_heat():
+    try:
+        with open("heatmap.json", encoding="utf-8") as f:
+            h = json.load(f)
+        return {"us": h.get("us", []), "kr": h.get("kr", [])}
+    except (FileNotFoundError, ValueError):
+        return {"us": [], "kr": []}
+
+
+def heat_quotes(tickers, skip):
+    """One batched daily download for heatmap names (light: no intraday spark)."""
+    syms = {tk: (tk + ".KS" if kr_code(tk) else tk) for tk in tickers if tk not in skip}
+    out = {}
+    if not syms:
+        return out
+    try:
+        df = yf.download(list(syms.values()), period="1y", interval="1d", group_by="ticker",
+                         auto_adjust=False, threads=True, progress=False)
+    except Exception as e:
+        print("  heat download failed:", e)
+        return out
+    for tk, s in syms.items():
+        try:
+            d1 = ohlc(df[s].dropna(how="all"))
+        except Exception:
+            d1 = []
+        if len(d1) < 2:
+            continue
+        last = d1[-1]
+        wk = [b for b in d1 if b[0] >= last[0] - 7 * 86400]
+        yr = d1
+        out[tk] = {"sym": s, "cur": "KRW" if kr_code(tk) else "USD", "stale": False, "light": True,
+                   "last": last[4], "ts": last[0], "prev": d1[-2][4],
+                   "spark": {"d": [], "w": [[wk[0][0], wk[0][4]], [last[0], last[4]]], "y": [[yr[0][0], yr[0][4]], [last[0], last[4]]]}}
+        write_hist("q_" + tk, {"d1": d1, "w1": aggregate(d1, lambda d: d.isocalendar()[:2]), "y1": aggregate(d1, lambda d: d.year)})
+    return out
+
+
+KST = timezone(timedelta(hours=9))
+
+
+def accrue(c, today):
+    """Mirror of the app's CMA/RP interest: balance as of today (KST date)."""
+    rates = sorted([r for r in c.get("rates", []) if r.get("from")], key=lambda r: r["from"])
+    amt = float(c.get("amount") or 0)
+    if not rates or not c.get("asOf"):
+        return amt
+    k = 1 if c.get("tax") is False else 0.846
+    cmp = c.get("comp") != "simple"
+    d = datetime.strptime(c["asOf"], "%Y-%m-%d").date()
+    mat = datetime.strptime(c["maturity"], "%Y-%m-%d").date() if c.get("maturity") else None
+    bal = amt
+    while d < today:
+        if mat and d >= mat:
+            break
+        r = float(rates[0]["rate"])
+        for x in rates:
+            if x["from"] <= d.isoformat():
+                r = float(x["rate"])
+        bal += (bal if cmp else amt) * r / 36500 * k
+        d += timedelta(days=1)
+    return bal
+
+
+def snapshot(items, quotes):
+    """Append one point per trading day to app/data/history.json (committed by the workflow).
+    Recorded on the first run after 07:00 KST for the previous KST day (KR + US both closed)."""
+    now = datetime.now(KST)
+    forced = os.environ.get("SNAPSHOT_DAY")  # testing / manual backfill of a single day
+    if forced:
+        day = datetime.strptime(forced, "%Y-%m-%d").date()
+    else:
+        if now.hour < 7:
+            return False
+        day = (now - timedelta(days=1)).date()
+        if day.weekday() >= 5:
+            return False
+    path = "app/data/history.json"
+    try:
+        with open(path, encoding="utf-8") as f:
+            hist_ = json.load(f)
+    except (FileNotFoundError, ValueError):
+        hist_ = {"_note": "일별 총자산 기록(장 마감 후 1회).", "points": []}
+    if any(p.get("d") == day.isoformat() for p in hist_["points"]):
+        return False
+    try:
+        with open("app/data/portfolio.json", encoding="utf-8") as f:
+            pf = json.load(f)
+    except (FileNotFoundError, ValueError):
+        return False
+    fx_q = items.get("usdkrw", {}).get("last")
+    fx = fx_q if (pf.get("fxAuto", True) and fx_q) else float(pf.get("fx") or 0)
+    total = cost = 0.0
+    for h in pf.get("holdings", []):
+        tk = h.get("tk")
+        man = pf.get("prices", {}).get(tk, {})
+        cur = man.get("cur") or quotes.get(tk, {}).get("cur", "KRW")
+        p = quotes.get(tk, {}).get("last") or float(man.get("p") or 0)
+        r = fx if cur == "USD" else 1
+        total += float(h.get("qty") or 0) * p * r
+        cost += float(h.get("qty") or 0) * float(h.get("avg") or 0) * r
+    for c in pf.get("cash", []):
+        r = fx if c.get("cur") == "USD" else 1
+        total += accrue(c, now.date()) * r
+        cost += float(c.get("amount") or 0) * r
+    pt = {"d": day.isoformat(), "total": round(total), "cost": round(cost)}
+    for k in ("spx", "ndx", "kospi", "kosdaq"):
+        if items.get(k, {}).get("last"):
+            pt[k] = items[k]["last"]
+    hist_["points"].append(pt)
+    with open(path, "w", encoding="utf-8") as f:  # one point per line keeps daily commits readable
+        f.write('{"_note": ' + json.dumps(hist_.get("_note", ""), ensure_ascii=False) + ', "points": [\n'
+                + ",\n".join(json.dumps(p, ensure_ascii=False) for p in hist_["points"]) + "\n]}\n")
+    print("snapshot", pt)
+    return True
+
+
 def main():
     prev_all = (get_json(f"{PREV}/market.json") if PREV else None) or {}
     prev_items, prev_quotes = prev_all.get("items", {}), prev_all.get("quotes", {})
@@ -270,13 +390,26 @@ def main():
             fallback_hist(hk)
         time.sleep(0.4)
 
+    heat = load_heat()
+    heat_tk = [t["tk"] for m in ("us", "kr") for g in heat[m] for t in g.get("tickers", [])]
+    hq = heat_quotes(list(dict.fromkeys(heat_tk)), set(quotes))
+    for tk in heat_tk:
+        if tk not in quotes and tk not in hq and tk in prev_quotes:
+            hq[tk] = {**prev_quotes[tk], "stale": True}
+    quotes.update(hq)
+    print(f"heat {len(hq)}/{len(set(heat_tk) - set(tickers))}")
+
+    snapshot(items, quotes)
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+    if os.path.exists("app/data/history.json"):
+        with open("app/data/history.json", encoding="utf-8") as f, open(os.path.join(OUT, "data", "history.json"), "w", encoding="utf-8") as g:
+            g.write(f.read())
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups()}
+               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups(), "heat": heat}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
-    print(f"quotes {sum(1 for q in quotes.values() if not q['stale'])}/{len(tickers)}")
+    print(f"quotes {sum(1 for tk in tickers if tk in quotes and not quotes[tk]['stale'])}/{len(tickers)}")
     if not items:
         sys.exit(1)
 
