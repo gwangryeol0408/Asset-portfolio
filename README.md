@@ -8,7 +8,7 @@
 
 ## 구조
 - `app/` — 정적 웹앱(PWA). 보유 내역은 `app/data/portfolio.json`에서 불러오고, 기기에서 고친 내용과 메모는 localStorage에 저장
-- `scripts/fetch_market.py` — Yahoo Finance(yfinance)에서 지표를 받아 `data/market.json` 생성
+- `scripts/fetch_market.py` — Yahoo Finance(yfinance)에서 받아 `data/market.json`(요약)과 `data/h/<종목>.json`(5분봉 10일·1시간봉 6개월·일봉 5년) 생성
 - `.github/workflows/market.yml` — 15분마다 데이터 갱신 후 GitHub Pages 배포
 
 ## 설정

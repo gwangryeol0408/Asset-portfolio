@@ -1,8 +1,14 @@
-"""Fetch market indicators and write <out>/data/market.json.
+"""Fetch market indicators + held tickers.
+
+Writes
+  <out>/data/market.json        small summary: last, prev close, sparklines (1d/1w/1y)
+  <out>/data/h/<key>.json       full candle history for the chart sheet:
+                                m5 = 5-min bars (~10 days), h1 = 1-hour bars (~6 months),
+                                d1 = daily bars (~5 years); rows are [t, open, high, low, close]
 
 Usage: python scripts/fetch_market.py <out_dir>
-Env PREV_URL: URL of the currently deployed market.json, used as a fallback
-when a symbol fails this run (so one bad fetch never blanks a card).
+Env PREV_URL: base URL of the deployed site's data/ folder; used as a fallback
+when a symbol fails this run, so one bad fetch never blanks a card or chart.
 """
 import csv
 import io
@@ -12,11 +18,12 @@ import os
 import sys
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import yfinance as yf
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
+PREV = os.environ.get("PREV_URL", "").rstrip("/")
 
 # id, display name, Yahoo symbol candidates, unit, trades ~24h, note
 ITEMS = [
@@ -34,8 +41,8 @@ ITEMS = [
     ("us2y", "미국채 2년", ["2YY=F"], "pct", True, "CBOT 2년 금리 선물 기준 수익률"),
     ("us10y", "미국채 10년", ["^TNX"], "pct", False, ""),
 ]
-
 FRED_FALLBACK = {"us2y": "DGS2", "us10y": "DGS10"}
+SPARK_POINTS = 90
 
 
 def _f(x):
@@ -46,96 +53,123 @@ def _f(x):
     return None if math.isnan(v) else v
 
 
-def clean(df, hl=False):
-    """[[ts, close]] or, with hl, [[ts, close, high, low, open]] (daily candles + indicators)."""
+def rnd(v):
+    return round(v, 2 if abs(v) >= 100 else 4)
+
+
+def ohlc(df):
+    """DataFrame -> [[t, o, h, l, c], ...] (missing o/h/l fall back to close)."""
     out = []
     if df is None or df.empty:
         return out
-    highs = df["High"] if hl and "High" in df else None
-    lows = df["Low"] if hl and "Low" in df else None
-    opens = df["Open"] if hl and "Open" in df else None
-    for i, (ts, c) in enumerate(zip(df.index, df["Close"])):
-        v = _f(c)
-        if v is None:
+    cols = {k: (df[k] if k in df else None) for k in ("Open", "High", "Low", "Close")}
+    for i, ts in enumerate(df.index):
+        c = _f(cols["Close"].iloc[i])
+        if c is None:
             continue
-        nd = 2 if abs(v) >= 100 else 4  # keep the file small: cents are enough above 100
-        row = [int(ts.timestamp()), round(v, nd)]
-        if hl:
-            h = _f(highs.iloc[i]) if highs is not None else None
-            l = _f(lows.iloc[i]) if lows is not None else None
-            o = _f(opens.iloc[i]) if opens is not None else None
-            row += [round(h if h is not None else v, nd), round(l if l is not None else v, nd), round(o if o is not None else v, nd)]
-        out.append(row)
+        o, h, l = (_f(cols[k].iloc[i]) if cols[k] is not None else None for k in ("Open", "High", "Low"))
+        o = c if o is None else o
+        h = max(c, o) if h is None else h
+        l = min(c, o) if l is None else l
+        out.append([int(ts.timestamp()), rnd(o), rnd(h), rnd(l), rnd(c)])
     return out
 
 
-def hist(sym, period, interval, hl=False):
+def hist(sym, **kw):
     for attempt in range(3):
         try:
-            return clean(yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=False), hl)
+            return ohlc(yf.Ticker(sym).history(auto_adjust=False, **kw))
         except Exception as e:  # network hiccup or Yahoo throttling
-            print(f"  {sym} {period}/{interval} attempt {attempt + 1} failed: {e}")
+            print(f"  {sym} {kw} attempt {attempt + 1} failed: {e}")
             time.sleep(3 * (attempt + 1))
     return []
 
 
-def session_start(pts):
-    """Index of the first bar of the latest session (gap > 3h ends a session)."""
-    i = len(pts) - 1
-    while i > 0 and pts[i][0] - pts[i - 1][0] < 3 * 3600:
+def session_start(bars):
+    """Index of the first bar of the latest session (a gap > 3h ends a session)."""
+    i = len(bars) - 1
+    while i > 0 and bars[i][0] - bars[i - 1][0] < 3 * 3600:
         i -= 1
     return i
 
 
+def spark(bars):
+    """Close-only, down-sampled to ~SPARK_POINTS, always keeping the last point."""
+    if not bars:
+        return []
+    step = max(1, math.ceil(len(bars) / SPARK_POINTS))
+    pts = [[b[0], b[4]] for b in bars[::step]]
+    if pts[-1][0] != bars[-1][0]:
+        pts.append([bars[-1][0], bars[-1][4]])
+    return pts
+
+
 def build(sym, h24):
-    intraday = hist(sym, "5d", "5m")
-    week = hist(sym, "5d", "30m")
-    year = hist(sym, "2y", "1d", hl=True)  # 2y so 200-day MA / Ichimoku are complete over the 1y view
-    if not intraday and not year:
-        return None
-    last = (intraday or year)[-1]
-    if intraday:
+    now = datetime.now(timezone.utc)
+    m5 = hist(sym, start=(now - timedelta(days=10)).strftime("%Y-%m-%d"), interval="5m")
+    h1 = hist(sym, period="6mo", interval="60m")
+    d1 = hist(sym, period="5y", interval="1d")
+    if not (m5 or h1 or d1):
+        return None, None
+    lastbar = (m5 or h1 or d1)[-1]
+    if m5:
         if h24:
-            cut = intraday[-1][0] - 86400
-            day = [p for p in intraday if p[0] >= cut]
+            day = [b for b in m5 if b[0] >= m5[-1][0] - 86400]
             prev = day[0][1]
         else:
-            i = session_start(intraday)
-            day = intraday[i:]
-            start = day[0][0]
-            older = [p for p in year if p[0] < start - 20 * 3600]  # skip today's daily bar (stamped ~9-14h before the open)
-            prev = older[-1][1] if older else (intraday[i - 1][1] if i > 0 else day[0][1])
+            i = session_start(m5)
+            day = m5[i:]
+            older = [b for b in d1 if b[0] < day[0][0] - 20 * 3600]  # skip today's daily bar
+            prev = older[-1][4] if older else (m5[i - 1][4] if i > 0 else day[0][1])
     else:
-        day, prev = [], (year[-2][1] if len(year) > 1 else last[1])
-    return {"last": last[1], "ts": last[0], "prev": prev,
-            "ranges": {"d": day, "w": week or year[-6:], "y": year}}
+        day, prev = [], (d1[-2][4] if len(d1) > 1 else lastbar[4])
+    src_w = h1 or d1
+    week = [b for b in src_w if b[0] >= src_w[-1][0] - 7 * 86400] if src_w else []
+    year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400] if d1 else []
+    summary = {"last": lastbar[4], "ts": lastbar[0], "prev": prev,
+               "spark": {"d": spark(day), "w": spark(week), "y": spark(year)}}
+    return summary, {"m5": m5, "h1": h1, "d1": d1}
 
 
 def fred(series_id):
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
     with urllib.request.urlopen(url, timeout=30) as r:
         rows = list(csv.reader(io.StringIO(r.read().decode())))[1:]
-    pts = []
+    d1 = []
     for d, v in rows:
         try:
-            pts.append([int(datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()), float(v)])
+            t = int(datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+            x = float(v)
         except ValueError:
             continue
-    year = pts[-260:]
-    return {"last": year[-1][1], "ts": year[-1][0], "prev": year[-2][1],
-            "ranges": {"d": [], "w": year[-6:], "y": year}}
+        d1.append([t, x, x, x, x])
+    d1 = d1[-1300:]
+    year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400]
+    summary = {"last": d1[-1][4], "ts": d1[-1][0], "prev": d1[-2][4],
+               "spark": {"d": [], "w": spark(d1[-6:]), "y": spark(year)}}
+    return summary, {"m5": [], "h1": [], "d1": d1}
 
 
-def load_prev():
-    url = os.environ.get("PREV_URL")
-    if not url:
-        return {}
+def get_json(url):
     try:
         with urllib.request.urlopen(url + "?t=" + str(int(time.time())), timeout=20) as r:
             return json.load(r)
     except Exception as e:
-        print("no previous data:", e)
-        return {}
+        print("  no previous:", url, e)
+        return None
+
+
+def write_hist(key, data):
+    os.makedirs(os.path.join(OUT, "data", "h"), exist_ok=True)
+    with open(os.path.join(OUT, "data", "h", key + ".json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
+
+
+def fallback_hist(key):
+    if PREV:
+        old = get_json(f"{PREV}/h/{key}.json")
+        if old:
+            write_hist(key, old)
 
 
 def kr_code(t):
@@ -147,8 +181,7 @@ def load_watchlist():
     out = []
     try:
         with open("app/data/portfolio.json", encoding="utf-8") as f:
-            pf = json.load(f)
-        out += [h.get("tk", "") for h in pf.get("holdings", [])]
+            out += [h.get("tk", "") for h in json.load(f).get("holdings", [])]
     except (FileNotFoundError, ValueError):
         pass
     try:
@@ -158,62 +191,65 @@ def load_watchlist():
         pass
     seen, res = set(), []
     for t in (str(x).strip() for x in out):
-        if t and not t.startswith("M-") and not t.startswith("CASH") and t not in seen:
+        if t and not t.startswith(("M-", "CASH")) and t not in seen:
             seen.add(t)
             res.append(t)
     return res
 
 
-def fetch_quotes(prev_quotes):
-    quotes = {}
-    for tk in load_watchlist():
-        print("quote", tk)
-        cands = [tk + ".KS", tk + ".KQ"] if kr_code(tk) else [tk]
-        data = None
-        for s in cands:
-            data = build(s, False)
-            if data:
-                quotes[tk] = {"sym": s, "cur": "KRW" if kr_code(tk) else "USD", "stale": False, **data}
-                break
-        if not data and tk in prev_quotes:
-            quotes[tk] = {**prev_quotes[tk], "stale": True}
-        time.sleep(0.4)
-    return quotes
-
-
 def main():
-    prev_all = load_prev()
-    prev_items = prev_all.get("items", {})
+    prev_all = (get_json(f"{PREV}/market.json") if PREV else None) or {}
+    prev_items, prev_quotes = prev_all.get("items", {}), prev_all.get("quotes", {})
+
     items, ok = {}, 0
     for key, name, syms, unit, h24, note in ITEMS:
         print("fetch", key)
-        data, used = None, None
+        summary, data, used = None, None, None
         for s in syms:
-            data = build(s, h24)
-            if data:
+            summary, data = build(s, h24)
+            if summary:
                 used = s
                 break
-        if not data and key in FRED_FALLBACK:
+        if not summary and key in FRED_FALLBACK:
             try:
-                data, used = fred(FRED_FALLBACK[key]), "FRED " + FRED_FALLBACK[key]
+                summary, data = fred(FRED_FALLBACK[key])
+                used = "FRED " + FRED_FALLBACK[key]
                 note = (note + " · " if note else "") + "FRED 일별 종가"
             except Exception as e:
                 print("  fred failed:", e)
-        if data:
+        if summary:
             ok += 1
-            items[key] = {"name": name, "sym": used, "unit": unit, "note": note, "stale": False, **data}
-        elif key in prev_items:
+            items[key] = {"name": name, "sym": used, "unit": unit, "note": note, "stale": False, **summary}
+            write_hist(key, data)
+        elif key in prev_items and "spark" in prev_items[key]:
             items[key] = {**prev_items[key], "stale": True}
-        time.sleep(0.5)
-    quotes = fetch_quotes(prev_all.get("quotes", {}))
-    print(f"quotes {sum(1 for q in quotes.values() if not q['stale'])}/{len(load_watchlist())}")
+            fallback_hist(key)
+        time.sleep(0.4)
+
+    quotes, tickers = {}, load_watchlist()
+    for tk in tickers:
+        print("quote", tk)
+        hk = "q_" + tk
+        summary = None
+        for s in ([tk + ".KS", tk + ".KQ"] if kr_code(tk) else [tk]):
+            summary, data = build(s, False)
+            if summary:
+                quotes[tk] = {"sym": s, "cur": "KRW" if kr_code(tk) else "USD", "stale": False, **summary}
+                write_hist(hk, data)
+                break
+        if not summary and tk in prev_quotes and "spark" in prev_quotes[tk]:
+            quotes[tk] = {**prev_quotes[tk], "stale": True}
+            fallback_hist(hk)
+        time.sleep(0.4)
+
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
-    if ok == 0 and not items:
+    print(f"quotes {sum(1 for q in quotes.values() if not q['stale'])}/{len(tickers)}")
+    if not items:
         sys.exit(1)
 
 
