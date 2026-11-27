@@ -38,25 +38,39 @@ ITEMS = [
 FRED_FALLBACK = {"us2y": "DGS2", "us10y": "DGS10"}
 
 
-def clean(df):
+def _f(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+def clean(df, hl=False):
+    """[[ts, close]] or, with hl, [[ts, close, high, low]] (daily bars for indicators)."""
     out = []
     if df is None or df.empty:
         return out
-    for ts, c in zip(df.index, df["Close"]):
-        try:
-            v = float(c)
-        except (TypeError, ValueError):
+    highs = df["High"] if hl and "High" in df else None
+    lows = df["Low"] if hl and "Low" in df else None
+    for i, (ts, c) in enumerate(zip(df.index, df["Close"])):
+        v = _f(c)
+        if v is None:
             continue
-        if math.isnan(v):
-            continue
-        out.append([int(ts.timestamp()), round(v, 4)])
+        nd = 2 if abs(v) >= 100 else 4  # keep the file small: cents are enough above 100
+        row = [int(ts.timestamp()), round(v, nd)]
+        if hl:
+            h = _f(highs.iloc[i]) if highs is not None else None
+            l = _f(lows.iloc[i]) if lows is not None else None
+            row += [round(h if h is not None else v, nd), round(l if l is not None else v, nd)]
+        out.append(row)
     return out
 
 
-def hist(sym, period, interval):
+def hist(sym, period, interval, hl=False):
     for attempt in range(3):
         try:
-            return clean(yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=False))
+            return clean(yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=False), hl)
         except Exception as e:  # network hiccup or Yahoo throttling
             print(f"  {sym} {period}/{interval} attempt {attempt + 1} failed: {e}")
             time.sleep(3 * (attempt + 1))
@@ -74,7 +88,7 @@ def session_start(pts):
 def build(sym, h24):
     intraday = hist(sym, "5d", "5m")
     week = hist(sym, "5d", "30m")
-    year = hist(sym, "1y", "1d")
+    year = hist(sym, "2y", "1d", hl=True)  # 2y so 200-day MA / Ichimoku are complete over the 1y view
     if not intraday and not year:
         return None
     last = (intraday or year)[-1]
