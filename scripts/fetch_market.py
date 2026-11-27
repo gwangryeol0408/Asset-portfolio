@@ -116,14 +116,44 @@ def load_prev():
         return {}
     try:
         with urllib.request.urlopen(url + "?t=" + str(int(time.time())), timeout=20) as r:
-            return json.load(r).get("items", {})
+            return json.load(r)
     except Exception as e:
         print("no previous data:", e)
         return {}
 
 
+def kr_code(t):
+    return len(t) == 6 and t[0].isdigit()
+
+
+def load_watchlist():
+    try:
+        with open("watchlist.json", encoding="utf-8") as f:
+            return [str(t).strip() for t in json.load(f).get("tickers", []) if str(t).strip()]
+    except FileNotFoundError:
+        return []
+
+
+def fetch_quotes(prev_quotes):
+    quotes = {}
+    for tk in load_watchlist():
+        print("quote", tk)
+        cands = [tk + ".KS", tk + ".KQ"] if kr_code(tk) else [tk]
+        data = None
+        for s in cands:
+            data = build(s, False)
+            if data:
+                quotes[tk] = {"sym": s, "cur": "KRW" if kr_code(tk) else "USD", "stale": False, **data}
+                break
+        if not data and tk in prev_quotes:
+            quotes[tk] = {**prev_quotes[tk], "stale": True}
+        time.sleep(0.4)
+    return quotes
+
+
 def main():
-    prev_items = load_prev()
+    prev_all = load_prev()
+    prev_items = prev_all.get("items", {})
     items, ok = {}, 0
     for key, name, syms, unit, h24, note in ITEMS:
         print("fetch", key)
@@ -145,9 +175,11 @@ def main():
         elif key in prev_items:
             items[key] = {**prev_items[key], "stale": True}
         time.sleep(0.5)
+    quotes = fetch_quotes(prev_all.get("quotes", {}))
+    print(f"quotes {sum(1 for q in quotes.values() if not q['stale'])}/{len(load_watchlist())}")
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "order": [i[0] for i in ITEMS], "items": items}
+               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
