@@ -204,7 +204,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 </div></header>
 
 <main class="band"><div class="wrap">
-  <div id="empty" class="empty" hidden><p style="margin:0 0 12px">이 기기(이 앱)에는 아직 보유 종목이 없어요. 보유 내역은 기기마다 따로 저장돼서, 처음 한 번은 백업 파일을 불러와야 해요.</p><p class="btns"><button class="pri" id="emptyFile">백업 파일 불러오기</button><button id="emptyPaste">백업 내용 붙여넣기</button></p></div>
+  <div id="empty" class="empty" hidden><p style="margin:0 0 12px">보유 내역을 불러오는 중이에요. 계속 비어 있으면 인터넷 연결을 확인하거나, 백업을 직접 불러오세요.</p><p class="btns"><button class="pri" id="emptyFile">백업 파일 불러오기</button><button id="emptyPaste">백업 내용 붙여넣기</button></p></div>
   <div class="grid" id="bars"></div>
 
   <section style="margin-top:36px">
@@ -221,6 +221,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 
   <details class="edit" id="edit" style="margin-top:36px">
     <summary>보유 종목 · 시세 편집</summary>
+    <p class="note" style="margin:0 0 14px">보유 내역은 Claude가 GitHub 파일로 관리해요. 여기서 고친 내용은 이 기기에만 반영되고, Claude가 다음에 업데이트하면 그 내용으로 바뀌어요. 매수·매도 후에는 증권사 화면 스크린샷을 Claude에게 보내주세요. 메모는 이 기기에만 저장돼요.</p>
     <div class="sec"><h3>환율</h3>
       <div class="fl">
         <label class="chk full"><input type="checkbox" id="fxAuto">시세 탭의 원/달러 환율 자동 사용</label>
@@ -603,10 +604,20 @@ $('#impBtn').addEventListener('click',()=>importJSON($('#impText').value));
 $('#expBtn').addEventListener('click',()=>{if(!D)return;const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
 $('#copyBtn').addEventListener('click',async()=>{if(!D)return;try{await navigator.clipboard.writeText(JSON.stringify(D));$('#impMsg').textContent='복사했어요 — 메모 앱 등에 붙여넣어 보관하세요'}catch(e){$('#impText').value=JSON.stringify(D);$('#impMsg').textContent='복사가 막혀서 위 칸에 넣어뒀어요'}});
 
+/* portfolio file managed by Claude in the repo: newer revision replaces holdings, local memos are kept */
+async function loadPortfolio(){
+  try{const r=await fetch('data/portfolio.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const P=await r.json();
+    if(!P||!Array.isArray(P.holdings)||(D&&D.rev===P.rev))return;
+    const memos=(D&&D.memos)||{};
+    D={...blank(),...P,memos:{...(P.memos||{}),...memos}};
+    ls.set(KEY,JSON.stringify(D));renderEdit();renderSummary();
+    const t=new Date(P.rev);status('최신 보유 내역을 불러왔어요'+(isNaN(t)?'':' · '+t.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));
+  }catch(e){}
+}
 /* ---------- boot ---------- */
-renderEdit();showTab();loadMarket();
+renderEdit();showTab();loadMarket();loadPortfolio();
 setInterval(()=>{if(document.visibilityState==='visible')loadMarket()},5*60*1000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadMarket()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadMarket();loadPortfolio()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

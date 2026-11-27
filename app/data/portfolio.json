@@ -1,0 +1,204 @@
+{
+ "rev": "2026-11-28T04:40:00+09:00",
+ "note": "보유 내역(Claude가 관리). 계좌번호 등 민감정보는 넣지 않음.",
+ "fx": 1342.7,
+ "fxAuto": true,
+ "priceAt": "2026-11-27T09:01:00Z",
+ "cash": [
+  {
+   "acct": "CMA",
+   "amount": 8613574,
+   "asOf": "2026-11-28",
+   "comp": "daily",
+   "cur": "KRW",
+   "kind": "CMA",
+   "maturity": "",
+   "name": "CMA 발행어음",
+   "rates": [
+    {
+     "from": "2026-11-28",
+     "rate": 2.7
+    }
+   ],
+   "tax": true
+  }
+ ],
+ "holdings": [
+  {
+   "acct": "토스증권",
+   "avg": 300.76,
+   "cls": "stock",
+   "name": "알파벳 A",
+   "qty": 0.8336,
+   "reg": "US",
+   "tk": "GOOGL"
+  },
+  {
+   "acct": "토스증권",
+   "avg": 396.31,
+   "cls": "stock",
+   "name": "테슬라",
+   "qty": 0.900102,
+   "reg": "US",
+   "tk": "TSLA"
+  },
+  {
+   "acct": "토스증권",
+   "avg": 223.64,
+   "cls": "stock",
+   "name": "마벨 테크놀로지",
+   "qty": 4.699148,
+   "reg": "US",
+   "tk": "MRVL"
+  },
+  {
+   "acct": "토스증권",
+   "avg": 29.22,
+   "cls": "stock",
+   "name": "QDTE",
+   "qty": 200.028057,
+   "reg": "US",
+   "tk": "QDTE"
+  },
+  {
+   "acct": "토스증권",
+   "avg": 18.94,
+   "cls": "btc",
+   "name": "BITO",
+   "qty": 34.033616,
+   "reg": "US",
+   "tk": "BITO"
+  },
+  {
+   "acct": "토스증권",
+   "avg": 100.48,
+   "cls": "cash",
+   "name": "SGOV",
+   "qty": 1.356828,
+   "reg": "US",
+   "tk": "SGOV"
+  },
+  {
+   "acct": "종합계좌",
+   "avg": 293,
+   "cls": "stock",
+   "name": "알파벳 A",
+   "qty": 18,
+   "reg": "US",
+   "tk": "GOOGL"
+  },
+  {
+   "acct": "종합계좌",
+   "avg": 263.9125,
+   "cls": "stock",
+   "name": "마벨 테크놀로지",
+   "qty": 10,
+   "reg": "US",
+   "tk": "MRVL"
+  },
+  {
+   "acct": "종합계좌",
+   "avg": 549006,
+   "cls": "stock",
+   "name": "현대차",
+   "qty": 19,
+   "reg": "KR",
+   "tk": "005380"
+  },
+  {
+   "acct": "ISA",
+   "avg": 288681,
+   "cls": "stock",
+   "name": "삼성전자",
+   "qty": 34,
+   "reg": "KR",
+   "tk": "005930"
+  },
+  {
+   "acct": "ISA",
+   "avg": 218007,
+   "cls": "stock",
+   "name": "LS ELECTRIC",
+   "qty": 60,
+   "reg": "KR",
+   "tk": "010120"
+  },
+  {
+   "acct": "ISA",
+   "avg": 6931,
+   "cls": "stock",
+   "name": "KODEX 200커버드콜액티브",
+   "qty": 564,
+   "reg": "KR",
+   "tk": "0219E0"
+  },
+  {
+   "acct": "ISA",
+   "avg": 121377,
+   "cls": "stock",
+   "name": "하나금융지주",
+   "qty": 54,
+   "reg": "KR",
+   "tk": "086790"
+  },
+  {
+   "acct": "ISA",
+   "avg": 26226,
+   "cls": "stock",
+   "name": "TIGER 미국S&P500",
+   "qty": 44,
+   "reg": "US",
+   "tk": "360750"
+  }
+ ],
+ "prices": {
+  "005380": {
+   "cur": "KRW",
+   "p": 269500
+  },
+  "005930": {
+   "cur": "KRW",
+   "p": 179500
+  },
+  "010120": {
+   "cur": "KRW",
+   "p": 121400
+  },
+  "0219E0": {
+   "cur": "KRW",
+   "p": 5535
+  },
+  "086790": {
+   "cur": "KRW",
+   "p": 118300
+  },
+  "360750": {
+   "cur": "KRW",
+   "p": 24265
+  },
+  "BITO": {
+   "cur": "USD",
+   "p": 16.37
+  },
+  "GOOGL": {
+   "cur": "USD",
+   "p": 281.31
+  },
+  "MRVL": {
+   "cur": "USD",
+   "p": 140.69
+  },
+  "QDTE": {
+   "cur": "USD",
+   "p": 24.83
+  },
+  "SGOV": {
+   "cur": "USD",
+   "p": 100.6
+  },
+  "TSLA": {
+   "cur": "USD",
+   "p": 390.66
+  }
+ }
+}

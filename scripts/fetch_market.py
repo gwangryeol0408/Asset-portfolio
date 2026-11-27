@@ -143,11 +143,25 @@ def kr_code(t):
 
 
 def load_watchlist():
+    """Tickers to quote: everything held in app/data/portfolio.json plus extras in watchlist.json."""
+    out = []
+    try:
+        with open("app/data/portfolio.json", encoding="utf-8") as f:
+            pf = json.load(f)
+        out += [h.get("tk", "") for h in pf.get("holdings", [])]
+    except (FileNotFoundError, ValueError):
+        pass
     try:
         with open("watchlist.json", encoding="utf-8") as f:
-            return [str(t).strip() for t in json.load(f).get("tickers", []) if str(t).strip()]
-    except FileNotFoundError:
-        return []
+            out += json.load(f).get("tickers", [])
+    except (FileNotFoundError, ValueError):
+        pass
+    seen, res = set(), []
+    for t in (str(x).strip() for x in out):
+        if t and not t.startswith("M-") and not t.startswith("CASH") and t not in seen:
+            seen.add(t)
+            res.append(t)
+    return res
 
 
 def fetch_quotes(prev_quotes):

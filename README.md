@@ -4,10 +4,10 @@
 - **내 자산 탭**: 계좌 합산 포트폴리오, 자산군·국내/해외·계좌별 비중, CMA/RP 일별 이자
 
 ## 보유 종목 자동 시세
-`watchlist.json`의 티커 목록만 조회함(수량·금액은 저장소에 없음).
+`app/data/portfolio.json`(보유 내역, 공개)에 있는 종목과 `watchlist.json`의 추가 종목을 조회함. 계좌번호 등 민감정보는 넣지 않음. 메모는 각 기기에만 저장.
 
 ## 구조
-- `app/` — 정적 웹앱(PWA). 보유 내역은 각 기기 브라우저(localStorage)에만 저장되고 이 저장소에는 올라가지 않음
+- `app/` — 정적 웹앱(PWA). 보유 내역은 `app/data/portfolio.json`에서 불러오고, 기기에서 고친 내용과 메모는 localStorage에 저장
 - `scripts/fetch_market.py` — Yahoo Finance(yfinance)에서 지표를 받아 `data/market.json` 생성
 - `.github/workflows/market.yml` — 15분마다 데이터 갱신 후 GitHub Pages 배포
 
