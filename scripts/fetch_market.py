@@ -2,9 +2,9 @@
 
 Writes
   <out>/data/market.json        small summary: last, prev close, sparklines (1d/1w/1y)
-  <out>/data/h/<key>.json       full candle history for the chart sheet:
-                                m5 = 5-min bars (~10 days), h1 = 1-hour bars (~6 months),
-                                d1 = daily bars (~5 years); rows are [t, open, high, low, close]
+  <out>/data/h/<key>.json       candle history for the chart sheet: d1 = daily (~10y),
+                                w1 = weekly (from daily), y1 = yearly (from monthly, full
+                                history); rows are [t, open, high, low, close]
 
 Usage: python scripts/fetch_market.py <out_dir>
 Env PREV_URL: base URL of the deployed site's data/ folder; used as a fallback
@@ -104,14 +104,36 @@ def spark(bars):
     return pts
 
 
+def aggregate(bars, keyfn):
+    """Merge bars into larger candles; keyfn maps a bar's local date to its group."""
+    out, cur, k0 = [], None, None
+    for t, o, h, l, c in bars:
+        k = keyfn(datetime.fromtimestamp(t + 12 * 3600, timezone.utc).date())  # +12h: exchange-midnight stamps -> right date
+        if k != k0:
+            if cur:
+                out.append(cur)
+            cur, k0 = [t, o, h, l, c], k
+        else:
+            cur[2], cur[3], cur[4] = max(cur[2], h), min(cur[3], l), c
+    if cur:
+        out.append(cur)
+    return out
+
+
+def candles(d1, mo):
+    return {"d1": d1,
+            "w1": aggregate(d1, lambda d: d.isocalendar()[:2]),
+            "y1": aggregate(mo or d1, lambda d: d.year)}
+
+
 def build(sym, h24):
     now = datetime.now(timezone.utc)
     m5 = hist(sym, start=(now - timedelta(days=10)).strftime("%Y-%m-%d"), interval="5m")
-    h1 = hist(sym, period="6mo", interval="60m")
-    d1 = hist(sym, period="5y", interval="1d")
-    if not (m5 or h1 or d1):
+    d1 = hist(sym, period="10y", interval="1d")
+    mo = hist(sym, period="max", interval="1mo")
+    if not (m5 or d1):
         return None, None
-    lastbar = (m5 or h1 or d1)[-1]
+    lastbar = (m5 or d1)[-1]
     if m5:
         if h24:
             day = [b for b in m5 if b[0] >= m5[-1][0] - 86400]
@@ -123,12 +145,12 @@ def build(sym, h24):
             prev = older[-1][4] if older else (m5[i - 1][4] if i > 0 else day[0][1])
     else:
         day, prev = [], (d1[-2][4] if len(d1) > 1 else lastbar[4])
-    src_w = h1 or d1
+    src_w = m5 or d1
     week = [b for b in src_w if b[0] >= src_w[-1][0] - 7 * 86400] if src_w else []
     year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400] if d1 else []
     summary = {"last": lastbar[4], "ts": lastbar[0], "prev": prev,
                "spark": {"d": spark(day), "w": spark(week), "y": spark(year)}}
-    return summary, {"m5": m5, "h1": h1, "d1": d1}
+    return summary, candles(d1, mo)
 
 
 def fred(series_id):
@@ -143,11 +165,12 @@ def fred(series_id):
         except ValueError:
             continue
         d1.append([t, x, x, x, x])
-    d1 = d1[-1300:]
+    allbars = d1
+    d1 = d1[-2600:]
     year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400]
     summary = {"last": d1[-1][4], "ts": d1[-1][0], "prev": d1[-2][4],
                "spark": {"d": [], "w": spark(d1[-6:]), "y": spark(year)}}
-    return summary, {"m5": [], "h1": [], "d1": d1}
+    return summary, {"d1": d1, "w1": aggregate(d1, lambda d: d.isocalendar()[:2]), "y1": aggregate(allbars, lambda d: d.year)}
 
 
 def get_json(url):
