@@ -47,12 +47,13 @@ def _f(x):
 
 
 def clean(df, hl=False):
-    """[[ts, close]] or, with hl, [[ts, close, high, low]] (daily bars for indicators)."""
+    """[[ts, close]] or, with hl, [[ts, close, high, low, open]] (daily candles + indicators)."""
     out = []
     if df is None or df.empty:
         return out
     highs = df["High"] if hl and "High" in df else None
     lows = df["Low"] if hl and "Low" in df else None
+    opens = df["Open"] if hl and "Open" in df else None
     for i, (ts, c) in enumerate(zip(df.index, df["Close"])):
         v = _f(c)
         if v is None:
@@ -62,7 +63,8 @@ def clean(df, hl=False):
         if hl:
             h = _f(highs.iloc[i]) if highs is not None else None
             l = _f(lows.iloc[i]) if lows is not None else None
-            row += [round(h if h is not None else v, nd), round(l if l is not None else v, nd)]
+            o = _f(opens.iloc[i]) if opens is not None else None
+            row += [round(h if h is not None else v, nd), round(l if l is not None else v, nd), round(o if o is not None else v, nd)]
         out.append(row)
     return out
 

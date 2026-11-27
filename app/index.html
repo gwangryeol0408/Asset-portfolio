@@ -62,9 +62,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .close{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;flex:none}
 .sh-px{font-size:34px;font-weight:700;margin:6px 0 0;line-height:1.1}
 .sh-ch{font-size:15px;margin:2px 0 12px}
-.fig{position:relative;height:260px;margin:12px 0 6px;touch-action:pan-y}
+.fig{position:relative;height:340px;margin:12px 0 6px;touch-action:pan-y}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;transform:translateX(-50%)}
+.tip{position:absolute;top:-4px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;transform:translateX(-50%)}
 .tip[hidden]{display:none}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .stats div{background:var(--panel);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}
@@ -139,11 +139,11 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 .chips button[aria-pressed=true]{border-color:var(--ink);background:var(--panel);color:var(--ink);font-weight:700}
 .chips i,.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;flex:none}
 .chipnote{font-size:12px;color:var(--mute);margin:6px 0 0}
-.envset{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute);margin-top:8px}
-.envset input{width:72px;height:40px}
+.envset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.envset input{height:40px;padding:0 10px}
 .envset[hidden]{display:none}
-.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);min-height:18px}
-.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--mute);min-height:18px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.legend span.on{color:var(--ink)}
 .legend b{color:var(--ink);font-weight:500}
 .memo-box{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 .memo-box h4{margin:0 0 6px;font-size:15px}
@@ -181,9 +181,9 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
     <div class="seg" id="shSeg" role="group" aria-label="기간"><button data-r="d">1일</button><button data-r="w">1주</button><button data-r="y">1년</button></div>
     <div class="chips" id="indChips" role="group" aria-label="보조지표"></div>
     <p class="chipnote" id="indNote"></p>
-    <div class="envset" id="envSet" hidden>엔벨로프 기간 <input id="envN" inputmode="numeric" aria-label="엔벨로프 기간(일)"> 일 · 폭 ± <input id="envK" inputmode="decimal" aria-label="엔벨로프 폭(%)"> %</div>
-    <div class="fig" id="shFig"><svg id="shSvg" aria-hidden="true"></svg><div class="tip n" id="shTip" hidden></div></div>
+    <div class="envset" id="envSet" hidden><label>Envelope 기간(일)<input id="envN" inputmode="numeric"></label><label>상승률(%)<input id="envU" inputmode="decimal"></label><label>하락률(%)<input id="envD" inputmode="decimal"></label></div>
     <div class="legend" id="indLeg"></div>
+    <div class="fig" id="shFig"><svg id="shSvg" aria-hidden="true"></svg><div class="tip n" id="shTip" hidden></div></div>
     <div class="stats" id="shStats"></div>
     <div class="mine" id="shMine" hidden></div>
     <div class="memo-box" id="shMemoBox" hidden>
@@ -204,7 +204,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 </div></header>
 
 <main class="band"><div class="wrap">
-  <div id="empty" class="empty" hidden>아직 이 기기에 저장된 포트폴리오가 없어요. 아래 <b>편집 → 백업 · 가져오기</b>에서 백업 파일을 불러오거나 종목을 추가하세요.</div>
+  <div id="empty" class="empty" hidden><p style="margin:0 0 12px">이 기기(이 앱)에는 아직 보유 종목이 없어요. 보유 내역은 기기마다 따로 저장돼서, 처음 한 번은 백업 파일을 불러와야 해요.</p><p class="btns"><button class="pri" id="emptyFile">백업 파일 불러오기</button><button id="emptyPaste">백업 내용 붙여넣기</button></p></div>
   <div class="grid" id="bars"></div>
 
   <section style="margin-top:36px">
@@ -394,77 +394,90 @@ function renderMine(it){
   $('#shMemoMsg').textContent=m&&m.at?'마지막 저장 '+new Date(m.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'입력하면 이 기기에 자동 저장돼요.';
 }
 const svg=$('#shSvg'),tip=$('#shTip');let geo=null;
-const INDS=[['ma5','5일','#f5a524'],['ma20','20일','#12b886'],['ma60','60일','#9b6bff'],['ma120','120일','#8c9aa6'],['ma200','200일','#f06595'],['env','엔벨로프','#22b8cf'],['ichi','일목균형표','#ff922b']];
-let IND={};try{IND=JSON.parse(ls.get('mk.ind'))||{}}catch(e){IND={}}
-let ENV={n:20,k:6};try{ENV={...ENV,...(JSON.parse(ls.get('mk.env'))||{})}}catch(e){}
+/* indicator colours and defaults follow the user's brokerage app settings */
+const INDS=[['ma5','5','#ff4d6d'],['ma20','20','#ffa22a'],['ma60','60','#33bb3e'],['ma120','120','#448aec'],['ma200','200','#c84ae0'],['ichi','일목균형표','#e05a5f'],['env','Envelope','#ff4d6d']];
+const IND_DEF={ma5:1,ma20:1,ma60:1,ma120:1,ma200:1,ichi:1,env:1};
+let IND=IND_DEF;try{IND=JSON.parse(ls.get('mk.ind2'))||IND_DEF}catch(e){IND=IND_DEF}
+let ENV={n:20,u:20,d:20};try{ENV={...ENV,...(JSON.parse(ls.get('mk.env2'))||{})}}catch(e){}
 function sma(c,n){const o=new Array(c.length).fill(null);let t=0;for(let i=0;i<c.length;i++){t+=c[i];if(i>=n)t-=c[i-n];if(i>=n-1)o[i]=t/n}return o}
 function midHL(h,l,n){const o=new Array(h.length).fill(null);for(let i=n-1;i<h.length;i++){let a=-Infinity,b=Infinity;for(let j=i-n+1;j<=i;j++){if(h[j]>a)a=h[j];if(l[j]<b)b=l[j]}o[i]=(a+b)/2}return o}
 function renderChips(){
-  $('#indChips').innerHTML=INDS.map(([k,lab,col])=>`<button data-ind="${k}" aria-pressed="${IND[k]?'true':'false'}"><i style="background:${col}"></i>${lab}</button>`).join('');
-  $('#indNote').textContent=OPEN.r==='y'?'':'보조지표는 1년(일봉) 차트에 그려져요. 누르면 1년으로 바뀌어요.';
-  $('#envSet').hidden=!(IND.env&&OPEN.r==='y');$('#envN').value=ENV.n;$('#envK').value=ENV.k;
+  $('#indChips').innerHTML=INDS.map(([k,lab,col])=>`<button data-ind="${k}" aria-pressed="${IND[k]?'true':'false'}"><i style="background:${col}"></i>${k.startsWith('ma')?lab+'일':lab}</button>`).join('');
+  $('#indNote').textContent=OPEN.r==='y'?'':'보조지표와 캔들은 1년(일봉) 차트에 그려져요. 누르면 1년으로 바뀌어요.';
+  $('#envSet').hidden=!(IND.env&&OPEN.r==='y');$('#envN').value=ENV.n;$('#envU').value=ENV.u;$('#envD').value=ENV.d;
 }
-$('#indChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!OPEN)return;const k=b.dataset.ind;IND[k]=!IND[k];ls.set('mk.ind',JSON.stringify(IND));if(OPEN.r!=='y')OPEN.r='y';renderSheet()});
-$('#envSet').addEventListener('input',()=>{const n=Math.round(num($('#envN').value)),k=num($('#envK').value);if(n>=2&&n<=250)ENV.n=n;if(k>0&&k<=50)ENV.k=k;ls.set('mk.env',JSON.stringify(ENV));drawBig()});
+$('#indChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!OPEN)return;const k=b.dataset.ind;IND={...IND,[k]:!IND[k]};ls.set('mk.ind2',JSON.stringify(IND));if(OPEN.r!=='y')OPEN.r='y';renderSheet()});
+$('#envSet').addEventListener('input',()=>{const n=Math.round(num($('#envN').value)),u=num($('#envU').value),d=num($('#envD').value);if(n>=2&&n<=250)ENV.n=n;if(u>0&&u<=90)ENV.u=u;if(d>0&&d<=90)ENV.d=d;ls.set('mk.env2',JSON.stringify(ENV));drawBig()});
 function drawBig(){
   if(!OPEN)return;const it=sheetItem();if(!it)return;const r=OPEN.r;
   const avg=OPEN.kind==='q'?myPos(OPEN.id).avg:null;
   const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
   const full=(it.ranges||{})[r]||[],s=ser(it,r),off=full.length-s.length;
   if(s.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="13">데이터 없음</text>`;geo=null;$('#indLeg').innerHTML='';return}
+  const daily=r==='y',candles=daily&&s[0].length>=5;
   const base=r==='d'?it.prev:null,lines=[];let cloud=null,fut=0;
-  if(r==='y'){
-    const C=full.map(p=>p[1]),Hh=full.map(p=>p[2]??p[1]),Ll=full.map(p=>p[3]??p[1]);
+  if(daily){
+    const C=full.map(p=>p[1]),Hh=full.map(p=>p[2]??p[1]),Ll=full.map(p=>p[3]??p[1]),n=full.length;
     for(const [k,lab,col] of INDS){if(!IND[k])continue;
-      if(k.startsWith('ma')){const m=sma(C,+k.slice(2));lines.push({lab:lab+'선',col,v:i=>m[off+i]??null})}
-      else if(k==='env'){const m=sma(C,ENV.n),f=ENV.k/100;lines.push({lab:`엔벨 상단(${ENV.n},${ENV.k}%)`,col,dash:'5 4',v:i=>m[off+i]==null?null:m[off+i]*(1+f)},{lab:'엔벨 하단',col,dash:'5 4',v:i=>m[off+i]==null?null:m[off+i]*(1-f)})}
-      else if(k==='ichi'){fut=26;const t=midHL(Hh,Ll,9),kj=midHL(Hh,Ll,26),b=midHL(Hh,Ll,52),n=full.length;
+      if(k.startsWith('ma')){const m=sma(C,+k.slice(2));lines.push({lab,col,w:1.6,v:i=>m[off+i]??null})}
+      else if(k==='env'){const m=sma(C,ENV.n);lines.push({lab:`E_상한(${ENV.n},${(+ENV.u).toFixed(2)},${(+ENV.d).toFixed(2)})`,col:'#ff4d6d',w:1.5,v:i=>m[off+i]==null?null:m[off+i]*(1+ENV.u/100)},{lab:'E_하한',col:'#448aec',w:1.5,v:i=>m[off+i]==null?null:m[off+i]*(1-ENV.d/100)})}
+      else if(k==='ichi'){fut=26;const t=midHL(Hh,Ll,9),kj=midHL(Hh,Ll,26),b=midHL(Hh,Ll,52);
         const A=i=>{const j=off+i-26;return j>=0&&j<n&&t[j]!=null&&kj[j]!=null?(t[j]+kj[j])/2:null};
         const B=i=>{const j=off+i-26;return j>=0&&j<n?b[j]:null};
-        lines.push({lab:'전환선(9)',col:'#ff922b',v:i=>off+i<n?t[off+i]:null},{lab:'기준선(26)',col:'#4dabf7',v:i=>off+i<n?kj[off+i]:null},{lab:'후행스팬',col:'#94d82d',v:i=>{const j=off+i+26;return j<n?C[j]:null}},{lab:'선행스팬1',col:'#ff8787',w:1,v:A},{lab:'선행스팬2',col:'#748ffc',w:1,v:B});
-        cloud={A,B}}}
+        lines.push({lab:'선행스팬1',col:'#e05a5f',w:1.3,v:A},{lab:'선행스팬2',col:'#4589e8',w:1.3,v:B});cloud={A,B}}}
   }
   const N=s.length+fut;
   let lo=Infinity,hi=-Infinity;const acc=v=>{if(v!=null&&isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}};
-  s.forEach(p=>acc(p[1]));acc(base);for(const ln of lines)for(let i=0;i<N;i++)acc(ln.v(i));
+  s.forEach(p=>{acc(p[1]);if(candles){acc(p[2]);acc(p[3])}});acc(base);for(const ln of lines)for(let i=0;i<N;i++)acc(ln.v(i));
   const span0=hi-lo;const showAvg=avg!=null&&avg<=hi+span0*1.5&&avg>=lo-span0*1.5;if(showAvg)acc(avg);
-  const pad=(hi-lo)*.06||Math.abs(hi)*.01||1;lo-=pad;hi+=pad;
-  const L=6,Rt=W<520?54:66,T=10,B=24,pw=W-L-Rt,ph=H-T-B;
-  const X=i=>L+i/(N-1)*pw,Y=v=>T+(1-(v-lo)/(hi-lo))*ph;
-  const up=s[s.length-1][1]>=(base??s[0][1]),col=lines.length?'var(--ink)':up?'var(--up)':'var(--down)';
+  const pad=(hi-lo)*.05||Math.abs(hi)*.01||1;lo-=pad;hi+=pad;
+  const L=4,Rt=W<520?60:72,T=8,B=22,pw=W-L-Rt,ph=H-T-B;
+  const X=i=>L+(i+.5)/N*pw,Y=v=>T+(1-(v-lo)/(hi-lo))*ph;
+  const c1=change(it,'d'),boxUp=c1.d>=0;
+  const up=s[s.length-1][1]>=(base??s[0][1]),col=up?'var(--up)':'var(--down)';
   const path=f=>{let d='',pen=false;for(let i=0;i<N;i++){const v=f(i);if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true}return d};
+  const last=s.length-1;
   const line=s.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-  const ticks=[0,1,2,3].map(k=>lo+(hi-lo)*(k+.5)/4);
+  const ticks=[0,1,2,3,4].map(k=>lo+(hi-lo)*(k+.5)/5);
   const tl=ticks.map(v=>`<line x1="${L}" x2="${L+pw}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${W-4}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mute)" font-family="Space Grotesk">${esc(fmt(v,it.unit))}</text>`).join('');
-  const last=s.length-1,xi=W<520?[0,last]:[0,Math.floor(last/2),last];
-  const xl=xi.map((i,k)=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${k===0?'start':(k===xi.length-1&&!fut)?'end':'middle'}" font-size="11" fill="var(--mute)">${esc(tlabel(s[i][0],r,false))}</text>`).join('')+(fut?`<line x1="${X(last).toFixed(1)}" x2="${X(last).toFixed(1)}" y1="${T}" y2="${T+ph}" stroke="var(--line)" stroke-dasharray="2 3"/>`:'');
+  const xi=W<520?[0,last]:[0,Math.floor(last/2),last];
+  const xl=xi.map((i,k)=>`<text x="${X(i).toFixed(1)}" y="${H-5}" text-anchor="${k===0?'start':(k===xi.length-1&&!fut)?'end':'middle'}" font-size="11" fill="var(--mute)">${esc(tlabel(s[i][0],r,false))}</text>`).join('')+(fut?`<line x1="${X(last).toFixed(1)}" x2="${X(last).toFixed(1)}" y1="${T}" y2="${T+ph}" stroke="var(--line)" stroke-dasharray="2 3"/>`:'');
   const bl=base!=null?`<line x1="${L}" x2="${L+pw}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="var(--mute)" stroke-dasharray="3 4"/>`:'';
-  const al=showAvg?`<line x1="${L}" x2="${L+pw}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="var(--c-gold)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L+4}" y="${(Y(avg)-5).toFixed(1)}" font-size="11" fill="var(--c-gold)">내 평단 ${esc(fmt(avg,it.unit))}</text>`:'';
+  const al=showAvg?`<line x1="${L}" x2="${L+pw}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="var(--c-gold)" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${L+4}" y="${(Y(avg)-5).toFixed(1)}" font-size="11" fill="var(--c-gold)">내 평단 ${esc(fmt(avg,it.unit))}</text>`:'';
   let cl='';
   if(cloud){let pu='',pd='';for(let i=0;i<N-1;i++){const a0=cloud.A(i),b0=cloud.B(i),a1=cloud.A(i+1),b1=cloud.B(i+1);if([a0,b0,a1,b1].some(v=>v==null))continue;
     const q=`M${X(i).toFixed(1)} ${Y(a0).toFixed(1)}L${X(i+1).toFixed(1)} ${Y(a1).toFixed(1)}L${X(i+1).toFixed(1)} ${Y(b1).toFixed(1)}L${X(i).toFixed(1)} ${Y(b0).toFixed(1)}Z`;if(a0+a1>=b0+b1)pu+=q;else pd+=q}
-    cl=`<path d="${pu}" fill="#ff8787" opacity=".18"/><path d="${pd}" fill="#748ffc" opacity=".18"/>`}
-  const ind=lines.map(ln=>`<path d="${path(ln.v)}" fill="none" stroke="${ln.col}" stroke-width="${ln.w||1.4}"${ln.dash?` stroke-dasharray="${ln.dash}"`:''}/>`).join('');
-  const area=lines.length?'':`<path d="${line}L${X(last).toFixed(1)} ${T+ph}L${L} ${T+ph}Z" fill="url(#ga)"/>`;
-  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${tl}${bl}${al}${cl}${area}${ind}<path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${xl}<line id="cx" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="cd" r="4" fill="${col}" opacity="0"/>`;
-  geo={s,X,Y,L,pw,it,r,N,lines};legend(last);
+    cl=`<path d="${pu}" fill="#e05a5f" opacity=".22"/><path d="${pd}" fill="#4589e8" opacity=".22"/>`}
+  const ind=lines.map(ln=>`<path d="${path(ln.v)}" fill="none" stroke="${ln.col}" stroke-width="${ln.w||1.4}" stroke-linejoin="round"/>`).join('');
+  let price;
+  if(candles){const bw=Math.max(1,pw/N*.62);let ub='',db='',uw='',dw='';
+    s.forEach((p,i)=>{const x=X(i),o=p[4],c=p[1],isUp=c>=o,y1=Y(Math.max(o,c)),y2=Y(Math.min(o,c)),h=Math.max(1,y2-y1);
+      const wick=`M${x.toFixed(1)} ${Y(p[2]).toFixed(1)}V${Y(p[3]).toFixed(1)}`,body=`M${(x-bw/2).toFixed(1)} ${y1.toFixed(1)}h${bw.toFixed(1)}v${h.toFixed(1)}h${(-bw).toFixed(1)}Z`;
+      if(isUp){uw+=wick;ub+=body}else{dw+=wick;db+=body}});
+    price=`<path d="${uw}" stroke="var(--up)" stroke-width="1"/><path d="${ub}" fill="var(--up)"/><path d="${dw}" stroke="var(--down)" stroke-width="1"/><path d="${db}" fill="var(--down)"/>`}
+  else price=`<path d="${line}L${X(last).toFixed(1)} ${T+ph}L${X(0).toFixed(1)} ${T+ph}Z" fill="url(#ga)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  const lv=s[last][1],ly=Math.max(T+14,Math.min(T+ph-14,Y(lv))),bc=boxUp?'var(--up)':'var(--down)';
+  const box=`<rect x="${L+pw+2}" y="${(ly-15).toFixed(1)}" width="${Rt-3}" height="30" rx="3" fill="${bc}"/><text x="${W-4}" y="${(ly-2).toFixed(1)}" text-anchor="end" font-size="11" fill="#fff" font-family="Space Grotesk" font-weight="700">${esc(fmt(lv,it.unit))}</text><text x="${W-4}" y="${(ly+11).toFixed(1)}" text-anchor="end" font-size="10" fill="#fff" font-family="Space Grotesk">${c1.p>=0?'+':''}${c1.p.toFixed(2)}%</text>`;
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${tl}${bl}${cl}${price}${ind}${al}${xl}${box}<line id="cx" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="cd" r="4" fill="var(--ink)" opacity="0"/>`;
+  geo={s,X,Y,L,pw,it,r,N,lines};legend(null);
 }
 function legend(i){
   if(!geo||!geo.lines.length){$('#indLeg').innerHTML='';return}
-  $('#indLeg').innerHTML=geo.lines.map(ln=>{const v=ln.v(i);return `<span><i style="background:${ln.col}"></i>${esc(ln.lab)} <b class="n">${v==null?'—':esc(fmt(v,geo.it.unit))}</b></span>`}).join('');
+  $('#indLeg').innerHTML=geo.lines.map(ln=>{const v=i==null?null:ln.v(i);return `<span${i!=null?' class="on"':''}><i style="background:${ln.col}"></i>${esc(ln.lab)}${i!=null?` <b class="n">${v==null?'—':esc(fmt(v,geo.it.unit))}</b>`:''}</span>`}).join('');
 }
 function hover(e){
   if(!geo)return;const rc=svg.getBoundingClientRect(),x=e.clientX-rc.left;
-  const i=Math.max(0,Math.min(geo.N-1,Math.round((x-geo.L)/geo.pw*(geo.N-1)))),px=geo.X(i);
+  const i=Math.max(0,Math.min(geo.N-1,Math.floor((x-geo.L)/geo.pw*geo.N))),px=geo.X(i);
   const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');
   cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('opacity','.4');
   const p=geo.s[i];
-  if(p){cd.setAttribute('cx',px);cd.setAttribute('cy',geo.Y(p[1]));cd.setAttribute('opacity','1');tip.textContent=`${tlabel(p[0],geo.r,true)}  ${fmt(p[1],geo.it.unit)}`}
+  if(p){cd.setAttribute('cx',px);cd.setAttribute('cy',geo.Y(p[1]));cd.setAttribute('opacity','1');
+    tip.textContent=p.length>=5?`${tlabel(p[0],geo.r,true)}  시 ${fmt(p[4],geo.it.unit)} 고 ${fmt(p[2],geo.it.unit)} 저 ${fmt(p[3],geo.it.unit)} 종 ${fmt(p[1],geo.it.unit)}`:`${tlabel(p[0],geo.r,true)}  ${fmt(p[1],geo.it.unit)}`}
   else{cd.setAttribute('opacity','0');tip.textContent=`${i-geo.s.length+1}거래일 뒤 (선행스팬)`}
   tip.hidden=false;legend(i);
   const tw=tip.offsetWidth/2;tip.style.left=Math.max(tw,Math.min(rc.width-tw,px))+'px';
 }
-function unhover(){tip.hidden=true;if(geo)legend(geo.s.length-1);const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');if(cx){cx.setAttribute('opacity','0');cd.setAttribute('opacity','0')}}
+function unhover(){tip.hidden=true;if(geo)legend(null);const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');if(cx){cx.setAttribute('opacity','0');cd.setAttribute('opacity','0')}}
 let mt;$('#shMemo').addEventListener('input',e=>{if(!OPEN||OPEN.kind!=='q')return;if(!D)renderEdit();D.memos=D.memos||{};const t=e.target.value;
   if(t.trim())D.memos[OPEN.id]={text:t,at:new Date().toISOString()};else delete D.memos[OPEN.id];
   clearTimeout(mt);mt=setTimeout(()=>{$('#shMemoMsg').textContent=ls.set(KEY,JSON.stringify(D))?'저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'저장 실패';renderSummary()},400)});
@@ -583,6 +596,8 @@ function importJSON(txt){
   if(!o||typeof o!=='object'||!Array.isArray(o.holdings)){$('#impMsg').textContent='holdings 목록이 없는 파일이에요';return}
   D={...blank(),...o};renderEdit();touch();$('#impMsg').textContent=`불러왔어요 · 종목 ${D.holdings.length}건, 현금성 ${(D.cash||[]).length}건`;
 }
+$('#emptyFile').addEventListener('click',()=>$('#impFile').click());
+$('#emptyPaste').addEventListener('click',()=>{$('#edit').open=true;$('#backup').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#impText').focus(),400)});
 $('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(importJSON);e.target.value=''});
 $('#impBtn').addEventListener('click',()=>importJSON($('#impText').value));
 $('#expBtn').addEventListener('click',()=>{if(!D)return;const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
