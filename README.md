@@ -4,7 +4,7 @@
 - **내 자산 탭**: 계좌 합산 포트폴리오, 자산군·국내/해외·계좌별 비중, CMA/RP 일별 이자
 
 ## 보유 종목 자동 시세
-`app/data/portfolio.json`(보유 내역, 공개)에 있는 종목과 `watchlist.json`의 추가 종목을 조회함. 계좌번호 등 민감정보는 넣지 않음. 메모는 각 기기에만 저장.
+`app/data/portfolio.json`(보유 내역, 공개)에 있는 종목과 `watchlist.json`(관심 종목 탭 그룹)의 종목을 조회함. 계좌번호 등 민감정보는 넣지 않음. 메모는 각 기기에만 저장.
 
 ## 구조
 - `app/` — 정적 웹앱(PWA). 보유 내역은 `app/data/portfolio.json`에서 불러오고, 기기에서 고친 내용과 메모는 localStorage에 저장

@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .up{color:var(--up)}.down{color:var(--down)}
 .tab[hidden]{display:none}
 /* bottom tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;min-height:56px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
 .tabbar a[aria-current=page]{color:var(--green)}
 .tabbar svg{width:24px;height:24px}
@@ -52,6 +52,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .mc svg{grid-row:1/4;grid-column:2;width:108px;height:48px;display:block}
 .mc .stale{color:var(--c-btc);font-size:12px}
 .mnote{font-size:13px;color:var(--mute);margin:18px 0 0}
+/* watchlist */
+.wtools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wsort{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}.wsort input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;margin:0}
+.wg{margin-top:22px}
+.wg h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.wg h2 small{font-size:13px;font-weight:700}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px;gap:10px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;border-radius:0}
+.wr:active{background:var(--panel)}
+.wr .nm{font-size:15px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr .nm small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.wr svg{width:72px;height:32px;display:block}
+.wr .pr{text-align:right;line-height:1.25}.wr .pr b{display:block;font-size:15px}.wr .pr span{font-size:13px}
+.wbar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:6px}
 /* detail sheet */
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
@@ -213,6 +226,20 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   </div>
 </div>
 
+<!-- ========== TAB: WATCHLIST ========== -->
+<section class="tab" id="tab-watch" hidden>
+  <header class="band mhead"><div class="wrap">
+    <h1>관심 종목</h1>
+    <p id="wupd">불러오는 중…</p>
+    <div class="wtools"><div class="seg" id="wSeg" role="group" aria-label="기간"><button data-r="d">1일</button><button data-r="w">1주</button><button data-r="y">1년</button></div>
+    <label class="wsort"><input type="checkbox" id="wSort">그룹 안에서 등락순</label></div>
+  </div></header>
+  <div class="band" style="padding-top:0"><div class="wrap">
+    <div id="wlist"></div>
+    <p class="mnote">그룹 옆 숫자는 그룹 평균 등락률이에요. 종목을 누르면 차트가 열려요. 종목·그룹 추가나 삭제는 Claude에게 말해주세요(예: "NVDA를 반도체 그룹에 추가").</p>
+  </div></div>
+</section>
+
 <!-- ========== TAB 2: PORTFOLIO ========== -->
 <section class="tab" id="tab-portfolio" hidden>
 <header class="hero band"><div class="wrap">
@@ -299,6 +326,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 
 <nav class="tabbar" aria-label="탭">
   <a href="#market" data-tab="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg>시세</a>
+  <a href="#watch" data-tab="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>관심</a>
   <a href="#portfolio" data-tab="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/><path d="M3 12h18"/></svg>내 자산</a>
 </nav>
 
@@ -312,8 +340,8 @@ const KST='Asia/Seoul';
 
 /* ---------- tabs ---------- */
 function showTab(){
-  const t=location.hash==='#portfolio'?'portfolio':'market';
-  $('#tab-market').hidden=t!=='market';$('#tab-portfolio').hidden=t!=='portfolio';
+  const t=location.hash==='#portfolio'?'portfolio':location.hash==='#watch'?'watch':'market';
+  $('#tab-market').hidden=t!=='market';$('#tab-watch').hidden=t!=='watch';$('#tab-portfolio').hidden=t!=='portfolio';window.scrollTo(0,0);
   document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===t?'page':'false'));
   if(t==='portfolio')renderSummary();
 }
@@ -367,8 +395,25 @@ function renderMarket(){
       return `<button class="mc" data-id="${esc(id)}"><span class="nm">${esc(it.name)}</span><span class="px n">${esc(fmt(c.last,it.unit))}</span><span class="ch n ${cls(c.d)}">${esc(chText(it,c))}${it.stale?' <span class="stale">· 지연</span>':''}</span>${spark(ser(it,R),R==='d'?it.prev:null)}</button>`}).join('');
     return cards?`<div class="mgroup"><h2>${esc(g)}</h2><div class="cards">${cards}</div></div>`:'';
   }).join('');
+  renderWatch();
   if(OPEN)renderHead();
 }
+let WSORT=ls.get('w.sort')==='1';
+function renderWatch(){
+  document.querySelectorAll('#wSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===R?'true':'false'));$('#wSort').checked=WSORT;
+  if(!M||!M.watch||!M.quotes){$('#wlist').innerHTML='<p class="empty">관심 종목 데이터를 아직 받지 못했어요.</p>';return}
+  const t=new Date(M.updated);$('#wupd').textContent=isNaN(t)?'':`업데이트 ${t.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} (${ago(M.updated)})`;
+  $('#wlist').innerHTML=M.watch.map(g=>{
+    let rows=(g.tickers||[]).map(x=>{const q=M.quotes[x.tk];if(!q)return null;const it={...q,unit:q.cur==='USD'?'usd':'krw0'},c=change(it,R);return {x,q,it,c}}).filter(Boolean);
+    if(!rows.length)return '';
+    if(WSORT)rows.sort((a,b)=>b.c.p-a.c.p);
+    const av=rows.reduce((s,r)=>s+r.c.p,0)/rows.length;
+    return `<div class="wg"><h2><span>${esc(g.name)}</span><small class="n ${cls(av)}">평균 ${av>=0?'+':''}${av.toFixed(2)}%</small></h2>${rows.map(({x,q,it,c})=>`<button class="wr" data-tk="${esc(x.tk)}"><span class="nm">${esc(x.name||x.tk)}<small>${esc(x.tk)}${q.stale?' · 지연':''}</small></span>${spark(ser(it,R),R==='d'?it.prev:null)}<span class="pr n"><b>${esc(fmt(c.last,it.unit))}</b><span class="${cls(c.d)}">${c.p>=0?'+':''}${c.p.toFixed(2)}%</span></span></button>`).join('')}</div>`;
+  }).join('');
+}
+$('#wSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;R=r;ls.set('mk.range',r);renderMarket()});
+$('#wSort').addEventListener('change',e=>{WSORT=e.target.checked;ls.set('w.sort',WSORT?'1':'0');renderWatch()});
+$('#wlist').addEventListener('click',e=>{const b=e.target.closest('.wr');if(b)openSheet('q',b.dataset.tk)});
 async function loadMarket(){
   try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);M=await r.json();ls.set('mk.cache',JSON.stringify(M))}
   catch(e){if(!M){try{M=JSON.parse(ls.get('mk.cache'))}catch(_){}}}
@@ -385,7 +430,8 @@ $('#shSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r||!OPEN
 /* ---------- chart sheet ---------- */
 function quoteItem(tk){
   const q=M&&M.quotes&&M.quotes[tk];const h=(D&&D.holdings||[]).find(x=>x.tk===tk);
-  const name=h?h.name:tk,cur=(D&&D.prices&&D.prices[tk]&&D.prices[tk].cur)||(q&&q.cur)||'KRW';
+  let wn=null;for(const g of (M&&M.watch)||[])for(const x of g.tickers||[])if(x.tk===tk)wn=x.name;
+  const name=h?h.name:wn||tk,cur=(D&&D.prices&&D.prices[tk]&&D.prices[tk].cur)||(q&&q.cur)||'KRW';
   if(!q){const p=D&&D.prices&&D.prices[tk];return {name,sym:tk,unit:cur==='USD'?'usd':'krw0',note:'자동 시세 없음 — 수동 가격',last:p?num(p.p):null,prev:null,spark:{}}}
   return {...q,name,unit:q.cur==='USD'?'usd':'krw0'};
 }
@@ -417,7 +463,7 @@ function myPos(tk){
   const avg=q?hs.reduce((s,h)=>s+num(h.qty)*num(h.avg),0)/q:null;return {q,avg};
 }
 function renderMine(){
-  const isQ=OPEN.kind==='q';$('#shMine').hidden=!isQ;$('#shMemoBox').hidden=!isQ;if(!isQ)return;
+  const isQ=OPEN.kind==='q',held=isQ&&(D&&D.holdings||[]).some(h=>h.tk===OPEN.id);$('#shMine').hidden=!held;$('#shMemoBox').hidden=!isQ;if(!isQ)return;
   const it=sheetItem(),{q,avg}=myPos(OPEN.id),rt=avg&&it.last?(it.last-avg)/avg*100:null;
   $('#shMine').innerHTML=`<div>보유 수량<b class="n">${esc(String(+q.toFixed(6)))}주</b></div><div>내 평단<b class="n">${esc(fmt(avg,it.unit))}</b></div><div>수익률<b class="n ${rt==null?'':cls(rt)}">${rt==null?'—':esc(pct(rt))}</b></div>`;
   const m=(D.memos||{})[OPEN.id];

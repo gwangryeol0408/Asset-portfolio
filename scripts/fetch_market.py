@@ -199,19 +199,24 @@ def kr_code(t):
     return len(t) == 6 and t[0].isdigit()
 
 
+def load_groups():
+    try:
+        with open("watchlist.json", encoding="utf-8") as f:
+            return json.load(f).get("groups", [])
+    except (FileNotFoundError, ValueError):
+        return []
+
+
 def load_watchlist():
-    """Tickers to quote: everything held in app/data/portfolio.json plus extras in watchlist.json."""
+    """Tickers to quote: everything held in app/data/portfolio.json plus the watchlist groups."""
     out = []
     try:
         with open("app/data/portfolio.json", encoding="utf-8") as f:
             out += [h.get("tk", "") for h in json.load(f).get("holdings", [])]
     except (FileNotFoundError, ValueError):
         pass
-    try:
-        with open("watchlist.json", encoding="utf-8") as f:
-            out += json.load(f).get("tickers", [])
-    except (FileNotFoundError, ValueError):
-        pass
+    for g in load_groups():
+        out += [t.get("tk", "") for t in g.get("tickers", [])]
     seen, res = set(), []
     for t in (str(x).strip() for x in out):
         if t and not t.startswith(("M-", "CASH")) and t not in seen:
@@ -267,7 +272,7 @@ def main():
 
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes}
+               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups()}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
