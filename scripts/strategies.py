@@ -178,4 +178,45 @@ def evaluate(bars, mom_cut=None):
     put("sepa", "buy" if ok else "none", t, k, "8개 조건 충족" if ok else "조건 미충족")
 
     chg = (c[-1] / c[-2] - 1) * 100
-    return {"px": round(c[-1], 4), "chg": round(chg, 2), "mom": None if mom is None else round(mom, 1), "s": out}
+    return {"px": round(c[-1], 4), "chg": round(chg, 2), "mom": None if mom is None else round(mom, 1),
+            "dd52": round((near - 1) * 100, 1), "s": out}
+
+
+def mom_pct(mom, q):
+    """Percentile (0-100) of a 12-1 momentum value given the universe's 11 deciles q[0..10]."""
+    if mom is None or not q:
+        return None
+    if mom <= q[0]:
+        return 0.0
+    for i in range(1, len(q)):
+        if mom <= q[i]:
+            lo, hi = q[i - 1], q[i]
+            return round((i - 1 + ((mom - lo) / (hi - lo) if hi > lo else 0)) * 10, 1)
+    return 100.0
+
+
+def composite(ev, q):
+    """Claude's combined view: trend filter -> momentum filter -> entry timing.
+
+    Buy candidates must be in a long-term uptrend (above the 200-day, 50 > 200) with 12-1 momentum
+    in the top 30% of their market and price within 15% of the 52-week high; fresh breakout or
+    pullback triggers then rank them. The avoid list is the mirror image.
+    """
+    s, mp, dd = ev["s"], mom_pct(ev.get("mom"), q), ev.get("dd52")
+    up = s["faber"]["st"] == "buy" and s["cross"]["st"] == "buy"
+    down = s["faber"]["st"] == "sell" and s["cross"]["st"] == "sell"
+    tim_b = [k for k in ("turtle", "hi52", "rsi2", "sepa") if s[k]["trig"] == "buy"]
+    tim_s = [k for k in ("turtle", "hi52", "faber", "cross") if s[k]["trig"] == "sell"]
+    why = []
+    if up and mp is not None and mp >= 70 and (ev.get("mom") or 0) > 0 and dd is not None and dd >= -15:
+        score = 0.4 * mp + 30 * (1 + dd / 15) + (10 if s["sepa"]["st"] == "buy" else 0) + (20 if tim_b else 0)
+        why = ["상승 추세(200일선·정배열)", f"모멘텀 상위 {max(1, round(100 - mp))}%", f"52주 고점 {dd:+.0f}%"]
+        if s["sepa"]["st"] == "buy":
+            why.append("트렌드 템플릿 충족")
+        return {"v": "buy", "tier": 3 if tim_b else 2, "score": round(score, 1), "why": why, "tim": tim_b, "mp": mp}
+    if down and mp is not None and mp <= 30 and (ev.get("mom") or 0) < 0:
+        score = 0.4 * (100 - mp) + min(30, -dd) + (20 if tim_s else 0)
+        why = ["하락 추세(200일선 아래·역배열)", f"모멘텀 하위 {max(1, round(mp))}%", f"52주 고점 {dd:+.0f}%"]
+        return {"v": "sell", "tier": 3 if tim_s else 2, "score": round(score, 1), "why": why, "tim": tim_s, "mp": mp}
+    v = "hold" if up else "weak" if down else "mixed"
+    return {"v": v, "tier": 0, "score": 0, "why": [], "tim": tim_b or tim_s, "mp": mp}

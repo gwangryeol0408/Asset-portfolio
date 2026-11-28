@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-from strategies import STRATEGIES, evaluate  # noqa: E402
+from strategies import STRATEGIES, evaluate, composite  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
@@ -110,6 +110,7 @@ def scan(items, bars):
         if len(cl) >= 253:
             moms.append((cl[-22] / cl[-253] - 1) * 100)
     cut = (pct(moms, 0.9), pct(moms, 0.1)) if len(moms) > 20 else None
+    q = [pct(moms, i / 10) for i in range(11)] if len(moms) > 20 else None
     res = {}
     for k, b in bars.items():
         ev = evaluate(b, cut)
@@ -147,7 +148,15 @@ def scan(items, bars):
                       "off": [sid for sid, r in ev["s"].items() if r["st"] == "sell"]})
     top = sorted([a for a in agree if a["nb"] >= 5], key=lambda a: (-a["nb"], a["ns"]))[:25]
     bot = sorted([a for a in agree if a["ns"] >= 4], key=lambda a: (-a["ns"], a["nb"]))[:25]
-    return {"n": len(res), "cut": cut, "hits": hits, "agreeBuy": top, "agreeSell": bot}
+    pick = {"buy": [], "sell": []}
+    for k, ev in res.items():
+        cp = composite(ev, q)
+        if cp["v"] in pick:
+            pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], **cp})
+    for sd in pick:
+        pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
+        pick[sd] = pick[sd][:30]
+    return {"n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick}
 
 
 def main():
@@ -159,7 +168,7 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1":
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("pick" in v for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return
