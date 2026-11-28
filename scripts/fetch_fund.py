@@ -224,6 +224,8 @@ def main():
     with open(os.path.join(OUT, "data", "fund.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "coverage": cov, "universe": tot,
                    "lists": lists, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+    for mk in lists:
+        print("fund top", mk, [(z["t"], z["score"], z["steady"], z["chips"][:3]) for z in lists[mk][:6]])
     print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()})
 
 
