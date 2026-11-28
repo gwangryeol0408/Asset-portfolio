@@ -94,7 +94,8 @@ def main():
     ph = (prev or {}).get("hold", {})
     # a line alert fires once per day per level, so prices hovering around a line don't repeat it
     mx = {k: (o.get("mx", 0) if o.get("day") == today else 0) for k, o in ph.items()}
-    state = {"picks": sorted(picks),
+    regs = {m: ((scr.get("m", {}).get(m) or {}).get("regime") or {}) for m in ("us", "kr")}
+    state = {"picks": sorted(picks), "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
     os.makedirs(d, exist_ok=True)
@@ -109,6 +110,13 @@ def main():
         return
 
     msgs = []
+    RG = {"strong": "강세", "neutral": "중립", "weak": "약세"}
+    for m, r in regs.items():
+        old, now = (prev.get("regime") or {}).get(m), r.get("label")
+        if old and now and old != now:
+            mk_ = "미국" if m == "us" else "한국"
+            tip = {"strong": "신규 매수 정상 진행", "neutral": "선별 매수 · 비중 줄이기", "weak": "신규 매수 보류 · 손절선 엄수"}[now]
+            msgs.append(f"{'🟢' if now == 'strong' else '🔵' if now == 'weak' else '⚪'} <b>{mk_} 시장 국면 {RG[old]} → {RG[now]}</b>\n200일선 위 종목 {r.get('b200')}% · {tip}")
     new = [t for t in picks if t not in set(prev.get("picks", []))]
     for t in new[:10]:
         p = picks[t]

@@ -103,6 +103,31 @@ def pct(xs, q):
     return xs[min(len(xs) - 1, max(0, int(q * (len(xs) - 1))))] if xs else None
 
 
+def regime(bars, days=126):
+    """Market breadth: share of names above their 200-day and 50-day averages, now and for the last ~6 months."""
+    a200, a50, n = [0] * days, [0] * days, [0] * days
+    for b in bars.values():
+        c = [x[4] for x in b]
+        if len(c) < 200 + days:
+            continue
+        cs = [0.0]
+        for v in c:
+            cs.append(cs[-1] + v)
+        L = len(c)
+        for j in range(days):
+            i = L - days + j  # bar index
+            m200 = (cs[i + 1] - cs[i + 1 - 200]) / 200
+            m50 = (cs[i + 1] - cs[i + 1 - 50]) / 50
+            n[j] += 1
+            a200[j] += c[i] > m200
+            a50[j] += c[i] > m50
+    h200 = [round(a200[j] / n[j] * 100, 1) if n[j] else None for j in range(days)]
+    h50 = [round(a50[j] / n[j] * 100, 1) if n[j] else None for j in range(days)]
+    now = h200[-1]
+    label = None if now is None else "strong" if now >= 60 else "weak" if now < 40 else "neutral"
+    return {"b200": now, "b50": h50[-1], "hist": h200, "label": label}
+
+
 def scan(items, bars):
     moms = []
     for k, b in bars.items():
@@ -156,7 +181,8 @@ def scan(items, bars):
     for sd in pick:
         pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
         pick[sd] = pick[sd][:30]
-    return {"n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick}
+    rg = regime(bars)
+    return {"n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick, "regime": rg}
 
 
 def main():
@@ -168,7 +194,7 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("pick" in v and all("lv" in x for x in v["pick"].get("buy", [])) for v in prev.get("m", {}).values()):
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("regime" in v for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return

@@ -214,6 +214,12 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .frow small{display:block;color:var(--mute);font-size:12px}.frow .w{min-width:52px;text-align:right}
 .ctag{font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;min-width:52px;text-align:center}
 .c-new,.c-add{color:var(--up);background:color-mix(in srgb,var(--up) 10%,transparent)}.c-cut,.c-exit{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}.c-same{color:var(--mute);background:var(--panel)}
+.rgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rg{background:var(--panel);border-radius:14px;padding:12px}
+.rg .h{display:flex;justify-content:space-between;align-items:center}.rg .h b{font-size:14px}.rgp{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
+.rg-strong{color:var(--surface);background:var(--up)}.rg-neutral{color:var(--ink);background:var(--line)}.rg-weak{color:var(--surface);background:var(--down)}
+.rg .v{font-size:22px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums}.rg .v small{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
+.rg svg{width:100%;height:44px;display:block;margin:6px 0 4px}.rg .rgtip{margin:0;font-size:12px;color:var(--ink2);line-height:1.35}
+.rgwarn{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.4}.rgwarn.weak{background:color-mix(in srgb,var(--down) 10%,transparent);color:var(--down)}.rgwarn.neutral{background:var(--panel);color:var(--ink2)}
 .steps{margin:2px 0 0;padding:0;list-style:none;counter-reset:st;font-size:13px;color:var(--ink2)}.steps li{counter-increment:st;display:flex;gap:8px;padding:4px 0;align-items:baseline}
 .steps li::before{content:counter(st);flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:11px;font-weight:700;display:inline-grid;place-items:center}.steps b{margin-right:4px;flex:none;white-space:nowrap}
 .tier{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap}.t3b{color:var(--surface);background:var(--up)}.t2b{color:var(--up);background:color-mix(in srgb,var(--up) 10%,transparent)}
@@ -586,8 +592,13 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div></header>
 <main class="band"><div class="wrap">
   <section class="sec2" style="margin-top:0">
+    <h2>시장 국면</h2>
+    <div class="rgs" id="rgs"></div>
+  </section>
+  <section class="sec2">
     <div class="bar2"><h2>Claude 종합 선정</h2><div class="seg" id="cpM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
     <ol class="steps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li></ol>
+    <div id="rgWarn"></div>
     <div class="seg" id="cpSide" role="group" aria-label="방향" style="display:grid;grid-template-columns:1fr 1fr;margin:10px 0 6px"><button data-d="buy">매수 후보</button><button data-d="sell">회피 · 매도</button></div>
     <div id="cpList"></div>
   </section>
@@ -1201,6 +1212,15 @@ function renderPick(){
   if(!SCS||!SN[SCS])SCS=ST.length?ST[0].id:'';
   const upd=SG&&SG.updated?new Date(SG.updated):null;$('#pkUpd').textContent=upd?`${upd.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준`:'';
   $('#stl').innerHTML=ST.map(x=>`<div class="stc"><b>${esc(x.name)}</b><small>${esc(x.who)} · ${esc(x.ref)}</small><p>${esc(x.focus)}</p><div class="r"><i class="bu">매수</i>${esc(x.buy)}</div><div class="r"><i class="se">매도</i>${esc(x.sell)}</div></div>`).join('')||'<p class="note">전략 데이터를 준비 중이에요.</p>';
+  // market regime (breadth: share of names above their 200-day line)
+  {const RGN={strong:'강세',neutral:'중립',weak:'약세'},TIP={strong:'신규 매수 정상 진행',neutral:'선별 매수 · 비중 줄이기',weak:'신규 매수 보류 · 손절선 엄수'};
+   const card=(m,t)=>{const r=SCR&&SCR.m&&SCR.m[m]&&SCR.m[m].regime;if(!r||r.b200==null)return `<div class="rg"><div class="h"><b>${t}</b></div><p class="rgtip" style="margin-top:8px">데이터 준비 중</p></div>`;
+     const hs=r.hist.filter(v=>v!=null),W=140,Hh=44,X=i=>i/(hs.length-1)*W,Y=v=>Hh-v/100*Hh;
+     const path=hs.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+     return `<div class="rg"><div class="h"><b>${t}</b><span class="rgp rg-${r.label}">${RGN[r.label]}</span></div><p class="v">${r.b200.toFixed(0)}%<small>200일선 위</small></p><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><rect x="0" y="${Y(60)}" width="${W}" height="${Y(40)-Y(60)}" fill="var(--line)" opacity=".5"/><path d="${path}" fill="none" stroke="var(--ink2)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p class="rgtip">${TIP[r.label]} · 50일선 위 ${r.b50.toFixed(0)}%</p></div>`};
+   $('#rgs').innerHTML=card('us','미국')+card('kr','한국');
+   const r=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].regime;
+   $('#rgWarn').innerHTML=r&&r.label==='weak'?'<p class="rgwarn weak">약세장이에요. 진입 신호가 떠도 신규 매수는 미루고, 보유 종목은 손절선을 지키는 구간이에요.</p>':r&&r.label==='neutral'?'<p class="rgwarn neutral">중립 국면이에요. 진입 신호 중 점수 상위만, 평소보다 적은 금액으로 들어가는 게 좋아요.</p>':'';}
   // Claude composite
   document.querySelectorAll('#cpM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===CPM?'true':'false'));
   document.querySelectorAll('#cpSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===CPD?'true':'false'));
