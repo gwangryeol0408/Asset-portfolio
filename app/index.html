@@ -1047,7 +1047,7 @@ new ResizeObserver(()=>renderHist()).observe($('#hSvg'));
 
 /* monthly records from broker statements (data/monthly.json) */
 let MO=null,MOA=ls.get('mo.a')||'tot',MOD=ls.get('mo.d')||'m',MOSA=null,MOSD=null;
-const ACOL={mirae_gold:'#e0b43a',mirae_gen:'#5b7cfa',mirae_isa:'#00b493',mirae_cma:'#b8c0cc',toss:'#8b6cf6'},BCOL={toss:'#8b6cf6',mirae:'#ff8a3d',exp:'#cfd4db'},BRN={toss:'토스증권',mirae:'미래에셋',exp:'예상(미입금)'};
+const ACOL={toss:'#8b6cf6',mirae_gold:'#e0b43a',mirae_gen:'#5b7cfa',mirae_isa:'#00b493',mirae_cma:'#b8c0cc'},BCOL={toss:'#8b6cf6',mirae:'#ff8a3d',exp:'#cfd4db'},BRN={toss:'토스증권',mirae:'미래에셋',exp:'예상(미입금)'};
 function moRows(){if(!MO||!MO.months)return [];let cum=0;return Object.keys(MO.months).sort().map(ym=>{const m=MO.months[ym],a={};let tot=0,s=0,pl=0,rl=0,fee=0;
   for(const[k,v]of Object.entries(m)){a[k]=v.e;tot+=v.e;s+=v.s;pl+=v.pl||0;rl+=v.rl||0;fee+=v.fee||0}
   const flow=tot-s-pl;cum+=flow;const inc=(MO.income||{})[ym]||{};let div=0,sell=0,int=0;const dv={};for(const[b,x]of Object.entries(inc)){dv[b]=x.div||0;div+=x.div||0;sell+=x.sell||0;int+=x.int||0}
@@ -1088,7 +1088,7 @@ function renderMonthly(){
   if(rows.length){const accs=Object.keys(MO.accounts||{}).filter(k=>rows.some(r=>r.a[k]!=null));if(MOSA==null||MOSA>=rows.length)MOSA=rows.length-1;const r=rows[MOSA];
     if(MOA==='tot'){barChart($('#moA'),rows.map(x=>({ym:x.ym,v:x.a,line:x.cost})),accs,{fmt:v=>man(v),col:k=>ACOL[k]||'#999',line:1,sel:MOSA,pick:i=>{MOSA=i;renderMonthly()}});
       $('#moALeg').innerHTML=accs.map(k=>`<span><i style="background:${ACOL[k]}"></i> ${esc(MO.accounts[k].name)}</span>`).join('')+`<span><i style="background:var(--ink2)"></i> 누적 순입금</span>`;
-      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}${MO.partialMonth===r.ym?' (월중)':''}</b> 총자산 ${won(r.tot)} · 전월 대비 ${sgW(r.tot-r.s,0)} (순입금 ${sgW(r.flow,0)}, 투자손익 ${sgW(r.pl,0)})<br>${accs.filter(k=>r.a[k]!=null).map(k=>`${esc(MO.accounts[k].name.replace('미래에셋 ',''))} ${man(r.a[k])}`).join(' · ')} — 막대를 눌러 월 선택 · 미래에셋 기준(토스 월말잔고 미반영)${r.a.mirae_gold?' · 금현물은 시세로 추정':''}`}
+      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}${MO.partialMonth===r.ym?' (월중)':''}</b> 총자산 ${won(r.tot)} · 전월 대비 ${sgW(r.tot-r.s,0)} (순입금 ${sgW(r.flow,0)}, 투자손익 ${sgW(r.pl,0)})<br>${accs.filter(k=>r.a[k]!=null).map(k=>`${esc(MO.accounts[k].name.replace('미래에셋 ','').replace('증권',''))} ${man(r.a[k])}`).join(' · ')} — 막대를 눌러 월 선택${r.a.toss==null?' · 토스는 25.11월말부터 반영':''}${r.a.mirae_gold?' · 금현물은 시세로 추정':''}`}
     else{barChart($('#moA'),rows.map(x=>({ym:x.ym,v:{pl:x.pl}})),['pl'],{fmt:v=>man(v),col:(k,v)=>v>=0?'var(--up)':'var(--down)',sel:MOSA,pick:i=>{MOSA=i;renderMonthly()}});
       const ytd=rows.filter(x=>x.ym.slice(0,4)===r.ym.slice(0,4)&&x.ym<=r.ym).reduce((a,x)=>a+x.pl,0),all=rows.reduce((a,x)=>a+x.pl,0);
       $('#moALeg').innerHTML=`<span><i style="background:var(--up)"></i> 이익</span><span><i style="background:var(--down)"></i> 손실</span>`;
@@ -1111,7 +1111,7 @@ const ymOf=d=>d.slice(0,7),ymLab=ym=>`${ym.slice(0,4)}년 ${+ym.slice(5)}월`;
 function rptMonths(){const P=(HI&&HI.points)||[];return [...new Set([...P.map(p=>ymOf(p.d)),...(MO?Object.keys(MO.months||{}):[])])].sort().reverse()}
 function moRpt(ym,hide){const r=moRows().find(x=>x.ym===ym);if(!r)return null;const dr=divRows(),d=dr.find(x=>x.ym===ym),ytdD=dr.filter(x=>x.ym.slice(0,4)===ym.slice(0,4)&&x.ym<=ym).reduce((a,x)=>a+x.div,0);
  const A=MO.accounts,rows=Object.keys(r.a).map(k=>[A[k]?A[k].name:k,hide?'비공개':man(r.a[k])+'원']);
- const kv=[['월말 자산(미래에셋)',hide?'비공개':man(r.tot)+'원'],['순입금',sgW(r.flow,hide)],['투자손익',sgW(r.pl,hide)+(r.ret!=null?` (${sgP(r.ret)})`:'')],['실현손익',sgW(r.rl,hide)],['수수료',hide?'비공개':man(r.fee)+'원']];
+ const kv=[['월말 자산 합계',hide?'비공개':man(r.tot)+'원'],['순입금',sgW(r.flow,hide)],['투자손익',sgW(r.pl,hide)+(r.ret!=null?` (${sgP(r.ret)})`:'')],['실현손익',sgW(r.rl,hide)],['수수료',hide?'비공개':man(r.fee)+'원']];
  if(d)kv.push(['배당금',hide?'비공개':won(d.div)],[ym.slice(0,4)+'년 누적 배당',hide?'비공개':won(ytdD)]);
  const txt=['■ 계좌별 월말 자산 (증권사 기준)',...rows.map(([a,b])=>`- ${a}: ${b}`),...kv.map(([a,b])=>`- ${a}: ${b}`),''];return {kv,rows,txt}}
 function renderRptCard(){
