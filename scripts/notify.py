@@ -71,6 +71,11 @@ def main():
             if x.get("tier") == 3:
                 picks[x["t"]] = {"n": x["n"], "m": m, "px": x["px"], "lv": x.get("lv")}
 
+    hps = {}
+    for m in ("us", "kr"):
+        for x in ((scr.get("m", {}).get(m) or {}).get("pick") or {}).get("hp", []):
+            hps[x["t"]] = {"n": x["n"], "m": m, "px": x["px"], "tp": x["tp"], "sl": x["sl"]}
+
     lots = {}
     for h in pf.get("holdings", []):
         q, a = float(h.get("qty") or 0), float(h.get("avg") or 0)
@@ -95,7 +100,7 @@ def main():
     # a line alert fires once per day per level, so prices hovering around a line don't repeat it
     mx = {k: (o.get("mx", 0) if o.get("day") == today else 0) for k, o in ph.items()}
     regs = {m: ((scr.get("m", {}).get(m) or {}).get("regime") or {}) for m in ("us", "kr")}
-    state = {"picks": sorted(picks), "regime": {m: r.get("label") for m, r in regs.items()},
+    state = {"picks": sorted(picks), "hp": sorted(hps), "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
     os.makedirs(d, exist_ok=True)
@@ -117,7 +122,11 @@ def main():
             mk_ = "미국" if m == "us" else "한국"
             tip = {"strong": "신규 매수 정상 진행", "neutral": "선별 매수 · 비중 줄이기", "weak": "신규 매수 보류 · 손절선 엄수"}[now]
             msgs.append(f"{'🟢' if now == 'strong' else '🔵' if now == 'weak' else '⚪'} <b>{mk_} 시장 국면 {RG[old]} → {RG[now]}</b>\n200일선 위 종목 {r.get('b200')}% · {tip}")
-    new = [t for t in picks if t not in set(prev.get("picks", []))]
+    for t in [t for t in hps if t not in set(prev.get("hp", []))][:10]:
+        p = hps[t]
+        krw = p["m"] == "kr"
+        msgs.append(f"⭐ <b>고확률 매수</b> {p['n']} ({t})\n현재 {money(p['px'], krw)} · 목표 {money(p['tp'], krw)} (+5%) · 손절 {money(p['sl'], krw)}")
+    new = [t for t in picks if t not in set(prev.get("picks", [])) and t not in hps]
     for t in new[:10]:
         p = picks[t]
         krw = p["m"] == "kr"

@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-from strategies import STRATEGIES, evaluate, composite  # noqa: E402
+from strategies import STRATEGIES, HP_STATS, composite, evaluate, high_prob  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
@@ -128,7 +128,7 @@ def regime(bars, days=126):
     return {"b200": now, "b50": h50[-1], "hist": h200, "label": label}
 
 
-def scan(items, bars):
+def scan(items, bars, market="us"):
     moms = []
     for k, b in bars.items():
         cl = [x[4] for x in b]
@@ -173,16 +173,23 @@ def scan(items, bars):
                       "off": [sid for sid, r in ev["s"].items() if r["st"] == "sell"]})
     top = sorted([a for a in agree if a["nb"] >= 5], key=lambda a: (-a["nb"], a["ns"]))[:25]
     bot = sorted([a for a in agree if a["ns"] >= 4], key=lambda a: (-a["ns"], a["nb"]))[:25]
-    pick = {"buy": [], "sell": []}
+    rg = regime(bars)
+    pick = {"buy": [], "sell": [], "hp": []}
     for k, ev in res.items():
         cp = composite(ev, q)
-        if cp["v"] in pick:
+        if high_prob(ev, q, rg["b200"], market):
+            px, atr = ev["px"], ev["lv"]["atr"]
+            pick["hp"].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": px, "chg": ev["chg"], "lv": ev["lv"],
+                               "tp": round(px * 1.05, 4), "sl": round(px - 3 * atr, 4), "why": cp["why"] or [],
+                               "tim": [x for x in ("turtle", "hi52", "sepa", "rsi2") if ev["s"][x]["trig"] == "buy"],
+                               "score": cp.get("score", 0), "mp": cp.get("mp")})
+        if cp["v"] in ("buy", "sell"):
             pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], "lv": ev["lv"], **cp})
-    for sd in pick:
+    for sd in ("buy", "sell"):
         pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
         pick[sd] = pick[sd][:30]
-    rg = regime(bars)
-    return {"n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick, "regime": rg}
+    pick["hp"].sort(key=lambda z: -(z["mp"] or 0))
+    return {"hpStats": HP_STATS.get(market), "n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick, "regime": rg}
 
 
 def main():
@@ -194,7 +201,7 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("regime" in v for v in prev.get("m", {}).values()):
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("hp" in (v.get("pick") or {}) for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return
@@ -207,7 +214,9 @@ def main():
             continue
         bars = download(items)
         print(key, "bars", len(bars))
-        data["m"][key] = scan(items, bars)
+        data["m"][key] = scan(items, bars, key)
+        pk = data["m"][key]["pick"]
+        print(key, "regime", data["m"][key]["regime"]["b200"], "hp", len(pk["hp"]), [x["t"] for x in pk["hp"][:10]], "t3", sum(1 for x in pk["buy"] if x["tier"] == 3))
     if not data["m"] and prev:
         write(prev)
         return

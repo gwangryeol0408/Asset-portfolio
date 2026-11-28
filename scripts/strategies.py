@@ -223,3 +223,35 @@ def composite(ev, q):
         return {"v": "sell", "tier": 3 if tim_s else 2, "score": round(score, 1), "why": why, "tim": tim_s, "mp": mp}
     v = "hold" if up else "weak" if down else "mixed"
     return {"v": v, "tier": 0, "score": 0, "why": [], "tim": tim_b or tim_s, "mp": mp}
+
+
+# High-probability rule found by grid search (train 2022-12..2025-06, checked on 2025-07..2026-11).
+# Exit for both: take profit +5%, stop 3 x ATR(20), give up after 126 sessions.
+HP_RULES = {
+    "us": {"mp": 90, "br": 60, "pull": True, "ext": 20},   # momentum top 10% + RSI(2) pullback in a broad uptrend
+    "kr": {"mp": 80, "br": 60, "dd": -10, "trig": True},   # momentum top 20% near 52w high + fresh breakout/pullback
+}
+HP_STATS = {"us": {"win": 78, "mean": 2.2, "days": 13, "n": 60}, "kr": {"win": 87, "mean": 2.9, "days": 5, "n": 100}}
+
+
+def high_prob(ev, q, breadth, market):
+    """True when the market's high-probability entry rule fires on the latest bar(s)."""
+    r = HP_RULES.get(market)
+    s, lv, mp = ev["s"], ev["lv"], mom_pct(ev.get("mom"), q)
+    if not r or mp is None or breadth is None or (ev.get("mom") or 0) <= 0:
+        return False
+    if not (s["faber"]["st"] == "buy" and s["cross"]["st"] == "buy" and ev["dd52"] >= -25):
+        return False
+    if mp < r["mp"] or breadth < r["br"]:
+        return False
+    if r.get("dd") is not None and ev["dd52"] < r["dd"]:
+        return False
+    brk = any(s[k]["trig"] == "buy" for k in ("turtle", "hi52", "sepa"))
+    pull = s["rsi2"]["trig"] == "buy"
+    if r.get("pull") and not pull:
+        return False
+    if r.get("trig") and not (brk or pull):
+        return False
+    if r.get("ext") is not None and (ev["px"] / lv["ma50"] - 1) * 100 > r["ext"]:
+        return False
+    return True

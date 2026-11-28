@@ -214,13 +214,14 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .frow small{display:block;color:var(--mute);font-size:12px}.frow .w{min-width:52px;text-align:right}
 .ctag{font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;min-width:52px;text-align:center}
 .c-new,.c-add{color:var(--up);background:color-mix(in srgb,var(--up) 10%,transparent)}.c-cut,.c-exit{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}.c-same{color:var(--mute);background:var(--panel)}
+.hpinfo{margin:8px 0 2px;padding:10px 12px;border-radius:10px;background:var(--panel);font-size:12.5px;line-height:1.45;color:var(--ink2)}.hpinfo b{color:var(--ink)}
 .rgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rg{background:var(--panel);border-radius:14px;padding:12px}
 .rg .h{display:flex;justify-content:space-between;align-items:center}.rg .h b{font-size:14px}.rgp{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
 .rg-strong{color:var(--surface);background:var(--up)}.rg-neutral{color:var(--ink);background:var(--line)}.rg-weak{color:var(--surface);background:var(--down)}
 .rg .v{font-size:22px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums}.rg .v small{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .rg svg{width:100%;height:44px;display:block;margin:6px 0 4px}.rg .rgtip{margin:0;font-size:12px;color:var(--ink2);line-height:1.35}
 .rgwarn{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.4}.rgwarn.weak{background:color-mix(in srgb,var(--down) 10%,transparent);color:var(--down)}.rgwarn.neutral{background:var(--panel);color:var(--ink2)}
-.steps{margin:2px 0 0;padding:0;list-style:none;counter-reset:st;font-size:13px;color:var(--ink2)}.steps li{counter-increment:st;display:flex;gap:8px;padding:4px 0;align-items:baseline}
+.steps[hidden]{display:none}.steps{margin:2px 0 0;padding:0;list-style:none;counter-reset:st;font-size:13px;color:var(--ink2)}.steps li{counter-increment:st;display:flex;gap:8px;padding:4px 0;align-items:baseline}
 .steps li::before{content:counter(st);flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:11px;font-weight:700;display:inline-grid;place-items:center}.steps b{margin-right:4px;flex:none;white-space:nowrap}
 .tier{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap}.t3b{color:var(--surface);background:var(--up)}.t2b{color:var(--up);background:color-mix(in srgb,var(--up) 10%,transparent)}
 .t3s{color:var(--surface);background:var(--down)}.t2s{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}
@@ -597,9 +598,10 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
   </section>
   <section class="sec2">
     <div class="bar2"><h2>Claude 종합 선정</h2><div class="seg" id="cpM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <ol class="steps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li></ol>
+    <ol class="steps" id="cpSteps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li></ol>
     <div id="rgWarn"></div>
-    <div class="seg" id="cpSide" role="group" aria-label="방향" style="display:grid;grid-template-columns:1fr 1fr;margin:10px 0 6px"><button data-d="buy">매수 후보</button><button data-d="sell">회피 · 매도</button></div>
+    <div class="seg" id="cpSide" role="group" aria-label="방향" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:10px 0 6px"><button data-d="hp">고확률</button><button data-d="buy">추세 후보</button><button data-d="sell">회피 · 매도</button></div>
+    <div id="hpInfo"></div>
     <div id="cpList"></div>
   </section>
   <section class="sec2">
@@ -1196,7 +1198,7 @@ $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;
 new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
 /* picks tab: Claude composite pick + published trading rules on holdings */
-let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'buy';
+let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'hp';
 let SG=null,F13=null,SCR=null,SCM=ls.get('sc.m')||'us',SCS=ls.get('sc.s')||'',SCD=ls.get('sc.d')||'buy',FV=ls.get('f.v')||'top',FM=ls.get('f.m')||'',PKL=0;
 async function loadPick(){if(Date.now()-PKL<3e5&&SG)return renderPick();PKL=Date.now();
   const g=async u=>{try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
@@ -1226,7 +1228,13 @@ function renderPick(){
   document.querySelectorAll('#cpSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===CPD?'true':'false'));
   {const pk=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].pick,L=(pk&&pk[CPD])||[],my0=myTks(),kr=CPM==='kr',b=CPD==='buy';
    const pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
-   $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div>${b&&x.lv?lvRow(x.px,stopLv(x.px,x.lv),pf):''}</div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
+   const HPR={us:'모멘텀 상위 10% · 200일선 위 정배열 · 50일선 이격 20% 이내 · RSI(2) 눌림목',kr:'모멘텀 상위 20% · 200일선 위 정배열 · 52주 고점 10% 이내 · 돌파/눌림목 신호'};
+   const hs=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].hpStats;
+   $('#cpSteps').hidden=CPD==='hp';
+   $('#hpInfo').innerHTML=CPD==='hp'?`<div class="hpinfo"><b>매수</b> 시장 200일선 위 종목 60% 이상 + ${HPR[CPM]}<br><b>매도</b> +5% 목표가 익절 · 3×ATR 손절 · 최대 6개월${hs?`<br><b>검증</b> 2025.7~2026.11 승률 ${hs.win}% · 거래당 평균 +${hs.mean}% · 평균 ${hs.days}일 보유`:''}</div>`:'';
+   if(CPD==='hp'){const H=(pk&&pk.hp)||[];
+     $('#cpList').innerHTML=!pk?'<p class="note">다음 스캔 후 채워져요.</p>':H.length?H.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}${x.mp!=null?` · 모멘텀 상위 ${Math.max(1,Math.round(100-x.mp))}%`:''}</small></div><div class="px"><span class="tier t3b">고확률</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.tim.map(k=>`<span class="p">${esc(SN[k]||k)}</span>`).join('')}</div><div class="lvs"><div><small>목표가 (익절)</small><span class="lvv"><i class="up">${pf(x.tp)}</i><small>+5.0%</small></span></div><div><small>손절가 (3×ATR)</small><span class="lvv"><i>${pf(x.sl)}</i><small>${((x.sl/x.px-1)*100).toFixed(1)}%</small></span></div><div><small>최대 보유</small><span class="lvv"><i>6개월</i><small>미도달 시 정리</small></span></div></div></div>`).join(''):'<p class="note">지금은 조건을 모두 만족한 종목이 없어요. 시장 국면이 강세일 때 주로 나와요.</p>';}
+   else $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div>${b&&x.lv?lvRow(x.px,stopLv(x.px,x.lv),pf):''}</div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
   // holdings diagnosis
   const names={};((D&&D.holdings)||[]).forEach(h=>names[h.tk]=h.name);const it=(SG&&SG.items)||{};
   const mine=[...new Set(((D&&D.holdings)||[]).map(h=>h.tk))].filter(t=>it[t]&&it[t].s);
