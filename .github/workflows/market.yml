@@ -48,6 +48,7 @@ jobs:
           python scripts/fetch_market.py site
           python scripts/fetch_heat.py site || echo "heatmap step failed (previous data kept)"
           python scripts/fetch_screen.py site || echo "screen step failed"
+          python scripts/fetch_fund.py site || echo "fundamentals step failed"
           python scripts/notify.py site || echo "notify step failed"
 
       - name: Commit daily asset snapshot
