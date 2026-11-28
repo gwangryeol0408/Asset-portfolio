@@ -100,7 +100,8 @@ def build(prev):
             cur = holdings(cik, fl[0]["acc"])
             pre = holdings(cik, fl[1]["acc"]) if len(fl) > 1 else {}
         except Exception as e:
-            print("  failed:", e)
+            body = getattr(e, "read", lambda: b"")()[:300]
+            print("  failed:", e, body.decode("utf-8", "ignore").replace("\n", " ")[:300])
             old = next((m for m in prev.get("managers", []) if m["id"] == mid), None)
             if old:
                 out.append(old)
