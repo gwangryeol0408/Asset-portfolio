@@ -1164,12 +1164,12 @@ function renderMonthly(){
   document.querySelectorAll('#moDM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===MOD?'true':'false'));
   if(rows.length){const accs=Object.keys(MO.accounts||{}).filter(k=>rows.some(r=>r.a[k]!=null));if(MOSA==null||MOSA>=rows.length)MOSA=rows.length-1;const r=rows[MOSA];
     if(MOA==='tot'){barChart($('#moA'),rows.map(x=>({ym:x.ym,v:x.a,line:x.cost})),accs,{fmt:v=>man(v),col:k=>ACOL[k]||'#999',line:1,sel:MOSA,pick:i=>{MOSA=i;renderMonthly()}});
-      $('#moALeg').innerHTML=accs.map(k=>`<span><i style="background:${ACOL[k]}"></i> ${esc(MO.accounts[k].name)}</span>`).join('')+`<span><i style="background:var(--ink2)"></i> 누적 순입금</span>`;
-      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}${MO.partialMonth===r.ym?' (월중)':''}</b> 총자산 ${won(r.tot)} · 전월 대비 ${sgW(r.tot-r.s,0)} (순입금 ${sgW(r.flow,0)}, 투자손익 ${sgW(r.pl,0)})<br>${accs.filter(k=>r.a[k]!=null).map(k=>`${esc(MO.accounts[k].name.replace('미래에셋 ','').replace('증권',''))} ${man(r.a[k])}`).join(' · ')}${r.a.mirae_gold?' · 금현물 시세 추정':''}`}
+      $('#moALeg').innerHTML=accs.map(k=>`<span><i style="background:${ACOL[k]}"></i> ${esc(MO.accounts[k].name.replace('미래에셋 ','').replace('증권',''))}</span>`).join('')+`<span><i style="background:var(--ink2)"></i> 원금</span>`;
+      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}${MO.partialMonth===r.ym?' (월중)':''}</b> ${man(r.tot)}원 <span class="${cls(r.tot-r.s)}">${sgW(r.tot-r.s,0)}</span>`}
     else{barChart($('#moA'),rows.map(x=>({ym:x.ym,v:{pl:x.pl}})),['pl'],{fmt:v=>man(v),col:(k,v)=>v>=0?'var(--up)':'var(--down)',sel:MOSA,pick:i=>{MOSA=i;renderMonthly()}});
       const ytd=rows.filter(x=>x.ym.slice(0,4)===r.ym.slice(0,4)&&x.ym<=r.ym).reduce((a,x)=>a+x.pl,0),all=rows.reduce((a,x)=>a+x.pl,0);
       $('#moALeg').innerHTML=`<span><i style="background:var(--up)"></i> 이익</span><span><i style="background:var(--down)"></i> 손실</span>`;
-      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}</b> 투자손익 <span class="${cls(r.pl)}">${sgW(r.pl,0)}</span>${r.ret!=null?` (${sgP(r.ret)})`:''} · 실현 ${sgW(r.rl,0)} · 수수료 ${man(r.fee)}원<br>${r.ym.slice(0,4)}년 누적 <span class="${cls(ytd)}">${sgW(ytd,0)}</span> · 전체 누적 <span class="${cls(all)}">${sgW(all,0)}</span>`}}
+      $('#moANote').innerHTML=`<b>${ymLab(r.ym)}</b> <span class="${cls(r.pl)}">${sgW(r.pl,0)}</span> · ${r.ym.slice(0,4)}년 누적 <span class="${cls(ytd)}">${sgW(ytd,0)}</span>`}}
   const dr=divRows();dsec.hidden=!dr.length;if(!dr.length)return;if(MOSD==null||MOSD>=dr.length){MOSD=dr.length-1;while(MOSD>0&&!dr[MOSD].div)MOSD--}const d=dr[MOSD];
   const bks=[...new Set(dr.flatMap(x=>Object.keys(x.dv)))];
   if(MOD==='m'){const ma=dr.map((x,i)=>{if(!x.div&&x.ex)return null;const w=dr.slice(Math.max(0,i-2),i+1);return w.reduce((a,y)=>a+y.div,0)/w.length});
@@ -1177,7 +1177,7 @@ function renderMonthly(){
   else barChart($('#moD'),dr.map(x=>({ym:x.ym,v:{c:x.cum,exp:x.ex||0}})),['c','exp'],{fmt:v=>man(v),col:k=>k==='exp'?'#cfd4db':'#8b6cf6',sel:MOSD,pick:i=>{MOSD=i;renderMonthly()}});
   $('#moDLeg').innerHTML=MOD==='m'?bks.map(k=>`<span><i style="background:${BCOL[k]||'#999'}"></i> ${BRN[k]||k}</span>`).join('')+`<span><i style="background:var(--ink2)"></i> 3개월 평균</span>`:`<span><i style="background:#8b6cf6"></i> 누적 배당금</span>`;
   const y=d.ym.slice(0,4),ytd=dr.filter(x=>x.ym.slice(0,4)===y&&x.ym<=d.ym).reduce((a,x)=>a+x.div,0),pyM=`${+y-1}${d.ym.slice(4)}`,py=dr.find(x=>x.ym===pyM),t12=dr.filter(x=>x.ym<=d.ym).slice(-12).reduce((a,x)=>a+x.div,0);
-  $('#moDNote').innerHTML=`<b>${ymLab(d.ym)}</b> 배당 ${won(d.div)}${py?` (전년 동월 ${sgP(py.div?(d.div/py.div-1)*100:0)})`:''} · ${y}년 누적 ${won(ytd)} · 최근 12개월 ${won(t12)} (월평균 ${won(Math.round(t12/Math.min(12,dr.filter(x=>x.ym<=d.ym).length)))})<br>${bks.filter(k=>d.dv[k]).map(k=>`${BRN[k]||k} ${won(d.dv[k])}`).join(' · ')||'입금 없음'}`;
+  $('#moDNote').innerHTML=`<b>${ymLab(d.ym)}</b> ${won(d.div)} · ${y}년 누적 ${won(ytd)}`;
 }
 $('#moAM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MOA=m;ls.set('mo.a',m);renderMonthly()});
 $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MOD=m;ls.set('mo.d',m);renderMonthly()});
