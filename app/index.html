@@ -194,6 +194,11 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;height:44px}.chk input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;flex:none;accent-color:var(--ink)}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:8px}.chead button{width:44px;padding:0;font-size:18px;flex:none}
 #status{font-size:13px;color:var(--mute)}
+.donut{display:flex;gap:18px;align-items:center;margin:4px 0 18px}.donut svg{width:150px;height:150px;flex:none}
+.donut ul{list-style:none;margin:0;padding:0;flex:1;min-width:0;max-width:380px}.donut li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer}
+.donut li i{width:10px;height:10px;border-radius:3px;flex:none}.donut li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.donut li small{color:var(--mute);margin-left:4px}.donut li b{font-weight:600}
+.donut .ctr{font-size:11px;fill:var(--mute)}.donut .ctv{font-size:15px;font-weight:700;fill:var(--ink)}
+@media(max-width:420px){.donut{flex-direction:column;align-items:stretch}.donut svg{width:180px;height:180px;align-self:center}}
 #tbl tbody tr{cursor:pointer}#tbl tbody tr:active{background:var(--panel)}
 td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .tag.auto{background:transparent;border:1px solid var(--line)}
@@ -452,6 +457,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 
   <section class="sec2">
     <h2>종목별 합산</h2>
+    <div class="donut" id="donut"></div>
     <div class="scroll"><table class="stack" id="tbl"></table></div>
     <p class="note">해외 종목 원화 손익은 현재 환율 기준 · 국내 상장 해외지수 ETF는 해외로 분류</p>
   </section>
@@ -983,6 +989,12 @@ function renderSummary(){
   $('#cash').innerHTML=CR.length?CR.map(r=>`<div class="card"><h3>${esc(r.name)}</h3><div class="sub">${esc(KIND[r.kind]||r.kind)} · ${esc(accLabel(r))}${r.maturity?' · 만기 '+esc(r.maturity):''}</div><div class="big n">${esc(money(r.bal,r.cur))}</div>${r.noRate?'<div class="warn">금리를 입력하면 이자가 쌓이기 시작해요</div>':''}${r.matured?'<div class="warn">만기 지남 — 이자 계산 멈춤</div>':''}<div class="kv"><span>적용 금리</span><b class="n">${r.rate==null?'—':'연 '+esc(r.rate)+'%'}</b></div><div class="kv"><span>오늘 붙는 이자${r.tax===false?'':' (세후)'}</span><b class="n">${esc(money(r.daily,r.cur))}</b></div><div class="kv"><span>${esc(r.asOf)} 이후 누적 이자</span><b class="n up">+${esc(money(r.acc,r.cur))}</b></div>${r.cur==='USD'?`<div class="kv"><span>원화 환산</span><b class="n">${won(r.val)}</b></div>`:''}</div>`).join(''):'<p class="note">아직 없어요. 편집에서 CMA나 RP를 추가하세요.</p>';
   const g={};R2.forEach(r=>{const x=g[r.tk]||(g[r.tk]={name:r.name,tk:r.tk,cur:r.cur,price:r.price,auto:r.auto,qty:0,val:0,cost:0,acc:new Set()});x.qty+=num(r.qty);x.val+=r.val;x.cost+=r.cost;x.acc.add(accLabel(r))});
   const G=Object.values(g).sort((x,y)=>y.val-x.val);
+  {const HT=G.reduce((a,x)=>a+x.val,0),DP=['#3182f6','#2bb3a8','#6fd3a8','#ffd66b','#ff9f1a','#d4600a','#8b6cf6','#e45c8a','#9aa5b1'];
+   let parts=G.slice(0,8).map((x,i)=>({n:x.name,tk:x.tk,v:x.val,c:DP[i]}));const rest=G.slice(8).reduce((a,x)=>a+x.val,0);if(rest>0)parts.push({n:`기타 ${G.length-8}종목`,v:rest,c:DP[8]});
+   let a0=-Math.PI/2,arcs='';const R=70,r0=44,cx=75,cy=75,gap=parts.length>1?.012:0;
+   parts.forEach(p=>{const da=HT?p.v/HT*2*Math.PI:0;if(da<=0)return;const a1=a0+da;const s0=a0+gap/2,s1=Math.max(s0+.001,a1-gap/2),lg=s1-s0>Math.PI?1:0,P=(rr,a)=>`${(cx+rr*Math.cos(a)).toFixed(2)} ${(cy+rr*Math.sin(a)).toFixed(2)}`;
+     arcs+=da>=2*Math.PI-1e-6?`<circle cx="${cx}" cy="${cy}" r="${(R+r0)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r0}"/>`:`<path d="M${P(R,s0)}A${R} ${R} 0 ${lg} 1 ${P(R,s1)}L${P(r0,s1)}A${r0} ${r0} 0 ${lg} 0 ${P(r0,s0)}Z" fill="${p.c}"${p.tk?` data-tk="${esc(p.tk)}"`:''}/>`;a0=a1});
+   $('#donut').hidden=!G.length;$('#donut').innerHTML=`<svg viewBox="0 0 150 150" role="img" aria-label="종목 비중">${arcs}<text class="ctr" x="75" y="69" text-anchor="middle">보유 종목</text><text class="ctv" x="75" y="88" text-anchor="middle">${esc(man(HT))}</text></svg><ul>${parts.map(p=>`<li${p.tk?` data-tk="${esc(p.tk)}"`:''}><i style="background:${p.c}"></i><span>${esc(p.n)}<small>${esc(man(p.v))}</small></span><b class="n">${HT?(p.v/HT*100).toFixed(1):'0.0'}%</b></li>`).join('')}</ul>`}
   $('#tbl').innerHTML='<thead><tr><th>종목</th><th>평가액</th><th>비중</th><th>수익률</th></tr></thead><tbody>'+G.map(x=>{const rt=x.cost?(x.val-x.cost)/x.cost*100:0;
     const mm=(D.memos||{})[x.tk];
     return `<tr data-tk="${esc(x.tk)}"><td><b>${esc(x.name)}</b><small>${esc(x.tk)} · ${esc(money(x.price,x.cur))}</small>${x.auto?'<span class="tag auto">자동</span>':''}${[...x.acc].map(a=>`<span class="tag">${esc(a)}</span>`).join('')}${mm?`<span class="memo">메모: ${esc(mm.text.split('\n')[0])}</span>`:''}</td><td class="n">${won(x.val)}<small>${esc(String(+x.qty.toFixed(6)))}주</small></td><td class="n">${T?(x.val/T*100).toFixed(1):'0.0'}%</td><td class="n ${sgn(rt)}">${pct(rt)}<small class="${sgn(rt)}">${x.val-x.cost>=0?'+':'−'}${man(Math.abs(x.val-x.cost))}</small></td></tr>`}).join('')+'</tbody>';
@@ -1232,6 +1244,7 @@ $('#addBtn').addEventListener('click',()=>{if(!D)renderEdit();
   D.holdings.push({acct:v('#a_acct')||'기타',...(v('#a_sub')?{sub:v('#a_sub')}:{}),name,tk,qty:num(v('#a_qty')),avg:num(v('#a_avg')),cls:v('#a_cls'),reg:v('#a_reg')});
   if(!D.prices[tk]||num(v('#a_px'))>0)D.prices[tk]={p:num(v('#a_px'))||num(v('#a_avg')),cur:v('#a_cur')};
   document.querySelectorAll('#addf input').forEach(x=>x.value='');renderEdit();touch()});
+$('#donut').addEventListener('click',e=>{const t=e.target.closest('[data-tk]');if(t)openSheet('q',t.dataset.tk)});
 $('#tbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-tk]');if(tr)openSheet('q',tr.dataset.tk)});
 /* backup */
 function importJSON(txt){
