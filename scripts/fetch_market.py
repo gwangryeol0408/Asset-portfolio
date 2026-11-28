@@ -387,6 +387,7 @@ def backtest(quotes):
         tk = h.get("tk")
         cur = pf.get("prices", {}).get(tk, {}).get("cur") or quotes.get(tk, {}).get("cur", "KRW")
         hold.append((tk, float(h.get("qty") or 0), cur, float(pf.get("prices", {}).get(tk, {}).get("p") or 0)))
+    first = {k: ser[min(ser)] for k, ser in series.items() if ser}
     last = {}
     pts = []
     for d in dates:
@@ -399,9 +400,9 @@ def backtest(quotes):
         for tk, q, cur, man in hold:
             px = last.get(tk)
             if px is None:
-                if tk in series:  # not listed yet on this date: treat as not held
-                    continue
-                px = man
+                # not listed yet on this date: hold flat at its first traded price so the
+                # listing day doesn't show up as a vertical jump in value or return
+                px = first.get(tk, man)
             tot += q * px * (last["usdkrw"] if cur == "USD" else 1)
         pt = {"d": d, "total": round(tot)}
         for k in ("spx", "ndx", "kospi"):

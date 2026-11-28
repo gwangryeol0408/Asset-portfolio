@@ -1060,7 +1060,7 @@ function renderHist(){
   o+=`<text x="${L}" y="${H-5}" font-size="11" fill="var(--mute)">${esc(P[0].d)}</text><text x="${L+pw}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(P[P.length-1].d)}</text>`;
   svgH.innerHTML=o;
   const lastv=series[0].v[series[0].v.length-1];
-  $('#hNote').textContent=est?`지금 보유 수량을 과거 종가에 대입한 추정치예요(과거 매매·입출금·이자 미반영) · ${HMODE==='amt'?'기간 변화 '+(lastv-series[0].v[0]>=0?'+':'−')+man(Math.abs(lastv-series[0].v[0]))+'원':'기간 수익률 '+(lastv>=0?'+':'')+lastv.toFixed(2)+'%'} · 실제 기록 ${real.length}일째`:HMODE==='amt'?`총자산 ${won(P[P.length-1].total)} · 기록 ${P.length}일`:`기간 수익률 ${lastv>=0?'+':''}${lastv.toFixed(2)}% (입출금 효과 제외) · 지수는 같은 기간 등락률`;
+  $('#hNote').textContent=est?`지금 보유 수량을 과거 종가에 대입한 추정치예요(과거 매매·입출금·이자 미반영, 상장 전 기간은 첫 거래가로 고정) · ${HMODE==='amt'?'기간 변화 '+(lastv-series[0].v[0]>=0?'+':'−')+man(Math.abs(lastv-series[0].v[0]))+'원':'기간 수익률 '+(lastv>=0?'+':'')+lastv.toFixed(2)+'%'} · 실제 기록 ${real.length}일째`:HMODE==='amt'?`총자산 ${won(P[P.length-1].total)} · 기록 ${P.length}일`:`기간 수익률 ${lastv>=0?'+':''}${lastv.toFixed(2)}% (입출금 효과 제외) · 지수는 같은 기간 등락률`;
 }
 $('#hMode').addEventListener('click',e=>{const h=e.target.dataset.h;if(!h)return;HMODE=h;ls.set('h.mode',h);renderHist()});
 $('#hRange').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;HP=+v;ls.set('h.p',v);renderHist()});
