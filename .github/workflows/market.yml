@@ -45,14 +45,15 @@ jobs:
           cp -r app/. site/
           python scripts/fetch_market.py site
           python scripts/fetch_heat.py site || echo "heatmap step failed (previous data kept)"
+          python scripts/fetch_13f.py site || echo "13F step failed (previous data kept)"
 
       - name: Commit daily asset snapshot
         run: |
-          if [ -n "$(git status --porcelain app/data/history.json)" ]; then
+          if [ -n "$(git status --porcelain app/data/history.json app/data/13f.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app/data/history.json
-            git commit -m "daily asset snapshot"
+            git add app/data/history.json app/data/13f.json 2>/dev/null || git add app/data/history.json
+            git commit -m "daily asset snapshot / 13F"
             git pull --rebase --autostash origin main && git push
           fi
 

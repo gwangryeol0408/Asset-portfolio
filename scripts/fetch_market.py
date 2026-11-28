@@ -460,6 +460,22 @@ def main():
             fallback_hist(hk)
         time.sleep(0.4)
 
+    try:
+        from signals import signal
+        sigs = {}
+        for tk in tickers:
+            if CLOSES.get(tk):
+                sg = signal(CLOSES[tk])
+                if sg:
+                    sigs[tk] = sg
+        os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+        with open(os.path.join(OUT, "data", "signals.json"), "w", encoding="utf-8") as f:
+            json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "items": sigs},
+                      f, ensure_ascii=False, separators=(",", ":"))
+        print("signals", len(sigs))
+    except Exception as e:
+        print("signals failed:", e)
+
     snapshot(items, quotes)
     bt = backtest(quotes)
     if bt:
