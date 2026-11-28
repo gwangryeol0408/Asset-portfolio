@@ -220,6 +220,9 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .rg-strong{color:var(--surface);background:var(--up)}.rg-neutral{color:var(--ink);background:var(--line)}.rg-weak{color:var(--surface);background:var(--down)}
 .rg .v{font-size:22px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums}.rg .v small{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .rg svg{width:100%;height:44px;display:block;margin:6px 0 4px}.rg .rgtip{margin:0;font-size:12px;color:var(--ink2);line-height:1.35}
+.gsw{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px 4px 5px;border-radius:999px}
+.gsw i{width:22px;height:13px;border-radius:999px;position:relative;background:currentColor;opacity:.9}.gsw i::after{content:'';position:absolute;top:2px;width:9px;height:9px;border-radius:50%;background:var(--surface)}
+.gsw.on{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}.gsw.on i::after{right:2px}.gsw.off{color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}.gsw.off i::after{left:2px}
 .rgwarn{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.4}.rgwarn.weak{background:color-mix(in srgb,var(--down) 10%,transparent);color:var(--down)}.rgwarn.neutral{background:var(--panel);color:var(--ink2)}
 .steps[hidden]{display:none}.steps{margin:2px 0 0;padding:0;list-style:none;counter-reset:st;font-size:13px;color:var(--ink2)}.steps li{counter-increment:st;display:flex;gap:8px;padding:4px 0;align-items:baseline}
 .steps li::before{content:counter(st);flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:11px;font-weight:700;display:inline-grid;place-items:center}.steps b{margin-right:4px;flex:none;white-space:nowrap}
@@ -593,7 +596,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div></header>
 <main class="band"><div class="wrap">
   <section class="sec2" style="margin-top:0">
-    <h2>시장 국면</h2>
+    <h2>시장 국면 · 신규 매수 스위치</h2>
     <div class="rgs" id="rgs"></div>
   </section>
   <section class="sec2">
@@ -775,7 +778,7 @@ function renderWatch(){
   document.querySelectorAll('#wSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===R?'true':'false'));$('#wSort').checked=WSORT;
   if(!M||!M.watch||!M.quotes){$('#wlist').innerHTML='<p class="empty">관심 종목 데이터를 아직 받지 못했어요.</p>';return}
   const t=new Date(M.updated);$('#wupd').textContent=isNaN(t)?'':`업데이트 ${t.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} (${ago(M.updated)})`;
-  if(!M.watch.length){$('#wlist').innerHTML='<p class="empty">지금은 진입 신호가 나온 종목이 없어요.</p>';return}
+  if(!M.watch.length){$('#wlist').innerHTML='<p class="empty">지금은 진입 신호 종목이 없거나 신규 매수 중단 구간이에요.</p>';return}
   $('#wlist').innerHTML=M.watch.map(g=>{
     let rows=(g.tickers||[]).map(x=>{const q=M.quotes[x.tk];if(!q)return null;const it={...q,unit:q.cur==='USD'?'usd':'krw0'},c=change(it,R);return {x,q,it,c}}).filter(Boolean);
     if(!rows.length)return '';
@@ -1214,15 +1217,14 @@ function renderPick(){
   if(!SCS||!SN[SCS])SCS=ST.length?ST[0].id:'';
   const upd=SG&&SG.updated?new Date(SG.updated):null;$('#pkUpd').textContent=upd?`${upd.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준`:'';
   $('#stl').innerHTML=ST.map(x=>`<div class="stc"><b>${esc(x.name)}</b><small>${esc(x.who)} · ${esc(x.ref)}</small><p>${esc(x.focus)}</p><div class="r"><i class="bu">매수</i>${esc(x.buy)}</div><div class="r"><i class="se">매도</i>${esc(x.sell)}</div></div>`).join('')||'<p class="note">전략 데이터를 준비 중이에요.</p>';
-  // market regime (breadth: share of names above their 200-day line)
-  {const RGN={strong:'강세',neutral:'중립',weak:'약세'},TIP={strong:'신규 매수 정상 진행',neutral:'선별 매수 · 비중 줄이기',weak:'신규 매수 보류 · 손절선 엄수'};
-   const card=(m,t)=>{const r=SCR&&SCR.m&&SCR.m[m]&&SCR.m[m].regime;if(!r||r.b200==null)return `<div class="rg"><div class="h"><b>${t}</b></div><p class="rgtip" style="margin-top:8px">데이터 준비 중</p></div>`;
-     const hs=r.hist.filter(v=>v!=null),W=140,Hh=44,X=i=>i/(hs.length-1)*W,Y=v=>Hh-v/100*Hh;
-     const path=hs.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
-     return `<div class="rg"><div class="h"><b>${t}</b><span class="rgp rg-${r.label}">${RGN[r.label]}</span></div><p class="v">${r.b200.toFixed(0)}%<small>200일선 위</small></p><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><rect x="0" y="${Y(60)}" width="${W}" height="${Y(40)-Y(60)}" fill="var(--line)" opacity=".5"/><path d="${path}" fill="none" stroke="var(--ink2)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p class="rgtip">${TIP[r.label]} · 50일선 위 ${r.b50.toFixed(0)}%</p></div>`};
+  // market regime: index-based new-buy switch (from the 2007-2026 test) + breadth as reference
+  {const card=(m,t)=>{const M_=SCR&&SCR.m&&SCR.m[m],g=M_&&M_.gate,r=M_&&M_.regime;if(!g)return `<div class="rg"><div class="h"><b>${t}</b></div><p class="rgtip" style="margin-top:8px">데이터 준비 중</p></div>`;
+     const fm=v=>Math.round(v).toLocaleString('ko-KR'),val=m==='us'?`${fm(g.m50)} ${g.m50>g.m200?'>':'<'} ${fm(g.m200)}`:`${fm(g.c)} ${g.c>g.c63?'>':'<'} ${fm(g.c63)}`;
+     const hs=r?r.hist.filter(v=>v!=null):[],W=140,Hh=36,X=i=>i/(Math.max(1,hs.length-1))*W,Y=v=>Hh-v/100*Hh;
+     return `<div class="rg"><div class="h"><b>${t}</b><span class="gsw ${g.on?'on':'off'}"><i></i>${g.on?'매수 허용':'매수 중단'}</span></div><p class="rgtip" style="margin-top:8px"><b>${esc(g.rule)}</b><br>${val}<br>${esc(g.since.slice(2).replace(/-/g,'.'))}부터 ${g.on?'허용':'중단'}</p>${hs.length?`<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${hs.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg><p class="rgtip">참고: 200일선 위 종목 ${r.b200.toFixed(0)}%</p>`:''}</div>`};
    $('#rgs').innerHTML=card('us','미국')+card('kr','한국');
-   const r=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].regime;
-   $('#rgWarn').innerHTML=r&&r.label==='weak'?'<p class="rgwarn weak">약세장이에요. 진입 신호가 떠도 신규 매수는 미루고, 보유 종목은 손절선을 지키는 구간이에요.</p>':r&&r.label==='neutral'?'<p class="rgwarn neutral">중립 국면이에요. 진입 신호 중 점수 상위만, 평소보다 적은 금액으로 들어가는 게 좋아요.</p>':'';}
+   const g=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].gate;
+   $('#rgWarn').innerHTML=g&&!g.on?`<p class="rgwarn weak">⛔ ${CPM==='us'?'미국':'한국'} 신규 매수 중단 구간이에요 (${esc(g.rule)} 미충족). 과거 이 구간에 산 종목은 평균적으로 손실이었어요. 보유 종목은 손절선만 지켜 주세요.</p>`:'';}
   // Claude composite
   document.querySelectorAll('#cpM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===CPM?'true':'false'));
   document.querySelectorAll('#cpSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===CPD?'true':'false'));
@@ -1232,7 +1234,9 @@ function renderPick(){
    const hs=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].hpStats;
    $('#cpSteps').hidden=CPD==='hp';
    $('#hpInfo').innerHTML=CPD==='hp'?`<div class="hpinfo"><b>매수</b> 시장 200일선 위 종목 60% 이상 + ${HPR[CPM]}<br><b>매도</b> +5% 목표가 익절 · 3×ATR 손절 · 최대 6개월${hs?`<br><b>검증</b> 2008~2026 승률 ${hs.win}% · 거래당 평균 +${hs.mean}% · 평균 ${hs.days}일 보유`:''}</div>`:'';
-   if(CPD==='hp'){const H=(pk&&pk.hp)||[];
+   const gOff=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].gate&&SCR.m[CPM].gate.on===false;
+   if(gOff&&CPD!=='sell'){$('#cpList').innerHTML='<p class="note">신규 매수 중단 구간이라 매수 후보를 보여주지 않아요. 스위치가 다시 켜지면 텔레그램으로 알려드릴게요.</p>';}
+   else if(CPD==='hp'){const H=(pk&&pk.hp)||[];
      $('#cpList').innerHTML=!pk?'<p class="note">다음 스캔 후 채워져요.</p>':H.length?H.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}${x.mp!=null?` · 모멘텀 상위 ${Math.max(1,Math.round(100-x.mp))}%`:''}</small></div><div class="px"><span class="tier t3b">고확률</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.tim.map(k=>`<span class="p">${esc(SN[k]||k)}</span>`).join('')}</div><div class="lvs"><div><small>목표가 (익절)</small><span class="lvv"><i class="up">${pf(x.tp)}</i><small>+5.0%</small></span></div><div><small>손절가 (3×ATR)</small><span class="lvv"><i>${pf(x.sl)}</i><small>${((x.sl/x.px-1)*100).toFixed(1)}%</small></span></div><div><small>최대 보유</small><span class="lvv"><i>6개월</i><small>미도달 시 정리</small></span></div></div></div>`).join(''):'<p class="note">지금은 조건을 모두 만족한 종목이 없어요. 시장 국면이 강세일 때 주로 나와요.</p>';}
    else $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div>${b&&x.lv?lvRow(x.px,stopLv(x.px,x.lv),pf):''}</div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
   // holdings diagnosis

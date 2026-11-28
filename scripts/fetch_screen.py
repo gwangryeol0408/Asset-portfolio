@@ -128,6 +128,40 @@ def regime(bars, days=126):
     return {"b200": now, "b50": h50[-1], "hist": h200, "label": label}
 
 
+GATE = {"us": ("^GSPC", "S&P500 50일선 > 200일선"), "kr": ("^KS11", "코스피 3개월 전보다 상승")}
+
+
+def gate(market):
+    """New-buy switch from the long-run test (app/data/pickregime.json):
+    US: S&P 500 50-day average above its 200-day; KR: KOSPI above its level 63 sessions ago."""
+    import yfinance as yf
+    sym, rule = GATE[market]
+    df = yf.download(sym, period="2y", interval="1d", auto_adjust=True, progress=False)
+    if hasattr(df.columns, "levels"):
+        df.columns = df.columns.get_level_values(0)
+    df = df.dropna(subset=["Close"])
+    d = [ix.date().isoformat() for ix in df.index]
+    c = [float(x) for x in df["Close"]]
+    on = []
+    for i in range(len(c)):
+        if i < 200:
+            on.append(None)
+        elif market == "us":
+            on.append(sum(c[i - 49:i + 1]) / 50 > sum(c[i - 199:i + 1]) / 200)
+        else:
+            on.append(c[i] > c[i - 63])
+    now = on[-1]
+    since = d[-1]
+    for i in range(len(on) - 1, -1, -1):
+        if on[i] != now:
+            break
+        since = d[i]
+    i = len(c) - 1
+    val = ({"m50": round(sum(c[i - 49:i + 1]) / 50, 2), "m200": round(sum(c[i - 199:i + 1]) / 200, 2)} if market == "us"
+           else {"c": round(c[i], 2), "c63": round(c[i - 63], 2)})
+    return {"on": bool(now), "rule": rule, "since": since, "asof": d[-1], "px": round(c[-1], 2), **val}
+
+
 def scan(items, bars, market="us"):
     moms = []
     for k, b in bars.items():
@@ -201,7 +235,7 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("hp" in (v.get("pick") or {}) for v in prev.get("m", {}).values()):
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return
@@ -215,8 +249,14 @@ def main():
         bars = download(items)
         print(key, "bars", len(bars))
         data["m"][key] = scan(items, bars, key)
+        try:
+            data["m"][key]["gate"] = gate(key)
+        except Exception as e:
+            print("gate failed:", e)
+            if prev and (prev.get("m", {}).get(key) or {}).get("gate"):
+                data["m"][key]["gate"] = prev["m"][key]["gate"]
         pk = data["m"][key]["pick"]
-        print(key, "regime", data["m"][key]["regime"]["b200"], "hp", len(pk["hp"]), [x["t"] for x in pk["hp"][:10]], "t3", sum(1 for x in pk["buy"] if x["tier"] == 3))
+        print(key, "gate", data["m"][key].get("gate"), "regime", data["m"][key]["regime"]["b200"], "hp", len(pk["hp"]), [x["t"] for x in pk["hp"][:10]], "t3", sum(1 for x in pk["buy"] if x["tier"] == 3))
     if not data["m"] and prev:
         write(prev)
         return

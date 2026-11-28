@@ -214,11 +214,16 @@ def pick_groups():
     if _PICK is None:
         _PICK = []
         scr = (get_json(f"{PREV}/screen.json") if PREV else None) or {}
+        off = {mk for mk in ("us", "kr") if ((scr.get("m", {}).get(mk) or {}).get("gate") or {}).get("on") is False}
         for mk, title in (("us", "고확률 매수 · 미국"), ("kr", "고확률 매수 · 한국")):
+            if mk in off:
+                continue
             hp = ((scr.get("m", {}).get(mk) or {}).get("pick") or {}).get("hp", [])[:15]
             if hp:
                 _PICK.append({"name": title, "auto": True, "tickers": [{"tk": x["t"], "name": x["n"]} for x in hp]})
         for mk, title in (("us", "Claude 종합 선정 · 미국"), ("kr", "Claude 종합 선정 · 한국")):
+            if mk in off:
+                continue
             buys = ((scr.get("m", {}).get(mk) or {}).get("pick") or {}).get("buy", [])
             ent = [x for x in buys if x.get("tier") == 3][:15]
             if ent:
