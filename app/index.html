@@ -220,9 +220,9 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .t3s{color:var(--surface);background:var(--down)}.t2s{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}
 .cprow{padding:12px 0;border-bottom:1px solid var(--line)}.cprow:last-child{border-bottom:0}.cprow .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .cprow .top b{font-size:15px}.cprow .top small{display:block;color:var(--mute);font-size:12px}.cprow .px{text-align:right;font-size:13px;white-space:nowrap}
-.verd{font-size:12px;font-weight:700;margin-left:6px}
+.verd{font-size:12px;font-weight:700;margin-left:6px;color:var(--mute)}.verd.up,.mys .up{color:var(--up)}.verd.down,.mys .down{color:var(--down)}
 .stl{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}.stl::-webkit-scrollbar{display:none}
-.stc{flex:none;width:230px;border-radius:14px;background:var(--panel);padding:14px;cursor:pointer;border:2px solid transparent}.stc[aria-pressed=true]{border-color:var(--ink)}
+.stc{flex:none;width:230px;border-radius:14px;background:var(--panel);padding:14px;border:2px solid transparent}.stc[aria-pressed=true]{border-color:var(--ink)}
 .stc b{display:block;font-size:15px}.stc small{display:block;color:var(--mute);font-size:11.5px;margin:2px 0 8px;line-height:1.35}.stc p{margin:4px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink2)}
 .stc .r{font-size:12px;margin-top:6px}.stc .r i{font-style:normal;font-weight:700;margin-right:4px}.stc .r .bu{color:var(--up)}.stc .r .se{color:var(--down)}
 .mys{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}.mys:last-child{border-bottom:0}.mys .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -595,23 +595,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <div class="bar2"><h2>내 보유 종목 진단</h2></div>
     <div id="myStr"></div>
   </section>
-  <section class="sec2">
-    <div class="bar2"><h2>시장 스캔</h2><div class="seg" id="scM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <div class="mgrs" id="scS"></div>
-    <div class="seg" id="scSide" role="group" aria-label="방향" style="display:grid;grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-d="buy">매수 신호</button><button data-d="sell">매도 신호</button></div>
-    <p class="meta" id="scInfo" style="margin:8px 0 0"></p>
-    <div id="scList"></div>
-  </section>
-  <section class="sec2">
-    <div class="bar2"><h2>전문가 13F</h2><div class="seg" id="fSeg" role="group" aria-label="보기"><button data-v="top">보유</button><button data-v="buys">매수</button><button data-v="sells">매도</button></div></div>
-    <div class="mgrs" id="mgrs"></div>
-    <div id="fBody"></div>
-  </section>
-  <section class="sec2" id="consSec">
-    <h2>여러 전문가가 함께 산 종목</h2>
-    <div id="cons"></div>
-  </section>
-  <p class="note">신호는 최근 3거래일 안에 조건이 새로 충족된 경우 · 13F는 분기 말 기준(최대 45일 지연)</p>
+  <p class="note">신호는 최근 3거래일 안에 조건이 새로 충족된 경우</p>
 </div></main>
 </section>
 <nav class="tabbar" aria-label="탭">
@@ -1195,12 +1179,12 @@ $('#moAM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;
 $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MOD=m;ls.set('mo.d',m);renderMonthly()});
 new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
-/* picks tab: published trading rules on holdings + market scan, and 13F filings */
+/* picks tab: Claude composite pick + published trading rules on holdings */
 let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'buy';
 let SG=null,F13=null,SCR=null,SCM=ls.get('sc.m')||'us',SCS=ls.get('sc.s')||'',SCD=ls.get('sc.d')||'buy',FV=ls.get('f.v')||'top',FM=ls.get('f.m')||'',PKL=0;
 async function loadPick(){if(Date.now()-PKL<3e5&&SG)return renderPick();PKL=Date.now();
   const g=async u=>{try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
-  [SG,F13,SCR]=await Promise.all([g('data/signals.json'),g('data/13f.json'),g('data/screen.json')]);renderPick()}
+  [SG,SCR]=await Promise.all([g('data/signals.json'),g('data/screen.json')]);renderPick()}
 const CTG={new:'신규',add:'추가',cut:'축소',exit:'전량 매도',same:'유지'};
 function myTks(){const s=new Set();((D&&D.holdings)||[]).forEach(h=>s.add(String(h.tk).toUpperCase()));return s}
 const agoT=a=>a===0?'오늘':a===1?'1일 전':a+'일 전';
@@ -1208,7 +1192,7 @@ function renderPick(){
   const ST=(SCR&&SCR.strategies)||(SG&&SG.strategies)||[],SN=Object.fromEntries(ST.map(x=>[x.id,x.name]));
   if(!SCS||!SN[SCS])SCS=ST.length?ST[0].id:'';
   const upd=SG&&SG.updated?new Date(SG.updated):null;$('#pkUpd').textContent=upd?`${upd.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준`:'';
-  $('#stl').innerHTML=ST.map(x=>`<div class="stc" data-s="${x.id}" aria-pressed="${x.id===SCS}"><b>${esc(x.name)}</b><small>${esc(x.who)} · ${esc(x.ref)}</small><p>${esc(x.focus)}</p><div class="r"><i class="bu">매수</i>${esc(x.buy)}</div><div class="r"><i class="se">매도</i>${esc(x.sell)}</div></div>`).join('')||'<p class="note">전략 데이터를 준비 중이에요.</p>';
+  $('#stl').innerHTML=ST.map(x=>`<div class="stc"><b>${esc(x.name)}</b><small>${esc(x.who)} · ${esc(x.ref)}</small><p>${esc(x.focus)}</p><div class="r"><i class="bu">매수</i>${esc(x.buy)}</div><div class="r"><i class="se">매도</i>${esc(x.sell)}</div></div>`).join('')||'<p class="note">전략 데이터를 준비 중이에요.</p>';
   // Claude composite
   document.querySelectorAll('#cpM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===CPM?'true':'false'));
   document.querySelectorAll('#cpSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===CPD?'true':'false'));
@@ -1222,36 +1206,9 @@ function renderPick(){
   mine.sort((a,b)=>sc(b)-sc(a));
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
     return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div></div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
-  // market scan
-  document.querySelectorAll('#scM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===SCM?'true':'false'));
-  document.querySelectorAll('#scSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===SCD?'true':'false'));
-  $('#scS').innerHTML=ST.map(x=>`<button data-s="${x.id}" aria-pressed="${x.id===SCS}">${esc(x.name)}</button>`).join('');
-  const mk=SCR&&SCR.m&&SCR.m[SCM],h=mk&&mk.hits&&mk.hits[SCS],my=myTks(),cur=SCM==='kr';
-  const pf=v=>cur?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
-  if(!mk||!h){$('#scInfo').textContent='';$('#scList').innerHTML='<p class="note">시장 스캔 데이터를 준비 중이에요. 다음 갱신 때 채워져요.</p>';}
-  else{const L=h[SCD]||[],tot=SCD==='buy'?h.nb:h.ns,sup=SCR.updated?new Date(SCR.updated).toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    $('#scInfo').textContent=`${cur?'코스피 200 · 코스닥 150':'S&P 500 · 나스닥 100'} ${mk.n}종목 중 ${tot}종목 · ${sup} 스캔`;
-    $('#scList').innerHTML=L.length?L.map(x=>`<div class="frow" data-tk="${esc(x.t)}"><div>${esc(x.n)}${my.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)} · ${esc(x.info)}</small></div><small style="text-align:right">${SCS==='mom'?'':agoT(x.ago)}</small><span class="n w">${pf(x.px)}<small class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</small></span></div>`).join(''):'<p class="note">지금 이 조건에 들어온 종목이 없어요.</p>'}
-  // 13F
-  document.querySelectorAll('#fSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===FV?'true':'false'));
-  const ms=(F13&&F13.managers)||[];$('#consSec').hidden=!(F13&&F13.consensus&&F13.consensus.length);
-  if(!ms.length){$('#mgrs').innerHTML='';$('#fBody').innerHTML='<p class="note">13F 데이터를 준비 중이에요. 다음 갱신 때 채워져요.</p>';return}
-  if(!ms.find(m=>m.id===FM))FM=ms[0].id;const m=ms.find(x=>x.id===FM);
-  $('#mgrs').innerHTML=ms.map(x=>`<button data-m="${x.id}" aria-pressed="${x.id===FM}">${esc(x.person)}</button>`).join('');
-  const usd=v=>v>=1e9?'$'+(v/1e9).toFixed(1)+'B':v>=1e6?'$'+(v/1e6).toFixed(0)+'M':'$'+Math.round(v/1e3)+'K';
-  const list=m[FV]||[];
-  $('#fBody').innerHTML=`<div class="fhead"><b>${esc(m.firm)}</b><small>${esc(m.period)} 분기 · 공시 ${esc(m.filed)} · ${usd(m.total)} · ${m.count}종목</small></div>`+(list.length?list.map(r=>`<div class="frow"><div>${esc(r.t||'')}${r.t&&my.has(r.t.toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(r.n)}</small></div><span class="ctag c-${r.chg}">${CTG[r.chg]}${r.dsh!=null&&r.chg!=='exit'&&r.chg!=='same'?` ${r.dsh>0?'+':''}${Math.round(r.dsh)}%`:''}</span><span class="n w">${r.chg==='exit'?(r.pw!=null?r.pw.toFixed(1)+'%→0':'—'):r.w.toFixed(1)+'%'}</span></div>`).join(''):'<p class="note">이번 분기 해당 내역이 없어요.</p>');
-  const pn=Object.fromEntries(ms.map(x=>[x.id,x.person]));
-  $('#cons').innerHTML=((F13&&F13.consensus)||[]).slice(0,10).map(c=>`<div class="frow" style="grid-template-columns:1fr auto"><div>${esc(c.t||c.n)}${c.t&&my.has(c.t.toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(c.n)}</small></div><small style="text-align:right">${c.who.map(w=>esc(pn[w]||w)).join(', ')}</small></div>`).join('');
 }
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});
 $('#cpSide').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;CPD=d;ls.set('cp.d',d);renderPick()});
-$('#stl').addEventListener('click',e=>{const c=e.target.closest('[data-s]');if(!c)return;SCS=c.dataset.s;ls.set('sc.s',SCS);renderPick();$('#scS').scrollIntoView({behavior:'smooth',block:'center'})});
-$('#scS').addEventListener('click',e=>{const c=e.target.closest('[data-s]');if(!c)return;SCS=c.dataset.s;ls.set('sc.s',SCS);renderPick()});
-$('#scM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;SCM=m;ls.set('sc.m',m);renderPick()});
-$('#scSide').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;SCD=d;ls.set('sc.d',d);renderPick()});
-$('#fSeg').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;FV=v;ls.set('f.v',v);renderPick()});
-$('#mgrs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;FM=b.dataset.m;ls.set('f.m',FM);renderPick()});
 $('#myStr').addEventListener('click',e=>{const r=e.target.closest('[data-tk]');if(r)openSheet('q',r.dataset.tk)});
 /* month-end report (월말 결산) built from daily snapshots + events, with blog-ready text */
 let RPM=null,RHIDE=ls.get('rpt.hide')==='1';
