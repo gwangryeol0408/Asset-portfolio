@@ -19,7 +19,7 @@ MANAGERS = [
     ("klarman", "세스 클라먼", 1061768),
     ("wood", "캐시 우드", 1697748),
 ]
-UA = {"User-Agent": "AssetPortfolio gwangryeol0408@users.noreply.github.com", "Accept": "application/json, text/xml, */*"}
+UA = {"User-Agent": os.environ.get("SEC_UA") or "Personal Portfolio App admin@example.org"}
 PATH = "app/data/13f.json"
 
 
