@@ -19,8 +19,7 @@ MANAGERS = [
     ("klarman", "세스 클라먼", 1061768),
     ("wood", "캐시 우드", 1697748),
 ]
-UA = {"User-Agent": "Asset-portfolio personal app (github.com/gwangryeol0408) 41898282+github-actions[bot]@users.noreply.github.com",
-      "Accept-Encoding": "identity"}
+UA = {"User-Agent": "AssetPortfolio gwangryeol0408@users.noreply.github.com", "Accept": "application/json, text/xml, */*"}
 PATH = "app/data/13f.json"
 
 
