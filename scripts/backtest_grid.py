@@ -26,6 +26,10 @@ for k in (2, 3, 4):
 for tp in (5, 10, 15, 20):
     for k in (2, 3, 4):
         EXITS.append((f"tp{tp}_sl{k}atr", {"h": MAXH, "sl": k, "tp": tp}))
+EXITS += [("chand3", {"h": MAXH, "ch": 3}), ("chand4", {"h": MAXH, "ch": 4}), ("chand5", {"h": MAXH, "ch": 5}),
+          ("chand3_h252", {"h": 252, "ch": 3}), ("chand4_h252", {"h": 252, "ch": 4}),
+          ("sl3atr_trail200", {"h": MAXH, "sl": 3, "tr": 200}), ("sl4atr_trail200_h252", {"h": 252, "sl": 4, "tr": 200}),
+          ("sl8pct_h126", {"h": MAXH, "slp": 8}), ("sl15pct_h126", {"h": MAXH, "slp": 15})]
 EXITS += [("trail50", {"h": MAXH, "tr": 50}), ("trail50_sl3atr", {"h": MAXH, "tr": 50, "sl": 3}),
           ("trail200", {"h": MAXH, "tr": 200}), ("tp10_trail50", {"h": MAXH, "tr": 50, "tp": 10})]
 
@@ -33,14 +37,20 @@ EXITS += [("trail50", {"h": MAXH, "tr": 50}), ("trail50_sl3atr", {"h": MAXH, "tr
 def simulate(b, cs, i, atr, rule):
     """Return (pct return, holding days) for entering at close[i]."""
     e = b[i][4]
-    sl = e - rule["sl"] * atr if rule.get("sl") else None
+    sl = e - rule["sl"] * atr if rule.get("sl") else e * (1 - rule["slp"] / 100) if rule.get("slp") else None
     tp = e * (1 + rule["tp"] / 100) if rule.get("tp") else None
     h = rule["h"]
     if i + h > len(b) - 1:
         return None
     end = i + h
+    hh = e
     for j in range(i + 1, end + 1):
         o, hi, lo, c = b[j][1], b[j][2], b[j][3], b[j][4]
+        if rule.get("ch"):  # chandelier: trail k x ATR below the highest high since entry
+            cst = hh - rule["ch"] * atr
+            if lo <= cst:
+                return (min(cst, o) / e - 1) * 100, j - i
+            hh = max(hh, hi)
         if sl and lo <= sl:
             return (min(sl, o) / e - 1) * 100, j - i
         if tp and hi >= tp:
