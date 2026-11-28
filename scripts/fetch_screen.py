@@ -1,0 +1,183 @@
+"""Market scan: run the rules in strategies.py over S&P 500, Nasdaq-100, KOSPI top 200, KOSDAQ top 150.
+
+Daily bars only change once a day, so the scan re-runs when the previous screen.json is older
+than MAX_AGE_H; otherwise the previous file is carried over. Output: <site>/data/screen.json
+"""
+import csv
+import io
+import json
+import os
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(__file__))
+from strategies import STRATEGIES, evaluate  # noqa: E402
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
+PREV = os.environ.get("PREV_URL", "").rstrip("/")
+MAX_AGE_H = 6
+SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
+NDX_API = "https://api.nasdaq.com/api/quote/list-type/nasdaq100"
+KEEP = 40
+
+
+def get(url, headers=None, timeout=30):
+    req = urllib.request.Request(url, headers=headers or {"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def write(data):
+    os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+    with open(os.path.join(OUT, "data", "screen.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def universes():
+    us, kr = {}, {}
+    try:
+        for r in csv.DictReader(io.StringIO(get(SP500_CSV).decode("utf-8"))):
+            s = r.get("Symbol", "").strip()
+            if s:
+                us[s] = {"t": s, "y": s.replace(".", "-"), "n": r.get("Security", s), "x": "S&P500"}
+    except Exception as e:
+        print("sp500 list failed:", e)
+    try:
+        js = json.loads(get(NDX_API, {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}))
+        for r in js["data"]["data"]["rows"]:
+            s = r["symbol"].strip()
+            if s in us:
+                us[s]["x"] = "S&P500·NDX"
+            else:
+                us[s] = {"t": s, "y": s.replace(".", "-"), "n": r.get("companyName", s), "x": "NDX"}
+    except Exception as e:
+        print("nasdaq100 list failed:", e)
+    try:
+        import FinanceDataReader as fdr
+        for mk, suf, top in (("KOSPI", ".KS", 200), ("KOSDAQ", ".KQ", 150)):
+            df = fdr.StockListing(mk).sort_values("Marcap", ascending=False)
+            k = 0
+            for _, r in df.iterrows():
+                code, name = str(r.get("Code", "")).strip(), str(r.get("Name", "")).strip()
+                if len(code) != 6 or "스팩" in name or name.endswith("우") or "우B" in name:
+                    continue
+                kr[code] = {"t": code, "y": code + suf, "n": name, "x": mk}
+                k += 1
+                if k >= top:
+                    break
+    except Exception as e:
+        print("kr list failed:", e)
+    print("universe us", len(us), "kr", len(kr))
+    return us, kr
+
+
+def download(items):
+    import yfinance as yf
+    syms = [v["y"] for v in items.values()]
+    by_y = {v["y"]: k for k, v in items.items()}
+    bars = {}
+    for i in range(0, len(syms), 80):
+        chunk = syms[i:i + 80]
+        try:
+            df = yf.download(chunk, period="2y", interval="1d", group_by="ticker", auto_adjust=False,
+                             threads=True, progress=False)
+        except Exception as e:
+            print("download failed:", e)
+            continue
+        for s in chunk:
+            try:
+                d = df[s] if len(chunk) > 1 else df
+                d = d.dropna(subset=["Close"])
+                bars[by_y[s]] = [[int(ix.timestamp()), float(r["Open"]), float(r["High"]), float(r["Low"]), float(r["Close"]), 0]
+                                 for ix, r in d.iterrows()]
+            except Exception:
+                pass
+        time.sleep(1)
+    return bars
+
+
+def pct(xs, q):
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, max(0, int(q * (len(xs) - 1))))] if xs else None
+
+
+def scan(items, bars):
+    moms = []
+    for k, b in bars.items():
+        cl = [x[4] for x in b]
+        if len(cl) >= 253:
+            moms.append((cl[-22] / cl[-253] - 1) * 100)
+    cut = (pct(moms, 0.9), pct(moms, 0.1)) if len(moms) > 20 else None
+    res = {}
+    for k, b in bars.items():
+        ev = evaluate(b, cut)
+        if ev:
+            res[k] = ev
+    hits = {}
+    for s in STRATEGIES:
+        sid = s["id"]
+        side = {"buy": [], "sell": []}
+        for k, ev in res.items():
+            r = ev["s"].get(sid)
+            if not r:
+                continue
+            if sid == "mom":
+                if r["st"] in side:
+                    side[r["st"]].append((k, ev, r))
+            elif r["trig"] in side:
+                side[r["trig"]].append((k, ev, r))
+        for sd, lst in side.items():
+            if sid == "mom":
+                lst.sort(key=lambda z: -z[1]["mom"] if sd == "buy" else z[1]["mom"])
+            else:
+                lst.sort(key=lambda z: (z[2]["ago"], -abs(z[1]["chg"])))
+            side[sd] = [{"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"],
+                         "ago": r["ago"], "info": r["info"]} for k, ev, r in lst[:KEEP]]
+        hits[sid] = {**side, "nb": sum(1 for ev in res.values() if (ev["s"].get(sid) or {}).get("trig" if sid != "mom" else "st") == "buy"),
+                     "ns": sum(1 for ev in res.values() if (ev["s"].get(sid) or {}).get("trig" if sid != "mom" else "st") == "sell")}
+    # names where most rules agree (state, not just fresh triggers)
+    agree = []
+    for k, ev in res.items():
+        nb = sum(1 for r in ev["s"].values() if r["st"] == "buy")
+        ns = sum(1 for r in ev["s"].values() if r["st"] == "sell")
+        agree.append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], "nb": nb, "ns": ns,
+                      "on": [sid for sid, r in ev["s"].items() if r["st"] == "buy"],
+                      "off": [sid for sid, r in ev["s"].items() if r["st"] == "sell"]})
+    top = sorted([a for a in agree if a["nb"] >= 5], key=lambda a: (-a["nb"], a["ns"]))[:25]
+    bot = sorted([a for a in agree if a["ns"] >= 4], key=lambda a: (-a["ns"], a["nb"]))[:25]
+    return {"n": len(res), "cut": cut, "hits": hits, "agreeBuy": top, "agreeSell": bot}
+
+
+def main():
+    prev = None
+    if PREV:
+        try:
+            prev = json.loads(get(f"{PREV}/screen.json?t={int(time.time())}"))
+        except Exception as e:
+            print("no previous screen.json:", e)
+    if prev and prev.get("updated"):
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1":
+            print(f"screen fresh ({age:.1f}h), carried over")
+            write(prev)
+            return
+    us, kr = universes()
+    data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "strategies": STRATEGIES, "m": {}}
+    for key, items in (("us", us), ("kr", kr)):
+        if not items:
+            if prev and key in prev.get("m", {}):
+                data["m"][key] = prev["m"][key]
+            continue
+        bars = download(items)
+        print(key, "bars", len(bars))
+        data["m"][key] = scan(items, bars)
+    if not data["m"] and prev:
+        write(prev)
+        return
+    write(data)
+
+
+if __name__ == "__main__":
+    main()

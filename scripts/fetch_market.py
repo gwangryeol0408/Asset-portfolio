@@ -461,16 +461,19 @@ def main():
         time.sleep(0.4)
 
     try:
-        from signals import signal
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from strategies import STRATEGIES, evaluate
+        scr = (get_json(f"{PREV}/screen.json") if PREV else None) or {}
+        cuts = {k: v.get("cut") for k, v in scr.get("m", {}).items()}
         sigs = {}
         for tk in tickers:
             if CLOSES.get(tk):
-                sg = signal(CLOSES[tk])
-                if sg:
-                    sigs[tk] = sg
+                ev = evaluate(CLOSES[tk], cuts.get("kr" if kr_code(tk) else "us"))
+                if ev:
+                    sigs[tk] = ev
         os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
         with open(os.path.join(OUT, "data", "signals.json"), "w", encoding="utf-8") as f:
-            json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "items": sigs},
+            json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "strategies": STRATEGIES, "items": sigs},
                       f, ensure_ascii=False, separators=(",", ":"))
         print("signals", len(sigs))
     except Exception as e:

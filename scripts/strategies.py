@@ -1,0 +1,181 @@
+"""Published / well-known technical trading rules, evaluated on daily bars [ts, o, h, l, c, v].
+
+Each rule returns {"st": "buy"|"sell"|"none", "trig": "buy"|"sell"|None, "ago": sessions since the
+trigger (0 = latest bar), "info": short text}. A trigger counts only within the last RECENT sessions.
+"""
+
+RECENT = 3
+
+STRATEGIES = [
+    {"id": "faber", "name": "200일선 추세추종", "who": "Meb Faber (2007)",
+     "ref": "A Quantitative Approach to Tactical Asset Allocation",
+     "focus": "가격이 장기 이동평균(10개월≈200일) 위에 있는지",
+     "buy": "종가가 200일선을 상향 돌파", "sell": "종가가 200일선을 하향 이탈"},
+    {"id": "cross", "name": "골든·데드크로스", "who": "Brock·Lakonishok·LeBaron (1992)",
+     "ref": "Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+     "focus": "단기(50일)와 장기(200일) 이동평균의 교차",
+     "buy": "50일선이 200일선을 상향 교차", "sell": "50일선이 200일선을 하향 교차"},
+    {"id": "turtle", "name": "터틀 돌파", "who": "Richard Dennis · 터틀 트레이더스",
+     "ref": "Donchian 채널 돌파 (System 2)",
+     "focus": "가격이 일정 기간 고점·저점을 뚫는 추세 시작",
+     "buy": "종가가 직전 55일 최고가 돌파", "sell": "종가가 직전 20일 최저가 이탈"},
+    {"id": "rsi2", "name": "RSI(2) 눌림목", "who": "Larry Connors (2008)",
+     "ref": "Short Term Trading Strategies That Work",
+     "focus": "장기 상승 추세 속 단기 과매도 반등",
+     "buy": "200일선 위 + RSI(2) 10 미만", "sell": "200일선 아래 + RSI(2) 90 초과"},
+    {"id": "mom", "name": "12-1 모멘텀", "who": "Jegadeesh·Titman (1993)",
+     "ref": "Returns to Buying Winners and Selling Losers",
+     "focus": "최근 1개월을 뺀 12개월 수익률 상위·하위",
+     "buy": "12-1개월 수익률 상위 10% (양수)", "sell": "12-1개월 수익률 하위 10% (음수)"},
+    {"id": "hi52", "name": "52주 신고가", "who": "George·Hwang (2004)",
+     "ref": "The 52-Week High and Momentum Investing",
+     "focus": "52주 최고가에 대한 근접도 — 신고가는 추가 상승 경향",
+     "buy": "종가가 52주 신고가 경신", "sell": "종가가 52주 신저가 경신"},
+    {"id": "sepa", "name": "트렌드 템플릿", "who": "Mark Minervini",
+     "ref": "Trade Like a Stock Market Wizard (2013)",
+     "focus": "이동평균 정배열 + 52주 고점 근처의 2단계 상승 국면",
+     "buy": "8개 조건 모두 충족(새로 진입)", "sell": "템플릿 종목이 50일선 이탈"},
+]
+
+
+def _sma(xs, n, end=None):
+    end = len(xs) if end is None else end
+    return sum(xs[end - n:end]) / n if end >= n else None
+
+
+def _rsi(xs, n, end):
+    if end < n * 6:
+        return None
+    seg = xs[max(0, end - n * 25):end]
+    ag = al = None
+    for i in range(1, len(seg)):
+        d = seg[i] - seg[i - 1]
+        g, l = max(d, 0), max(-d, 0)
+        if ag is None:
+            ag, al = g, l
+        else:
+            ag, al = (ag * (n - 1) + g) / n, (al * (n - 1) + l) / n
+    return 100.0 if not al else 100 - 100 / (1 + ag / al)
+
+
+def _last_trigger(fn, n):
+    """fn(end) -> 'buy'|'sell'|None evaluated on the bar ending at index end-1."""
+    for k in range(RECENT):
+        t = fn(n - k)
+        if t:
+            return t, k
+    return None, None
+
+
+def evaluate(bars, mom_cut=None):
+    """mom_cut = (p90, p10) of the universe's 12-1 momentum, if known."""
+    b = [x for x in bars if x and x[4] is not None]
+    if len(b) < 210:
+        return None
+    c = [x[4] for x in b]
+    h = [x[2] if x[2] is not None else x[4] for x in b]
+    lo = [x[3] if x[3] is not None else x[4] for x in b]
+    n = len(c)
+    out = {}
+
+    def put(k, st, trig, ago, info):
+        out[k] = {"st": st, "trig": trig, "ago": ago, "info": info}
+
+    # 1. 200-day trend
+    def f_faber(e):
+        m0, m1 = _sma(c, 200, e), _sma(c, 200, e - 1)
+        if m0 and m1:
+            if c[e - 2] <= m1 and c[e - 1] > m0:
+                return "buy"
+            if c[e - 2] >= m1 and c[e - 1] < m0:
+                return "sell"
+    m200 = _sma(c, 200)
+    t, k = _last_trigger(f_faber, n)
+    put("faber", "buy" if c[-1] > m200 else "sell", t, k, f"200일선 대비 {(c[-1] / m200 - 1) * 100:+.1f}%")
+
+    # 2. 50/200 cross
+    def f_cross(e):
+        a0, b0, a1, b1 = _sma(c, 50, e), _sma(c, 200, e), _sma(c, 50, e - 1), _sma(c, 200, e - 1)
+        if a1 and b1:
+            if a1 <= b1 and a0 > b0:
+                return "buy"
+            if a1 >= b1 and a0 < b0:
+                return "sell"
+    m50 = _sma(c, 50)
+    t, k = _last_trigger(f_cross, n)
+    put("cross", "buy" if m50 > m200 else "sell", t, k, "정배열(50>200)" if m50 > m200 else "역배열(50<200)")
+
+    # 3. Turtle 55/20 breakout
+    def f_turtle(e):
+        if c[e - 1] > max(h[e - 56:e - 1]):
+            return "buy"
+        if c[e - 1] < min(lo[e - 21:e - 1]):
+            return "sell"
+    t, k = _last_trigger(f_turtle, n)
+    st = "none"
+    for e in range(n, n - 120, -1):  # position state = most recent breakout side
+        s = f_turtle(e)
+        if s:
+            st = s
+            break
+    hi55 = max(h[-56:-1])
+    put("turtle", st, t, k, f"55일 고점 대비 {(c[-1] / hi55 - 1) * 100:+.1f}%")
+
+    # 4. Connors RSI(2)
+    r2 = _rsi(c, 2, n)
+
+    def f_rsi2(e):
+        r = _rsi(c, 2, e)
+        m = _sma(c, 200, e)
+        if r is None or not m:
+            return None
+        if c[e - 1] > m and r < 10:
+            return "buy"
+        if c[e - 1] < m and r > 90:
+            return "sell"
+    t, k = _last_trigger(f_rsi2, n)
+    put("rsi2", t or "none", t, k, f"RSI(2) {r2:.0f}" if r2 is not None else "")
+
+    # 5. 12-1 momentum
+    mom = (c[-22] / c[-253] - 1) * 100 if n >= 253 else None
+    st = "none"
+    if mom is not None and mom_cut:
+        p90, p10 = mom_cut
+        st = "buy" if mom >= p90 and mom > 0 else "sell" if mom <= p10 and mom < 0 else "none"
+    put("mom", st, None, None, "" if mom is None else f"12-1개월 {mom:+.0f}%")
+
+    # 6. 52-week high / low
+    def f_hi(e):
+        if e < 253:
+            return None
+        if c[e - 1] >= max(h[e - 252:e - 1]):
+            return "buy"
+        if c[e - 1] <= min(lo[e - 252:e - 1]):
+            return "sell"
+    t, k = _last_trigger(f_hi, n)
+    hi52, lo52 = max(h[-252:]), min(lo[-252:])
+    near = c[-1] / hi52
+    put("hi52", t or ("buy" if near >= 0.95 else "none"), t, k, f"52주 고점 대비 {(near - 1) * 100:+.1f}%")
+
+    # 7. Minervini trend template
+    def tmpl(e):
+        if e < 253:
+            return False
+        p = c[e - 1]
+        a50, a150, a200, a200m = _sma(c, 50, e), _sma(c, 150, e), _sma(c, 200, e), _sma(c, 200, e - 21)
+        h52, l52 = max(h[e - 252:e]), min(lo[e - 252:e])
+        return (p > a150 and p > a200 and a150 > a200 and a200 > a200m and a50 > a150 and a50 > a200
+                and p > a50 and p >= l52 * 1.3 and p >= h52 * 0.75)
+
+    def f_sepa(e):
+        if tmpl(e) and not tmpl(e - 1):
+            return "buy"
+        a50 = _sma(c, 50, e)
+        if a50 and c[e - 1] < a50 and c[e - 2] >= _sma(c, 50, e - 1) and any(tmpl(e - j) for j in range(2, 22)):
+            return "sell"
+    ok = tmpl(n)
+    t, k = _last_trigger(f_sepa, n)
+    put("sepa", "buy" if ok else "none", t, k, "8개 조건 충족" if ok else "조건 미충족")
+
+    chg = (c[-1] / c[-2] - 1) * 100
+    return {"px": round(c[-1], 4), "chg": round(chg, 2), "mom": None if mom is None else round(mom, 1), "s": out}

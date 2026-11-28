@@ -47,6 +47,7 @@ jobs:
           python scripts/fetch_market.py site
           python scripts/fetch_heat.py site || echo "heatmap step failed (previous data kept)"
           python scripts/fetch_13f.py site || echo "13F step failed (previous data kept)"
+          python scripts/fetch_screen.py site || echo "screen step failed"
 
       - name: Commit daily asset snapshot
         run: |
