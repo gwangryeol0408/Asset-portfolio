@@ -2,7 +2,7 @@ name: market data + deploy
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"   # every 15 min, off the busy :00 mark (GitHub may still run it late)
+    - cron: "8,22,37,52 * * * *"   # every 15 min, off the busy :00 mark (GitHub may still run it late)
     - cron: "17 3 1 * *"     # monthly keepalive commit so the schedule is never auto-disabled
   push:
     branches: [main]
