@@ -94,6 +94,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .rbadd{display:flex;align-items:end;gap:8px;margin-top:10px}.rbadd label{flex:1}
 .sheet-in.tall{max-height:94vh}
 .sh-sticky{position:sticky;top:-16px;background:var(--bg);z-index:2;padding:4px 0 10px;margin-top:-4px}
+/* month-end report */
+.rptrow{display:flex;gap:10px;align-items:end}.rptrow label{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.kpis div{background:var(--panel);border-radius:10px;padding:10px 12px}.kpis span{display:block;font-size:12px;color:var(--mute)}.kpis b{font-size:17px}
+#rptBody h4{margin:18px 0 6px;font-size:15px}
+.rlist div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.rlist small{font-size:12px;margin-left:4px}
+#rptText{min-height:220px;font-family:"Noto Sans KR",sans-serif;font-size:14px}#rptNote{min-height:110px;font-family:"Noto Sans KR",sans-serif}
+.evadd{margin-top:10px}
 /* watchlist */
 .wtools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .wsort{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}.wsort input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;margin:0}
@@ -308,6 +316,11 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
     <p class="note" id="hNote"></p>
   </section>
 
+  <section class="sec2" id="rptSec">
+    <div class="bar2"><h2>월말 결산</h2></div>
+    <div id="rptCard"></div>
+  </section>
+
   <div class="grid sec2" id="bars"></div>
 
   <section class="sec2" id="rebal">
@@ -330,6 +343,12 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   </section>
 
 </div></main>
+<div class="sheet" id="rptSheet" hidden style="z-index:35">
+  <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="rptTitle">
+    <div class="sh-top sh-sticky"><div><h3 id="rptTitle">월말 결산</h3><label class="chk" style="height:32px"><input type="checkbox" id="rptHide">금액 숨기기(비율만 공개)</label></div><button class="close" id="rptClose" aria-label="닫기">×</button></div>
+    <div id="rptBody"></div>
+  </div>
+</div>
 <div class="sheet" id="editSheet" hidden style="z-index:35">
   <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sh-top sh-sticky"><div><h3 id="editTitle">편집</h3><small>목표 비중 · 보유 내역 · 시세 · 백업</small></div><button class="close" id="closeEdit" aria-label="닫기">×</button></div>
@@ -870,6 +889,7 @@ let HI=null,HMODE=ls.get('h.mode')||'amt',HP=+(ls.get('h.p')||0),HB={};try{HB=JS
 const BN={spx:['S&P 500','#8c9aa6'],ndx:['나스닥100','#c84ae0'],kospi:['코스피','#ffa22a']};
 async function loadHistory(){try{const r=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(r.ok){HI=await r.json();renderHist()}}catch(e){}}
 function renderHist(){
+  renderRptCard();
   document.querySelectorAll('#hMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===HMODE?'true':'false'));
   document.querySelectorAll('#hRange button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===HP?'true':'false'));
   const svgH=$('#hSvg'),W=svgH.clientWidth,H=svgH.clientHeight;let P=(HI&&HI.points)||[];
@@ -898,6 +918,73 @@ $('#hMode').addEventListener('click',e=>{const h=e.target.dataset.h;if(!h)return
 $('#hRange').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;HP=+v;ls.set('h.p',v);renderHist()});
 $('#hLeg').addEventListener('change',e=>{const k=e.target.dataset.b;if(!k)return;HB[k]=e.target.checked?1:0;ls.set('h.bench',JSON.stringify(HB));renderHist()});
 new ResizeObserver(()=>renderHist()).observe($('#hSvg'));
+/* month-end report (월말 결산) built from daily snapshots + events, with blog-ready text */
+let RPM=null,RHIDE=ls.get('rpt.hide')==='1';
+const ymOf=d=>d.slice(0,7),ymLab=ym=>`${ym.slice(0,4)}년 ${+ym.slice(5)}월`;
+function rptMonths(){const P=(HI&&HI.points)||[];return [...new Set(P.map(p=>ymOf(p.d)))].sort().reverse()}
+function renderRptCard(){
+  const ms=rptMonths();if(!ms.length){$('#rptCard').innerHTML='<p class="note" style="margin-top:0">일별 기록이 쌓이면 월별 결산을 만들 수 있어요.</p>';return}
+  if(!RPM||!ms.includes(RPM))RPM=ms[0];
+  $('#rptCard').innerHTML=`<div class="rptrow"><label>결산 월<select id="rptSel">${ms.map(m=>`<option value="${m}"${m===RPM?' selected':''}>${ymLab(m)}</option>`).join('')}</select></label><button class="pri" id="rptOpen">결산 보기</button></div>`;
+}
+document.addEventListener('change',e=>{if(e.target.id==='rptSel')RPM=e.target.value});
+document.addEventListener('click',e=>{if(e.target.id==='rptOpen'){$('#rptSheet').hidden=false;document.body.style.overflow='hidden';renderRpt()}});
+function rptData(ym){
+  const P=(HI&&HI.points)||[],inM=P.filter(p=>ymOf(p.d)===ym),end=inM[inM.length-1],start=[...P].reverse().find(p=>p.d<ym+'-01')||null;
+  if(!end)return null;
+  const seq=start?[start,...inM]:inM;let acc=1;for(let i=1;i<seq.length;i++){const f=seq[i].cost-seq[i-1].cost;if(seq[i-1].total)acc*=(seq[i].total-f)/seq[i-1].total}
+  const yS=[...P].reverse().find(p=>p.d<ym.slice(0,4)+'-01-01')||null;let ytd=null;
+  if(yS){let a=1;const ys=[yS,...P.filter(p=>p.d>yS.d&&p.d<=end.d)];for(let i=1;i<ys.length;i++){const f=ys[i].cost-ys[i-1].cost;if(ys[i-1].total)a*=(ys[i].total-f)/ys[i-1].total}ytd=(a-1)*100}
+  const lastDay=new Date(+ym.slice(0,4),+ym.slice(5),0).getDate(),complete=end.d>=`${ym}-${String(lastDay-3).padStart(2,'0')}`;
+  const bench=start?Object.fromEntries(['spx','ndx','kospi','kosdaq'].filter(k=>start[k]&&end[k]).map(k=>[k,(end[k]/start[k]-1)*100])):{};
+  const ev=((D&&D.events)||[]).filter(x=>ymOf(x.d||'')===ym).sort((a,b)=>a.d<b.d?-1:1);
+  return {ym,start,end,complete,ret:start?(acc-1)*100:null,ytd,bench,ev,dTot:start?end.total-start.total:null,flow:start?end.cost-start.cost:null,
+    first:inM[0]};
+}
+const BNAME={spx:'S&P 500',ndx:'나스닥100',kospi:'코스피',kosdaq:'코스닥'};
+const sgP=v=>v==null?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%';
+const sgW=(v,hide)=>hide?'비공개':(v>=0?'+':'−')+man(Math.abs(v))+'원';
+function rptText(r,hide){
+  const L=[],e=r.end,T=e.total,tg=(D.targets||{}).cls||{},nm={};(D.holdings||[]).forEach(h=>nm[h.tk]=h.name);
+  L.push(`${ymLab(r.ym)} 자산 결산 (${+e.d.slice(5,7)}/${+e.d.slice(8)} 기준${r.complete?'':', 월중'})`,'');
+  L.push('■ 요약');
+  L.push(`- 총자산: ${hide?'비공개':man(T)+'원'}`+(r.dTot!=null?` (전월 대비 ${sgW(r.dTot,hide)}, ${sgP(r.start.total?r.dTot/r.start.total*100:0)})`:''));
+  if(r.flow!=null)L.push(`- 추가 투자(순입금): ${sgW(r.flow,hide)}`,`- 투자 손익(시장 변동): ${sgW(r.dTot-r.flow,hide)}`);
+  if(r.ret!=null)L.push(`- 월간 수익률: ${sgP(r.ret)}`+(Object.keys(r.bench).length?` (${Object.entries(r.bench).map(([k,v])=>`${BNAME[k]} ${sgP(v)}`).join(', ')})`:''));
+  if(r.ytd!=null)L.push(`- 연초 대비 수익률: ${sgP(r.ytd)}`);
+  L.push(`- 누적 수익률(원금 대비): ${sgP(e.cost?(T/e.cost-1)*100:0)}`,'');
+  if(e.cls){L.push('■ 자산 배분 (현재 → 목표)');for(const k of Object.keys(CLS)){const v=(e.cls[k]||0)/T*100,t=num(tg[k]);if(!v&&!t)continue;L.push(`- ${CLS[k]} ${v.toFixed(1)}%${t?` → ${t}%`:''}`)}L.push('')}
+  if(e.h){const top=Object.entries(e.h).sort((a,b)=>b[1]-a[1]).slice(0,7);L.push('■ 보유 비중 상위');top.forEach(([k,v],i)=>{const s=r.start&&r.start.h&&r.start.h[k];L.push(`${i+1}. ${nm[k]||k} ${(v/T*100).toFixed(1)}%`+(s?` (평가액 ${sgP((v/s-1)*100)})`:''))});L.push('')}
+  if(r.ev.length){L.push('■ 이달의 매매 · 배당 · 입출금');r.ev.forEach(x=>L.push(`- ${+x.d.slice(5,7)}/${+x.d.slice(8)} ${x.type} ${x.name||''}${x.amount?' '+(hide?'':man(num(x.amount))+'원'):''}${x.note?' · '+x.note:''}`.replace(/\s+$/,'')));L.push('')}
+  const note=((D.monthNotes||{})[r.ym]||'').trim();if(note){L.push('■ 회고 · 다음 달 계획',note,'')}
+  L.push('※ 개인 기록용이며 투자 권유가 아닙니다.');
+  return L.join('\n');
+}
+function renderRpt(){
+  const r=rptData(RPM);$('#rptHide').checked=RHIDE;
+  if(!r){$('#rptBody').innerHTML='<p class="note">이 달의 기록이 없어요.</p>';return}
+  const e=r.end,T=e.total,H=RHIDE,amt=v=>H?'비공개':man(v)+'원';
+  $('#rptTitle').textContent=`${ymLab(r.ym)} 자산 결산`;
+  const kpi=(k,v,c)=>`<div><span>${k}</span><b class="n ${c||''}">${esc(v)}</b></div>`;
+  let h=`<p class="note" style="margin-top:0">${esc(e.d)} 기준${r.complete?'':' · 아직 월말 전이라 중간 결산이에요'}${r.start?` · 비교 기준 ${esc(r.start.d)}`:` · 전월 기록이 없어 증감은 다음 달부터 나와요 (첫 기록 ${esc(r.first.d)})`}</p>`;
+  h+=`<div class="kpis">${kpi('월말 총자산',amt(T))}${kpi('전월 대비',r.dTot==null?'—':sgW(r.dTot,H),r.dTot==null?'':cls(r.dTot))}${kpi('추가 투자(순입금)',r.flow==null?'—':sgW(r.flow,H))}${kpi('투자 손익',r.flow==null?'—':sgW(r.dTot-r.flow,H),r.flow==null?'':cls(r.dTot-r.flow))}${kpi('월간 수익률',sgP(r.ret),cls(r.ret||0))}${kpi('누적 수익률',sgP(e.cost?(T/e.cost-1)*100:0),cls(T-e.cost))}</div>`;
+  if(Object.keys(r.bench).length)h+=`<h4>지수와 비교 (같은 기간)</h4><div class="rlist">${[['내 포트폴리오',r.ret],...Object.entries(r.bench).map(([k,v])=>[BNAME[k],v])].map(([k,v])=>`<div><span>${esc(k)}</span><b class="n ${cls(v||0)}">${sgP(v)}</b></div>`).join('')}</div>`;
+  if(e.cls){const tg=(D.targets||{}).cls||{};h+=`<h4>자산 배분 (현재 → 목표)</h4><div class="rlist">${Object.keys(CLS).filter(k=>(e.cls[k]||0)>0||num(tg[k])).map(k=>{const v=(e.cls[k]||0)/T*100,t=num(tg[k]);return `<div><span>${CLS[k]}</span><b class="n">${v.toFixed(1)}%${t?` → ${t}%`:''}</b></div>`}).join('')}</div>`}
+  if(e.h){const nm={};(D.holdings||[]).forEach(x=>nm[x.tk]=x.name);h+=`<h4>보유 비중 상위</h4><div class="rlist">${Object.entries(e.h).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([k,v])=>{const s=r.start&&r.start.h&&r.start.h[k];return `<div><span>${esc(nm[k]||k)}</span><b class="n">${(v/T*100).toFixed(1)}%${s?` <small class="${cls(v-s)}">${sgP((v/s-1)*100)}</small>`:''}</b></div>`}).join('')}</div>`}
+  h+=`<h4>이달의 매매 · 배당 · 입출금</h4>${r.ev.length?`<div class="rlist">${r.ev.map(x=>`<div><span>${esc(x.d.slice(5))} ${esc(x.type)} ${esc(x.name||'')}</span><b class="n">${x.amount?esc(H?'':man(num(x.amount))+'원'):''}</b></div>`).join('')}</div>`:'<p class="note" style="margin-top:0">기록이 없어요. 아래에서 추가하거나, 거래 화면을 Claude에게 보내주세요.</p>'}
+  <div class="fl evadd"><label>날짜<input type="date" id="evD"></label><label>구분<select id="evT"><option>매수</option><option>매도</option><option>배당</option><option>이자</option><option>입금</option><option>출금</option></select></label><label>종목·내용<input id="evN" placeholder="QDTE 분배금"></label><label>금액(원)<input id="evA" inputmode="numeric"></label></div><p><button id="evAdd">기록 추가</button></p>`;
+  h+=`<h4>회고 · 다음 달 계획</h4><textarea id="rptNote" placeholder="이번 달 잘한 점, 아쉬운 점, 다음 달 매수·매도 계획">${esc(((D.monthNotes||{})[r.ym])||'')}</textarea>`;
+  h+=`<h4>블로그용 텍스트</h4><textarea id="rptText" readonly>${esc(rptText(r,H))}</textarea><p class="btns"><button class="pri" id="rptCopy">텍스트 복사</button><span class="note" id="rptMsg"></span></p>`;
+  $('#rptBody').innerHTML=h;if(!$('#evD').value)$('#evD').value=e.d;
+}
+$('#rptClose').addEventListener('click',()=>{$('#rptSheet').hidden=true;document.body.style.overflow=''});
+$('#rptSheet').addEventListener('click',e=>{if(e.target.id==='rptSheet'){$('#rptSheet').hidden=true;document.body.style.overflow=''}});
+$('#rptHide').addEventListener('change',e=>{RHIDE=e.target.checked;ls.set('rpt.hide',RHIDE?'1':'0');renderRpt()});
+$('#rptBody').addEventListener('input',e=>{if(e.target.id!=='rptNote')return;D.monthNotes=D.monthNotes||{};D.monthNotes[RPM]=e.target.value;ls.set(KEY,JSON.stringify(D));const r=rptData(RPM);if(r)$('#rptText').value=rptText(r,RHIDE)});
+$('#rptBody').addEventListener('click',async e=>{
+  if(e.target.id==='evAdd'){const d=$('#evD').value,n=$('#evN').value.trim();if(!d){return}D.events=D.events||[];D.events.push({d,type:$('#evT').value,name:n,amount:num($('#evA').value)||0,local:1});ls.set(KEY,JSON.stringify(D));renderRpt()}
+  if(e.target.id==='rptCopy'){const t=$('#rptText').value;try{await navigator.clipboard.writeText(t);$('#rptMsg').textContent='복사했어요 — 블로그 글쓰기에 붙여넣으세요'}catch(_){$('#rptText').select();$('#rptMsg').textContent='복사가 막혀서 텍스트를 선택해 뒀어요. 길게 눌러 복사하세요'}}
+});
 /* edit sheet */
 function openEdit(sec){renderEdit();$('#editSheet').hidden=false;document.body.style.overflow='hidden';if(sec)setTimeout(()=>$('#'+sec).scrollIntoView({behavior:'smooth',block:'start'}),60)}
 function closeEdit(){$('#editSheet').hidden=true;document.body.style.overflow=''}
@@ -968,8 +1055,8 @@ $('#copyBtn').addEventListener('click',async()=>{if(!D)return;try{await navigato
 async function loadPortfolio(){
   try{const r=await fetch('data/portfolio.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const P=await r.json();
     if(!P||!Array.isArray(P.holdings)||(D&&D.rev===P.rev))return;
-    const memos=(D&&D.memos)||{},tg=(D&&D.targets)||null;
-    D={...blank(),...P,memos:{...(P.memos||{}),...memos}};if(tg&&!P.targets)D.targets=tg;
+    const memos=(D&&D.memos)||{},tg=(D&&D.targets)||null,lev=((D&&D.events)||[]).filter(x=>x.local),mn=(D&&D.monthNotes)||{};
+    D={...blank(),...P,memos:{...(P.memos||{}),...memos}};if(tg&&!P.targets)D.targets=tg;D.events=[...(P.events||[]),...lev];D.monthNotes={...(P.monthNotes||{}),...mn};
     ls.set(KEY,JSON.stringify(D));renderEdit();renderSummary();
     const t=new Date(P.rev);status('최신 보유 내역을 불러왔어요'+(isNaN(t)?'':' · '+t.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));
   }catch(e){}

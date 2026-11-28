@@ -314,8 +314,9 @@ def snapshot(items, quotes):
             hist_ = json.load(f)
     except (FileNotFoundError, ValueError):
         hist_ = {"_note": "일별 총자산 기록(장 마감 후 1회).", "points": []}
-    if any(p.get("d") == day.isoformat() for p in hist_["points"]):
-        return False
+    existing = next((p for p in hist_["points"] if p.get("d") == day.isoformat()), None)
+    if existing and "cls" in existing and not forced:
+        return False  # already recorded (older points without the breakdown get upgraded once)
     try:
         with open("app/data/portfolio.json", encoding="utf-8") as f:
             pf = json.load(f)
@@ -324,23 +325,33 @@ def snapshot(items, quotes):
     fx_q = items.get("usdkrw", {}).get("last")
     fx = fx_q if (pf.get("fxAuto", True) and fx_q) else float(pf.get("fx") or 0)
     total = cost = 0.0
+    by_cls, by_tk = {}, {}
     for h in pf.get("holdings", []):
         tk = h.get("tk")
         man = pf.get("prices", {}).get(tk, {})
         cur = man.get("cur") or quotes.get(tk, {}).get("cur", "KRW")
         p = quotes.get(tk, {}).get("last") or float(man.get("p") or 0)
         r = fx if cur == "USD" else 1
-        total += float(h.get("qty") or 0) * p * r
+        v = float(h.get("qty") or 0) * p * r
+        total += v
         cost += float(h.get("qty") or 0) * float(h.get("avg") or 0) * r
+        by_cls[h.get("cls") or "stock"] = by_cls.get(h.get("cls") or "stock", 0) + v
+        by_tk[tk] = by_tk.get(tk, 0) + v
     for c in pf.get("cash", []):
         r = fx if c.get("cur") == "USD" else 1
-        total += accrue(c, now.date()) * r
+        v = accrue(c, now.date()) * r
+        total += v
         cost += float(c.get("amount") or 0) * r
-    pt = {"d": day.isoformat(), "total": round(total), "cost": round(cost)}
+        by_cls["cash"] = by_cls.get("cash", 0) + v
+    pt = {"d": day.isoformat(), "total": round(total), "cost": round(cost), "fx": round(fx, 2),
+          "cls": {k: round(v) for k, v in by_cls.items()}, "h": {k: round(v) for k, v in by_tk.items()}}
     for k in ("spx", "ndx", "kospi", "kosdaq"):
         if items.get(k, {}).get("last"):
             pt[k] = items[k]["last"]
+    if existing:
+        hist_["points"].remove(existing)
     hist_["points"].append(pt)
+    hist_["points"].sort(key=lambda p: p["d"])
     with open(path, "w", encoding="utf-8") as f:  # one point per line keeps daily commits readable
         f.write('{"_note": ' + json.dumps(hist_.get("_note", ""), ensure_ascii=False) + ', "points": [\n'
                 + ",\n".join(json.dumps(p, ensure_ascii=False) for p in hist_["points"]) + "\n]}\n")
