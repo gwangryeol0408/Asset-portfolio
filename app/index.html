@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c0f0d">
+<meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,8 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>내 자산</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE: calm money desk — numbers first, quiet chrome.
    IDEA: a pocket market terminal (tab 1) and a brokerage statement (tab 2).
@@ -232,6 +231,109 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 .mine[hidden],.memo-box[hidden],.msum[hidden]{display:none}
 @media(max-width:600px){table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.stackbar i{transition:width .5s ease}}
+/* ===== design v2: fintech-grade polish (neutral surfaces, one typeface, quiet chrome) ===== */
+:root{--f:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --bg:light-dark(#f2f4f6,#0e0f11);--surface:light-dark(#ffffff,#18191c);--ink:light-dark(#191f28,#eceff3);--ink2:light-dark(#4e5968,#b0b8c1);--mute:light-dark(#8b95a1,#7e868f);
+  --line:light-dark(#eef0f3,#25272b);--panel:light-dark(#f4f5f7,#202226);--fill:light-dark(#eceef1,#26282c);
+  --up:light-dark(#f04452,#ff5c68);--down:light-dark(#3182f6,#5c9dff);--green:#00b493;--band:transparent;
+  --c-stock:light-dark(#4e5968,#a5aeb8);--c-cash:#00b493;--c-gold:#e9b10b;--c-btc:#f7931a;--c-kr:#00b493;--c-us:light-dark(#4e5968,#a5aeb8);--r:18px}
+html{background:var(--bg)}
+body,button,input,select,textarea{font-family:var(--f)!important;letter-spacing:-.01em}
+.n,.hm-t b,svg text{font-family:var(--f)!important;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+body{font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.band{padding:16px 16px}
+.wrap{max-width:760px}
+@media(min-width:1000px){.wrap{max-width:1100px}}
+/* sticky compact headers */
+.mhead{position:sticky;top:0;z-index:15;padding:calc(var(--st) + 12px) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:0}
+.mhead .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.mhead h1{font-size:22px;font-weight:700;letter-spacing:-.03em}
+.mhead p{order:3;flex-basis:100%;margin:0;font-size:12px;color:var(--mute)}
+.mhead .seg{margin:0}
+.wtools{flex-basis:100%;order:4;display:flex;justify-content:space-between;align-items:center}
+/* segmented controls */
+.seg{background:var(--fill);border-radius:10px;padding:2px;gap:0}
+.seg button{min-height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* cards */
+.msum,.hmwrap,.mgroup,.wg,.sec2,.grid>section,.hero .wrap,#empty{background:var(--surface);border:0;border-radius:var(--r);padding:16px;margin:0 0 12px}
+.grid{gap:12px}.grid.sec2{background:transparent;padding:0}
+.sec2{margin-top:0}
+h2,.sec2 h2,.mgroup h2,.wg h2{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0 0 10px;border:0;padding:0}
+.note,.mnote,.chipnote{font-size:12px;color:var(--mute);line-height:1.5}
+.mnote{margin:4px 4px 0}
+/* market briefing as a labeled table */
+.msum{gap:0;padding:6px 16px}
+.msum p{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+.msum p:last-child{border-bottom:0}
+.msum p>b:first-child{font-weight:600;color:var(--mute);font-size:12.5px;padding-top:1px}
+/* index rows */
+.mgroup{padding:6px 16px}
+.mgroup h2{margin:10px 0 2px;font-size:13px;color:var(--mute);font-weight:600}
+.cards{gap:0}
+@media(min-width:620px){.cards{column-gap:24px}}
+.mc{grid-template-columns:minmax(0,1fr) 64px minmax(96px,auto);grid-template-rows:auto auto;gap:0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 0;background:transparent}
+.cards .mc:last-child{border-bottom:0}
+.mc .nm{grid-column:1;grid-row:1/3;align-self:center;font-size:15px;font-weight:600}
+.mc svg{grid-column:2;grid-row:1/3;width:64px;height:30px;align-self:center}
+.mc .px{grid-column:3;grid-row:1;text-align:right;font-size:15px;font-weight:600}
+.mc .ch{grid-column:3;grid-row:2;text-align:right;font-size:12.5px}
+/* heatmap */
+.hm-head{margin:0 0 10px}
+.hm-head h2{font-size:16px;margin:0}
+.hmleg span{font-size:10.5px}
+.hinfo{background:var(--panel);border:0}
+/* watchlist */
+.wg{padding:6px 16px;margin-top:0}
+.wg h2{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 2px;font-size:15px}
+.wg h2 small{font-size:12.5px;font-weight:600}
+.wr{border-bottom:1px solid var(--line);padding:10px 0;min-height:54px}
+.wg .wr:last-child{border-bottom:0}
+.wr .nm{font-weight:600}
+/* portfolio hero */
+.hero{background:transparent;color:var(--ink);padding:calc(var(--st) + 12px) 16px 0}
+.hero .wrap{padding:18px 18px 16px}
+.hero h1{font-size:13px;font-weight:600;color:var(--mute);opacity:1}
+.total{font-size:clamp(30px,8.4vw,44px);font-weight:700;letter-spacing:-.035em;margin:2px 0 0}
+.today{font-size:15px;font-weight:600;margin:6px 0 0}
+.hero .pl{font-size:13px;color:var(--ink2);opacity:1;margin:2px 0 12px}
+.meta{font-size:12px;color:var(--mute);opacity:1;gap:4px 14px;padding-top:12px;border-top:1px solid var(--line)}
+.meta b{color:var(--ink2);font-weight:600}
+.editbtn{background:var(--fill);border:0;color:var(--ink);min-height:34px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600}
+main.band{padding-top:12px}
+.sec2 .bar2{margin-bottom:12px}
+.hfig{height:210px}
+/* allocation bars */
+.stackbar{height:10px;border-radius:5px;margin:2px 0 10px;background:var(--fill)}
+.row{padding:8px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.grid>section .row:last-child{border-bottom:0}
+.row .dot{width:8px;height:8px;border-radius:4px}
+.row .p{font-weight:600}
+/* tables */
+table{font-size:14px}
+th{border-bottom:1px solid var(--line);font-weight:500;font-size:12px}
+td{border-bottom:1px solid var(--line);padding:11px 6px}
+tbody tr:last-child td{border-bottom:0}
+.rb th{border-bottom:1px solid var(--line)}
+.tag{background:var(--fill);border-radius:5px;font-size:11px;padding:1px 6px}
+.cash .card{background:var(--panel);border:0;border-radius:14px}
+/* buttons & inputs */
+button{border-radius:10px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface)}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+input,select,textarea{border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* sheets */
+.sheet{background:rgba(0,0,0,.4)}
+.sheet-in{background:var(--surface);border-radius:20px 20px 0 0}
+.sh-sticky{background:var(--surface)}
+.sh-px{font-size:30px;letter-spacing:-.03em}
+.stats div,.kpis div{background:var(--panel)}
+.close{width:34px;height:34px;min-height:34px;padding:0;border-radius:17px;font-size:16px;border:0;background:var(--fill);color:var(--ink2)}
+/* tab bar */
+.tabbar{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line)}
+.tabbar a{color:var(--mute);font-weight:600;font-size:11px;min-height:52px}
+.tabbar a[aria-current=page]{color:var(--ink)}
+.tabbar svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -247,12 +349,14 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   </div></header>
   <div class="band" style="padding-top:0"><div class="wrap">
     <div class="msum" id="msum"></div>
+    <div class="hmwrap">
     <div class="hm-head"><h2><button class="hmback" id="hmBack" hidden aria-label="전체 보기">‹ 전체</button><span id="hmTitle">히트맵</span></h2><div class="seg" id="hmSeg" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
     <div id="heat" class="hmap"></div>
     <div class="hmleg" id="hmLeg"></div>
     <div id="hmInfo"></div>
+    </div>
     <div id="groups"></div>
-    <p class="mnote">시세는 Yahoo Finance 데이터를 약 15분마다 받아와요(거래소 지연 시세 포함). 금은 COMEX 금 선물, WTI는 근월물, 미국채 2년은 CBOT 2년 금리 선물 기준이에요. 카드를 누르면 큰 그래프가 열려요.</p>
+    <p class="mnote">Yahoo Finance · 약 15분 간격 · 일부 지연 시세. 금·WTI는 선물 근월물, 미국채 2년은 금리 선물 기준.</p>
   </div></div>
 </section>
 
@@ -292,14 +396,14 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   </div></header>
   <div class="band" style="padding-top:0"><div class="wrap">
     <div id="wlist"></div>
-    <p class="mnote">그룹 옆 숫자는 그룹 평균 등락률이에요. 종목을 누르면 차트가 열려요. 종목·그룹 추가나 삭제는 Claude에게 말해주세요(예: "NVDA를 반도체 그룹에 추가").</p>
+    <p class="mnote">그룹 옆 수치는 평균 등락률 · 종목 추가·삭제는 Claude에게 요청</p>
   </div></div>
 </section>
 
 <!-- ========== TAB 2: PORTFOLIO ========== -->
 <section class="tab" id="tab-portfolio" hidden>
 <header class="hero band"><div class="wrap">
-  <div class="hero-top"><h1>내 전체 자산 · 모든 계좌 합산</h1><button class="editbtn" id="openEdit">편집</button></div>
+  <div class="hero-top"><h1>총 자산</h1><button class="editbtn" id="openEdit">편집</button></div>
   <p class="total n" id="total">—</p>
   <p class="today n" id="today"></p>
   <p class="pl n" id="pl"></p>
@@ -309,8 +413,8 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 <main class="band"><div class="wrap">
   <div id="empty" class="empty" hidden><p style="margin:0 0 12px">보유 내역을 불러오는 중이에요. 계속 비어 있으면 인터넷 연결을 확인하거나, 백업을 직접 불러오세요.</p><p class="btns"><button class="pri" id="emptyFile">백업 파일 불러오기</button><button id="emptyPaste">백업 내용 붙여넣기</button></p></div>
   <section class="sec2" id="histSec" style="margin-top:0">
-    <div class="bar2"><h2>자산 추이</h2><div class="seg" id="hMode" role="group" aria-label="보기"><button data-h="amt">금액</button><button data-h="ret">수익률 비교</button></div></div>
-    <div class="seg" id="hRange" role="group" aria-label="기간" style="margin-bottom:8px"><button data-p="30">1개월</button><button data-p="91">3개월</button><button data-p="365">1년</button><button data-p="0">전체</button></div>
+    <div class="bar2"><h2>자산 추이</h2><div class="seg" id="hMode" role="group" aria-label="보기"><button data-h="amt">금액</button><button data-h="ret">수익률</button></div></div>
+    <div class="seg" id="hRange" role="group" aria-label="기간" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(4,1fr)"><button data-p="30">1개월</button><button data-p="91">3개월</button><button data-p="365">1년</button><button data-p="0">전체</button></div>
     <div class="hfig"><svg id="hSvg" aria-hidden="true"></svg></div>
     <div class="hleg" id="hLeg"></div>
     <p class="note" id="hNote"></p>
@@ -327,19 +431,19 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
     <div class="bar2"><h2>목표 비중 · 리밸런싱</h2><div class="seg" id="rbDim" role="group" aria-label="기준"><button data-d="cls">자산군</button><button data-d="reg">국내/해외 주식</button></div></div>
     <div id="rbBody"></div>
     <div class="rbadd"><label>추가로 넣을 돈(원, 선택)<input id="rbAdd" inputmode="numeric" placeholder="0"></label></div>
-    <p class="note">목표에 맞추려면 각 구분을 얼마만큼 사고팔아야 하는지 보여줘요. 추가 투자금을 넣으면 그 돈까지 합친 기준으로 계산해요. 참고용 계산이고 투자 권유가 아니에요.</p>
+    <p class="note">참고용 계산이며 투자 권유가 아닙니다.</p>
   </section>
 
   <section class="sec2">
     <h2>종목별 합산</h2>
     <div class="scroll"><table class="stack" id="tbl"></table></div>
-    <p class="note">종목을 누르면 1일·1주·1년 시세 그래프와 메모가 열려요. "자동" 표시는 GitHub이 약 15분마다 받아온 시세예요. 해외 종목의 원화 손익은 현재 환율로 환산한 값이라 증권사 앱의 원화 손익(매수 시점 환율 반영)과 다를 수 있어요. TIGER 미국S&P500처럼 국내 상장 해외지수 ETF는 해외로 분류했어요.</p>
+    <p class="note">해외 종목 원화 손익은 현재 환율 기준 · 국내 상장 해외지수 ETF는 해외로 분류</p>
   </section>
 
   <section class="sec2">
     <h2>현금성 자산 · 매일 이자</h2>
     <div class="cash" id="cash"></div>
-    <p class="note">기준일 잔고부터 매일 이자를 쌓아 계산해요(연 금리 ÷ 365). 세후는 이자소득세 15.4% 원천징수를 뺀 금액이에요. 입출금이 생기면 편집에서 기준 잔고와 기준일을 새로 맞춰 주세요.</p>
+    <p class="note">기준일 잔고에 연 금리 ÷ 365를 매일 적용 · 세후는 15.4% 원천징수 반영</p>
   </section>
 
 </div></main>
@@ -353,11 +457,11 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sh-top sh-sticky"><div><h3 id="editTitle">편집</h3><small>목표 비중 · 보유 내역 · 시세 · 백업</small></div><button class="close" id="closeEdit" aria-label="닫기">×</button></div>
     <div class="sec" id="tgtSec"><h3>목표 비중</h3>
-      <p class="note" style="margin-top:0">합계가 100%가 되게 넣어주세요. 비워두면 그 기준의 리밸런싱은 표시되지 않아요.</p>
+      <p class="note" style="margin-top:0">합계 100% 기준 · 비워두면 표시하지 않아요</p>
       <p class="note"><b>자산군</b></p><div class="fl" id="tgtCls"></div>
       <p class="note"><b>국내 / 해외 주식</b> (주식 안에서의 비중)</p><div class="fl" id="tgtReg"></div>
     </div>
-    <p class="note" style="margin:0 0 14px">보유 내역은 Claude가 GitHub 파일로 관리해요. 여기서 고친 내용은 이 기기에만 반영되고, Claude가 다음에 업데이트하면 그 내용으로 바뀌어요. 매수·매도 후에는 증권사 화면 스크린샷을 Claude에게 보내주세요. 메모는 이 기기에만 저장돼요.</p>
+    <p class="note" style="margin:0 0 14px">여기서 고친 내용은 이 기기에만 저장되고, Claude가 보유 내역을 업데이트하면 덮어써져요. 메모는 유지돼요.</p>
     <div class="sec"><h3>환율</h3>
       <div class="fl">
         <label class="chk full"><input type="checkbox" id="fxAuto">시세 탭의 원/달러 환율 자동 사용</label>
@@ -498,13 +602,13 @@ function renderSumLine(){
   const c=id=>dchg(id),L=[];
   const us=['spx','ndx','dji'].map(c);
   if(us.every(Boolean)){const up=us.filter(x=>x.d>0).length,nm=['S&P','나스닥','다우'];
-    L.push(`<p><b>미국</b> ${up===3?'3대 지수 모두 상승':up===0?'3대 지수 모두 하락':'지수 혼조'} · ${us.map((x,i)=>`${nm[i]} ${cspan(x.p,sg(x.p))}`).join(' ')}</p>`)}
-  const k=c('kospi'),q=c('kosdaq');if(k&&q)L.push(`<p><b>한국</b> 코스피 ${cspan(k.p,sg(k.p))} · 코스닥 ${cspan(q.p,sg(q.p))}</p>`);
+    L.push(`<p><b>미국</b><span>${up===3?'3대 지수 모두 상승':up===0?'3대 지수 모두 하락':'지수 혼조'} · ${us.map((x,i)=>`${nm[i]} ${cspan(x.p,sg(x.p))}`).join(' ')}</span></p>`)}
+  const k=c('kospi'),q=c('kosdaq');if(k&&q)L.push(`<p><b>한국</b><span>코스피 ${cspan(k.p,sg(k.p))} · 코스닥 ${cspan(q.p,sg(q.p))}</span></p>`);
   const v=c('vix'),dx=c('dxy'),fx=c('usdkrw');
-  if(v&&dx&&fx)L.push(`<p><b>심리·환율</b> VIX ${esc(v.last.toFixed(1))} ${cspan(v.d,(v.d>=0?'▲':'▼')+Math.abs(v.p).toFixed(1)+'%')} ${v.last>=25?'(불안 높음)':v.last>=20?'(경계)':'(안정)'} · 달러 ${dx.d>=0?'강세':'약세'} · 원/달러 ${esc(fmt(fx.last,'krw'))} ${cspan(fx.d,(fx.d>=0?'+':'−')+Math.abs(fx.d).toFixed(1)+'원')}</p>`);
+  if(v&&dx&&fx)L.push(`<p><b>심리·환율</b><span>VIX ${esc(v.last.toFixed(1))} ${cspan(v.d,(v.d>=0?'▲':'▼')+Math.abs(v.p).toFixed(1)+'%')} ${v.last>=25?'(불안 높음)':v.last>=20?'(경계)':'(안정)'} · 달러 ${dx.d>=0?'강세':'약세'} · 원/달러 ${esc(fmt(fx.last,'krw'))} ${cspan(fx.d,(fx.d>=0?'+':'−')+Math.abs(fx.d).toFixed(1)+'원')}</span></p>`);
   const t10=c('us10y'),t2=c('us2y');
-  if(t10&&t2){const spr=(t10.last-t2.last)*100;L.push(`<p><b>금리</b> 미 10년 ${esc(t10.last.toFixed(2))}% ${cspan(t10.d,(t10.d>=0?'+':'−')+Math.abs(t10.d*100).toFixed(0)+'bp')} · 10년−2년 금리차 ${cspan(spr,(spr>=0?'+':'−')+Math.abs(spr).toFixed(0)+'bp')}${spr<0?' (역전)':''}</p>`)}
-  const g=c('gold'),w=c('wti'),b=c('btc');if(g&&w&&b)L.push(`<p><b>원자재·코인</b> 금 ${cspan(g.p,sg(g.p))} · WTI ${cspan(w.p,sg(w.p))} · 비트코인 ${cspan(b.p,sg(b.p))}</p>`);
+  if(t10&&t2){const spr=(t10.last-t2.last)*100;L.push(`<p><b>금리</b><span>미 10년 ${esc(t10.last.toFixed(2))}% ${cspan(t10.d,(t10.d>=0?'+':'−')+Math.abs(t10.d*100).toFixed(0)+'bp')} · 10년−2년 금리차 ${cspan(spr,(spr>=0?'+':'−')+Math.abs(spr).toFixed(0)+'bp')}${spr<0?' (역전)':''}</span></p>`)}
+  const g=c('gold'),w=c('wti'),b=c('btc');if(g&&w&&b)L.push(`<p><b>원자재·코인</b><span>금 ${cspan(g.p,sg(g.p))} · WTI ${cspan(w.p,sg(w.p))} · 비트코인 ${cspan(b.p,sg(b.p))}</span></p>`);
   $('#msum').innerHTML=L.join('');$('#msum').hidden=!L.length;
 }
 /* market-wide heatmap (S&P 500 / KOSPI top 200): squarified treemap, tile size = market cap */
@@ -555,7 +659,7 @@ function renderHeat(){
 }
 function renderHInfo(){
   const H=HEAT&&HEAT[HM];let it=null,sec='';if(H&&HSEL)for(const s of H.sectors)for(const x of s.items)if(x.t===HSEL){it=x;sec=s.name}
-  if(!it){$('#hmInfo').innerHTML='<p class="note" style="margin:6px 0 0">타일을 누르면 종목 정보가, 섹터 이름을 누르면 그 섹터만 크게 보여요.</p>';return}
+  if(!it){$('#hmInfo').innerHTML='<p class="note" style="margin:6px 0 0">타일: 종목 정보 · 섹터명: 확대</p>';return}
   const u=HM==='us'?'usd':'krw0',ch=k=>`<span class="${cls(it[k])}">${it[k]>=0?'+':''}${(it[k]||0).toFixed(2)}%</span>`;
   const hasChart=M&&M.quotes&&M.quotes[it.t];
   $('#hmInfo').innerHTML=`<div class="hinfo"><div><b>${esc(it.n)}</b> <small>${esc(it.t)} · ${esc(sec)} · 시총 ${esc(capFmt(it.c,HM))}</small></div><div class="n hrow2"><b>${esc(fmt(it.p,u))}</b> 1일 ${ch('d')} · 1주 ${ch('w')} · 1년 ${ch('y')}</div>${hasChart?`<button data-chart="${esc(it.t)}">차트 보기</button>`:'<small class="note" style="margin:0">차트는 관심 종목에 넣으면 볼 수 있어요 — Claude에게 말해주세요.</small>'}</div>`;
@@ -679,7 +783,7 @@ const svg=$('#shSvg'),tip=$('#shTip'),fig=$('#shFig');let CH=null;
 function setTF(){
   if(!OPEN||!OPEN.hist)return;const tf=TF[OPEN.r],bars=OPEN.hist[tf]||[];
   CH={tf,bars,cross:null};renderHead();
-  $('#gHint').textContent=bars.length?`${TFL[tf]} · 좌우로 밀어 이동 · 두 손가락으로 확대/축소 · 길게 눌러 값 보기 · 두 번 탭하면 처음 화면`:'';
+  $('#gHint').textContent=bars.length?`${TFL[tf]} · 드래그 이동 · 핀치 확대 · 길게 눌러 값 보기 · 두 번 탭 초기화`:'';
   if(bars.length<2){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="var(--mute)" font-size="13">이 기간 데이터가 없어요</text>`;$('#indLeg').innerHTML='';$('#shStats').innerHTML='';return}
   buildInd();resetView();draw();
 }
@@ -841,11 +945,11 @@ function renderSummary(){
   if(!has){$('#bars').innerHTML='';$('#tbl').innerHTML='';$('#cash').innerHTML='';$('#total').textContent='—';$('#pl').textContent='';$('#today').textContent='';$('#meta').textContent='';$('#rbBody').innerHTML='';return}
   const R2=rows(),CR=cashRows(),CT=CR.reduce((s,r)=>s+r.val,0),T=R2.reduce((s,r)=>s+r.val,0)+CT,C=R2.reduce((s,r)=>s+r.cost,0)+CR.reduce((s,r)=>s+r.cost,0),PL=T-C;
   $('#total').textContent=won(T);
-  $('#pl').textContent=`누적 평가손익 ${PL>=0?'+':'−'}${won(Math.abs(PL)).slice(1)}원 (${C?pct(PL/C*100):'—'})`;
+  $('#pl').innerHTML=`누적 손익 <span class="${sgn(PL)}">${PL>=0?'+':'−'}${won(Math.abs(PL)).slice(1)}원 (${C?pct(PL/C*100):'—'})</span>`;
   {const fxi=M&&M.items&&M.items.usdkrw,fxP=D.fxAuto!==false&&fxi&&fxi.prev?fxi.prev:fxNow();let td=0;
    R2.forEach(r=>{const q=autoQ(r.tk);if(!q||q.prev==null)return;const f=r.cur==='USD';td+=num(r.qty)*(q.last*(f?fxNow():1)-q.prev*(f?fxP:1))});
    CR.forEach(r=>td+=r.daily*(r.cur==='USD'?fxNow():1));
-   const base=T-td;$('#today').textContent=`오늘 ${td>=0?'+':'−'}${won(Math.abs(td)).slice(1)}원 (${base?pct(td/base*100):'—'}) · 전일 대비`;}
+   const base=T-td;$('#today').textContent=`오늘 ${td>=0?'+':'−'}${won(Math.abs(td)).slice(1)}원 (${base?pct(td/base*100):'—'})`;$('#today').className='today n '+sgn(td);}
   const at=D.priceAt?new Date(D.priceAt):null,auto=D.fxAuto!==false&&M&&M.items&&M.items.usdkrw;
   const tks=[...new Set(R2.map(r=>r.tk))],na=tks.filter(t=>autoQ(t)).length,mu=M&&M.updated?new Date(M.updated):null;
   $('#meta').innerHTML=`<span>USD/KRW <b class="n">${esc(fxNow().toLocaleString('ko-KR',{maximumFractionDigits:2}))}</b>${auto?' (자동)':''}</span><span>자동 시세 <b>${na}/${tks.length}종목</b>${mu&&!isNaN(mu)?' · '+esc(mu.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):''}</span>${na<tks.length?`<span>수동 가격 기준 <b>${at&&!isNaN(at)?esc(at.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):'—'}</b></span>`:''}`;
