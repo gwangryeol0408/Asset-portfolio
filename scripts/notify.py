@@ -19,7 +19,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
 TOKEN, CHAT = os.environ.get("TELEGRAM_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 RANK = {"ok": 0, "s0": 1, "tr": 2, "ex": 3}
-LINE = {"s0": "처음 손절가", "tr": "추적 손절선(50일선·20일 저점)", "ex": "200일선"}
+LINE = {"s0": "처음 손절가", "tr": "매도선", "ex": "200일선"}
 VERD = {"buy": "매수 조건 충족", "hold": "추세 양호", "weak": "하락 추세", "sell": "회피 조건", "mixed": "방향 혼조"}
 
 
@@ -89,9 +89,10 @@ def main():
             continue
         lv, avg = ev["lv"], x["v"] / x["q"]
         cur = (quotes.get(tk) or {}).get("last") or ev["px"]
-        lines = {"s0": max(avg - 2 * lv["atr"], avg * 0.92), "tr": max(lv["ma50"], lv["low20"]), "ex": lv["ma200"]}
-        st = "ex" if cur < lines["ex"] else "tr" if cur < lines["tr"] else "s0" if cur < lines["s0"] else "ok"
         krw = (quotes.get(tk) or {}).get("cur") == "KRW" or (len(tk) == 6 and tk[0].isdigit())
+        # exit rules from the 2007-2026 exit test: US 4xATR stop + 200-day line, KR 3xATR stop + 50-day line
+        lines = ({"s0": avg - 3 * lv["atr"], "tr": lv["ma50"]} if krw else {"s0": avg - 4 * lv["atr"], "tr": lv["ma200"]})
+        st = "tr" if cur < lines["tr"] else "s0" if cur < lines["s0"] else "ok"
         hold[tk] = {"n": x["n"], "st": st, "v": (ev.get("cp") or {}).get("v"), "cur": cur, "lines": lines, "krw": krw}
 
     prev = prev_state()
@@ -140,13 +141,13 @@ def main():
     for t in new[:10]:
         p = picks[t]
         krw = p["m"] == "kr"
-        s0 = max(p["px"] - 2 * p["lv"]["atr"], p["px"] * 0.92) if p.get("lv") else None
+        s0 = (p["px"] - (3 if krw else 4) * p["lv"]["atr"]) if p.get("lv") else None
         msgs.append(f"🟢 <b>진입 신호</b> {p['n']} ({t})\n현재 {money(p['px'], krw)}" + (f" · 처음 손절 {money(s0, krw)}" if s0 else ""))
     for t, h in hold.items():
         old = ph.get(t, {})
         if RANK[h["st"]] > mx.get(t, 0) and RANK[h["st"]] > RANK.get(old.get("st", "ok"), 0):
             ln = h["lines"][h["st"]]
-            msgs.append(f"🔵 <b>{LINE[h['st']]} 이탈</b> {h['n']} ({t})\n현재 {money(h['cur'], h['krw'])} · 기준 {money(ln, h['krw'])}")
+            msgs.append(f"🔵 <b>{LINE[h['st']] if h['st'] != 'tr' else ('50일선' if h['krw'] else '200일선') + ' 매도선'} 이탈</b> {h['n']} ({t})\n현재 {money(h['cur'], h['krw'])} · 기준 {money(ln, h['krw'])}")
         if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
             icon = "🟢" if h["v"] == "buy" else "🔵"
             msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
