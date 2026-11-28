@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet "yfinance>=0.2.54"
+      - run: pip install --quiet "yfinance>=0.2.54" finance-datareader
 
       - name: Build site
         env:
@@ -44,6 +44,7 @@ jobs:
           mkdir -p site
           cp -r app/. site/
           python scripts/fetch_market.py site
+          python scripts/fetch_heat.py site || echo "heatmap step failed (previous data kept)"
 
       - name: Commit daily asset snapshot
         run: |

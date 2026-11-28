@@ -58,6 +58,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .msum b{font-weight:700}
 .hm-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 0 8px}
 .hm-head h2{font-size:15px;color:var(--mute);font-weight:500;margin:0}
+.hmap{position:relative;min-height:200px;touch-action:manipulation}.hmap svg{display:block}.hmap g[data-t]{cursor:pointer}
+.hm-head h2{display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:700}
+.hmback{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}.hmback[hidden]{display:none}
+.hmleg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin-top:6px;font-size:11px;color:var(--mute)}
+.hmleg span{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:40px}.hmleg i{display:block;width:100%;height:6px}
+.hmleg small{flex-basis:100%;margin-top:4px}
+.hinfo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;gap:6px;font-size:14px}
+.hinfo small{color:var(--mute);font-size:12px}.hrow2 b{font-size:17px;margin-right:6px}
 .hm-sec{margin-bottom:6px}
 .hm-sec small{display:block;font-size:12px;color:var(--mute);margin:6px 0 3px}
 .hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:3px}
@@ -231,8 +239,10 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
   </div></header>
   <div class="band" style="padding-top:0"><div class="wrap">
     <div class="msum" id="msum"></div>
-    <div class="hm-head"><h2>히트맵 <span id="hmRange"></span></h2><div class="seg" id="hmSeg" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <div id="heat"></div>
+    <div class="hm-head"><h2><button class="hmback" id="hmBack" hidden aria-label="전체 보기">‹ 전체</button><span id="hmTitle">히트맵</span></h2><div class="seg" id="hmSeg" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
+    <div id="heat" class="hmap"></div>
+    <div class="hmleg" id="hmLeg"></div>
+    <div id="hmInfo"></div>
     <div id="groups"></div>
     <p class="mnote">시세는 Yahoo Finance 데이터를 약 15분마다 받아와요(거래소 지연 시세 포함). 금은 COMEX 금 선물, WTI는 근월물, 미국채 2년은 CBOT 2년 금리 선물 기준이에요. 카드를 누르면 큰 그래프가 열려요.</p>
   </div></div>
@@ -477,18 +487,65 @@ function renderSumLine(){
   const g=c('gold'),w=c('wti'),b=c('btc');if(g&&w&&b)L.push(`<p><b>원자재·코인</b> 금 ${cspan(g.p,sg(g.p))} · WTI ${cspan(w.p,sg(w.p))} · 비트코인 ${cspan(b.p,sg(b.p))}</p>`);
   $('#msum').innerHTML=L.join('');$('#msum').hidden=!L.length;
 }
-let HM=ls.get('hm.mkt')||'us';
-function heatColor(p){const lim=R==='d'?3:R==='w'?6:40,k=Math.min(1,Math.abs(p)/lim),a=.12+.78*k;return {bg:`color-mix(in srgb, ${p>=0?'var(--up)':'var(--down)'} ${Math.round(a*100)}%, var(--panel))`,lt:a>.5}}
+/* market-wide heatmap (S&P 500 / KOSPI top 200): squarified treemap, tile size = market cap */
+let HM=ls.get('hm.mkt')||'us',HZ=null,HEAT=null,HSEL=null;
+async function loadHeat(){try{const r=await fetch('data/heat.json?t='+Date.now(),{cache:'no-store'});if(r.ok){HEAT=await r.json();renderHeat()}}catch(e){}}
+function squarify(items,x,y,w,h){
+  const out=[],total=items.reduce((s,i)=>s+i.v,0);if(!total||w<=1||h<=1)return out;
+  const sc=w*h/total;let rest=items.filter(i=>i.v>0).map(i=>({...i,a:i.v*sc}));
+  while(rest.length){
+    const side=Math.min(w,h);let row=[],best=Infinity,sum=0,mx=0,mn=Infinity;
+    for(const it of rest){const s2=sum+it.a,mx2=Math.max(mx,it.a),mn2=Math.min(mn,it.a),worst=Math.max(side*side*mx2/(s2*s2),s2*s2/(side*side*mn2));if(row.length&&worst>best)break;best=worst;row.push(it);sum=s2;mx=mx2;mn=mn2}
+    if(w>=h){const rw=sum/h;let yy=y;for(const b of row){const bh=b.a/rw;out.push({...b,x,y:yy,w:rw,h:bh});yy+=bh}x+=rw;w-=rw}
+    else{const rh=sum/w;let xx=x;for(const b of row){const bw=b.a/rh;out.push({...b,x:xx,y,w:bw,h:rh});xx+=bw}y+=rh;h-=rh}
+    rest=rest.slice(row.length);
+  }
+  return out;
+}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+const hLim=()=>R==='d'?3:R==='w'?6:40;
+function hcol(p){const k=Math.max(-1,Math.min(1,(p||0)/hLim())),t=Math.pow(Math.abs(k),.75),n=isDark()?[58,63,68]:[205,209,212],c=k>=0?[214,47,53]:[37,99,217];
+  return {c:`rgb(${n.map((v,i)=>Math.round(v+(c[i]-v)*t)).join(',')})`,lt:t>.4||isDark()}}
+function fit(s,w,fs){let out='',u=0;for(const ch of String(s)){const cw=/[ㄱ-힝]/.test(ch)?fs*.98:fs*.62;if(u+cw>w-4)return out.length?out+'…':'';out+=ch;u+=cw}return out}
+const capFmt=(c,m)=>m==='us'?'$'+new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(c):'₩'+new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1}).format(c);
 function renderHeat(){
   document.querySelectorAll('#hmSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===HM?'true':'false'));
-  $('#hmRange').textContent='· '+RL[R]+' 등락';
-  const groups=M&&M.heat&&M.heat[HM];if(!groups||!M.quotes){$('#heat').innerHTML='';return}
-  $('#heat').innerHTML=groups.map(g=>{const tiles=(g.tickers||[]).map(x=>{const q=M.quotes[x.tk];if(!q)return '';const c=change({...q},R),col=heatColor(c.p);
-    return `<button class="hm-t${col.lt?' lt':''}" style="background:${col.bg}" data-tk="${esc(x.tk)}"><span>${esc(x.name)}</span><b>${c.p>=0?'+':''}${c.p.toFixed(2)}%</b></button>`}).join('');
-    return tiles?`<div class="hm-sec"><small>${esc(g.name)}</small><div class="hm-grid">${tiles}</div></div>`:''}).join('');
+  const H=HEAT&&HEAT[HM];$('#hmBack').hidden=!HZ;
+  if(!H||!H.sectors||!H.sectors.length){$('#hmTitle').textContent='히트맵';$('#heat').innerHTML='<p class="note">히트맵 데이터를 준비 중이에요. 다음 갱신 때 채워져요.</p>';$('#hmLeg').innerHTML='';return}
+  if(HZ&&!H.sectors.some(s=>s.name===HZ))HZ=null;
+  const n=H.sectors.reduce((a,s)=>a+s.items.length,0);
+  $('#hmTitle').textContent=`${HZ||H.title} · ${RL[R]} 등락`;
+  const box=$('#heat'),W=box.clientWidth;if(!W)return;
+  const Hh=Math.round(Math.min(Math.max(W*1.3,380),760)),key=R,secs=HZ?H.sectors.filter(s=>s.name===HZ):H.sectors;
+  const sr=squarify(secs.map(s=>({v:s.items.reduce((a,b)=>a+b.c,0),s})),0,0,W,Hh);let o='',hd='';
+  for(const r of sr){const head=r.h>44&&r.w>46?15:0;
+    for(const t of squarify(r.s.items.map(it=>({v:it.c,it})),r.x+1,r.y+head+1,r.w-2,r.h-head-2)){
+      const it=t.it,p=it[key],col=hcol(p),fs=Math.max(8,Math.min(22,Math.min(t.w/4.4,t.h/2.7))),fc=col.lt?'#fff':'#16191c',sel=HSEL===it.t;
+      o+=`<g data-t="${esc(it.t)}"><rect x="${(t.x+.5).toFixed(1)}" y="${(t.y+.5).toFixed(1)}" width="${Math.max(0,t.w-1).toFixed(1)}" height="${Math.max(0,t.h-1).toFixed(1)}" fill="${col.c}"${sel?' stroke="var(--ink)" stroke-width="2"':''}/>`;
+      if(t.w>24&&t.h>16){const lab=fit(HM==='us'?it.t:it.n,t.w,fs),two=t.h>fs*2.5;
+        if(lab)o+=`<text x="${(t.x+t.w/2).toFixed(1)}" y="${(t.y+t.h/2+(two?-fs*.12:fs*.35)).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="700" fill="${fc}">${esc(lab)}</text>`;
+        if(two&&lab)o+=`<text x="${(t.x+t.w/2).toFixed(1)}" y="${(t.y+t.h/2+fs*.95).toFixed(1)}" text-anchor="middle" font-size="${(fs*.78).toFixed(1)}" fill="${fc}" font-family="Space Grotesk">${p>=0?'+':''}${(p||0).toFixed(2)}%</text>`}
+      o+='</g>'}
+    if(head)hd+=`<g data-s="${esc(r.s.name)}" style="cursor:pointer"><rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${head}" fill="var(--bg)"/><text x="${(r.x+3).toFixed(1)}" y="${(r.y+11.5).toFixed(1)}" font-size="11" font-weight="700" fill="var(--ink)">${esc(fit(r.s.name+(HZ?'':' ›'),r.w-4,11))}</text></g>`;
+  }
+  box.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(H.title)} 히트맵">${o}${hd}</svg>`;
+  const lim=hLim(),bins=[-1,-2/3,-1/3,0,1/3,2/3,1];
+  $('#hmLeg').innerHTML=bins.map(b=>`<span><i style="background:${hcol(b*lim).c}"></i>${b>0?'+':''}${(b*lim).toFixed(lim<10?1:0)}%</span>`).join('')+`<small>${n}종목 · 타일 크기는 시가총액${HEAT.updated?' · '+esc(new Date(HEAT.updated).toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' 기준':''}</small>`;
+  renderHInfo();
 }
-$('#hmSeg').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;HM=m;ls.set('hm.mkt',m);renderHeat()});
-$('#heat').addEventListener('click',e=>{const b=e.target.closest('.hm-t');if(b)openSheet('q',b.dataset.tk)});
+function renderHInfo(){
+  const H=HEAT&&HEAT[HM];let it=null,sec='';if(H&&HSEL)for(const s of H.sectors)for(const x of s.items)if(x.t===HSEL){it=x;sec=s.name}
+  if(!it){$('#hmInfo').innerHTML='<p class="note" style="margin:6px 0 0">타일을 누르면 종목 정보가, 섹터 이름을 누르면 그 섹터만 크게 보여요.</p>';return}
+  const u=HM==='us'?'usd':'krw0',ch=k=>`<span class="${cls(it[k])}">${it[k]>=0?'+':''}${(it[k]||0).toFixed(2)}%</span>`;
+  const hasChart=M&&M.quotes&&M.quotes[it.t];
+  $('#hmInfo').innerHTML=`<div class="hinfo"><div><b>${esc(it.n)}</b> <small>${esc(it.t)} · ${esc(sec)} · 시총 ${esc(capFmt(it.c,HM))}</small></div><div class="n hrow2"><b>${esc(fmt(it.p,u))}</b> 1일 ${ch('d')} · 1주 ${ch('w')} · 1년 ${ch('y')}</div>${hasChart?`<button data-chart="${esc(it.t)}">차트 보기</button>`:'<small class="note" style="margin:0">차트는 관심 종목에 넣으면 볼 수 있어요 — Claude에게 말해주세요.</small>'}</div>`;
+}
+$('#hmSeg').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;HM=m;HZ=null;HSEL=null;ls.set('hm.mkt',m);renderHeat()});
+$('#hmBack').addEventListener('click',()=>{HZ=null;renderHeat()});
+$('#heat').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){HZ=HZ?null:s.dataset.s;renderHeat();return}const g=e.target.closest('[data-t]');if(g){HSEL=g.dataset.t;renderHeat()}});
+$('#hmInfo').addEventListener('click',e=>{const b=e.target.closest('[data-chart]');if(b)openSheet('q',b.dataset.chart)});
+new ResizeObserver(()=>renderHeat()).observe($('#heat'));
+
 let WSORT=ls.get('w.sort')==='1';
 function renderWatch(){
   document.querySelectorAll('#wSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===R?'true':'false'));$('#wSort').checked=WSORT;
@@ -506,6 +563,7 @@ $('#wSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;
 $('#wSort').addEventListener('change',e=>{WSORT=e.target.checked;ls.set('w.sort',WSORT?'1':'0');renderWatch()});
 $('#wlist').addEventListener('click',e=>{const b=e.target.closest('.wr');if(b)openSheet('q',b.dataset.tk)});
 async function loadMarket(){
+  loadHeat();
   try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);M=await r.json();ls.set('mk.cache',JSON.stringify(M))}
   catch(e){if(!M){try{M=JSON.parse(ls.get('mk.cache'))}catch(_){}}}
   renderMarket();if(!$('#tab-portfolio').hidden)renderSummary();

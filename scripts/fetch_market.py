@@ -390,22 +390,13 @@ def main():
             fallback_hist(hk)
         time.sleep(0.4)
 
-    heat = load_heat()
-    heat_tk = [t["tk"] for m in ("us", "kr") for g in heat[m] for t in g.get("tickers", [])]
-    hq = heat_quotes(list(dict.fromkeys(heat_tk)), set(quotes))
-    for tk in heat_tk:
-        if tk not in quotes and tk not in hq and tk in prev_quotes:
-            hq[tk] = {**prev_quotes[tk], "stale": True}
-    quotes.update(hq)
-    print(f"heat {len(hq)}/{len(set(heat_tk) - set(tickers))}")
-
     snapshot(items, quotes)
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     if os.path.exists("app/data/history.json"):
         with open("app/data/history.json", encoding="utf-8") as f, open(os.path.join(OUT, "data", "history.json"), "w", encoding="utf-8") as g:
             g.write(f.read())
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups(), "heat": heat}
+               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups()}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
