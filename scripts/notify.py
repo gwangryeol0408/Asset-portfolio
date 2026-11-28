@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
-TOKEN, CHAT = os.environ.get("TELEGRAM_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+TOKEN, CHAT = os.environ.get("TELEGRAM_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 RANK = {"ok": 0, "s0": 1, "tr": 2, "ex": 3}
 LINE = {"s0": "처음 손절가", "tr": "추적 손절선(50일선·20일 저점)", "ex": "200일선"}
 VERD = {"buy": "매수 조건 충족", "hold": "추세 양호", "weak": "하락 추세", "sell": "회피 조건", "mixed": "방향 혼조"}
@@ -50,8 +50,10 @@ def send(text):
                                    "disable_web_page_preview": "true"}).encode()
     try:
         urllib.request.urlopen(f"https://api.telegram.org/bot{TOKEN}/sendMessage", body, timeout=20).read()
+        return True
     except Exception as e:
-        print("telegram send failed:", e)
+        print("telegram send failed:", str(e).replace(TOKEN, "***"))
+        return False
 
 
 def money(v, krw):
@@ -93,15 +95,17 @@ def main():
     # a line alert fires once per day per level, so prices hovering around a line don't repeat it
     mx = {k: (o.get("mx", 0) if o.get("day") == today else 0) for k, o in ph.items()}
     state = {"picks": sorted(picks),
-             "tg": bool(TOKEN and CHAT),
+             "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
     os.makedirs(d, exist_ok=True)
     with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
 
-    if prev is None or (TOKEN and CHAT and not prev.get("tg")):
-        if TOKEN and CHAT:
-            send(f"✅ 포트폴리오 알림이 연결됐어요.\n지금 진입 신호 {len(picks)}종목 · 보유 {len(hold)}종목을 지켜보고 있어요.")
+    if prev is None or (TOKEN and CHAT and not prev.get("tg_ok")):
+        if TOKEN and CHAT and send(f"✅ 포트폴리오 알림이 연결됐어요.\n지금 진입 신호 {len(picks)}종목 · 보유 {len(hold)}종목을 지켜보고 있어요."):
+            state["tg_ok"] = True
+            with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
+                json.dump(state, f, ensure_ascii=False)
         return
 
     msgs = []
