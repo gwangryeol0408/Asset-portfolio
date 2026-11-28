@@ -178,8 +178,11 @@ def evaluate(bars, mom_cut=None):
     put("sepa", "buy" if ok else "none", t, k, "8개 조건 충족" if ok else "조건 미충족")
 
     chg = (c[-1] / c[-2] - 1) * 100
+    tr = [max(h[i], c[i - 1]) - min(lo[i], c[i - 1]) for i in range(n - 20, n)]
+    r4 = lambda v: round(v, 4)
+    lv = {"atr": r4(sum(tr) / 20), "ma50": r4(m50), "ma200": r4(m200), "low20": r4(min(lo[-21:-1]))}
     return {"px": round(c[-1], 4), "chg": round(chg, 2), "mom": None if mom is None else round(mom, 1),
-            "dd52": round((near - 1) * 100, 1), "s": out}
+            "dd52": round((near - 1) * 100, 1), "lv": lv, "s": out}
 
 
 def mom_pct(mom, q):

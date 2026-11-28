@@ -152,7 +152,7 @@ def scan(items, bars):
     for k, ev in res.items():
         cp = composite(ev, q)
         if cp["v"] in pick:
-            pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], **cp})
+            pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], "lv": ev["lv"], **cp})
     for sd in pick:
         pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
         pick[sd] = pick[sd][:30]
@@ -168,7 +168,7 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("pick" in v for v in prev.get("m", {}).values()):
+        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("pick" in v and all("lv" in x for x in v["pick"].get("buy", [])) for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return

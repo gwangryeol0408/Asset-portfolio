@@ -220,6 +220,10 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .t3s{color:var(--surface);background:var(--down)}.t2s{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}
 .cprow{padding:12px 0;border-bottom:1px solid var(--line)}.cprow:last-child{border-bottom:0}.cprow .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .cprow .top b{font-size:15px}.cprow .top small{display:block;color:var(--mute);font-size:12px}.cprow .px{text-align:right;font-size:13px;white-space:nowrap}
+.lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.lvs>div{background:var(--panel);border-radius:8px;padding:6px 8px}
+.lvs>div>small{display:block;color:var(--mute);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvv{display:block;font-size:13px;line-height:1.3}.lvv small{display:block}
+.lvv i{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}.lvv small{color:var(--mute);font-size:11px}.lvv.br i,.lvv.br small{color:var(--down)}
+.alert{margin-top:7px;font-size:12.5px;font-weight:600}.alert.bad{color:var(--down)}.alert.ok{color:var(--mute);font-weight:500}
 .verd{font-size:12px;font-weight:700;margin-left:6px;color:var(--mute)}.verd.up,.mys .up{color:var(--up)}.verd.down,.mys .down{color:var(--down)}
 .stl{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}.stl::-webkit-scrollbar{display:none}
 .stc{flex:none;width:230px;border-radius:14px;background:var(--panel);padding:14px;border:2px solid transparent}.stc[aria-pressed=true]{border-color:var(--ink)}
@@ -1187,6 +1191,9 @@ async function loadPick(){if(Date.now()-PKL<3e5&&SG)return renderPick();PKL=Date
   [SG,SCR]=await Promise.all([g('data/signals.json'),g('data/screen.json')]);renderPick()}
 const CTG={new:'신규',add:'추가',cut:'축소',exit:'전량 매도',same:'유지'};
 function myTks(){const s=new Set();((D&&D.holdings)||[]).forEach(h=>s.add(String(h.tk).toUpperCase()));return s}
+function stopLv(entry,lv){if(!lv||!entry)return null;return {s0:Math.max(entry-2*lv.atr,entry*0.92),tr:Math.max(lv.ma50,lv.low20),ex:lv.ma200}}
+function lvRow(cur,L,fmt){const d=v=>(v/cur-1)*100,c=v=>`<span class="lvv${cur<v?' br':''}"><i>${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span>`;
+  return `<div class="lvs"><div><small>처음 손절</small>${c(L.s0)}</div><div><small>추적 손절(50일선)</small>${c(L.tr)}</div><div><small>200일선 이탈</small>${c(L.ex)}</div></div>`}
 const agoT=a=>a===0?'오늘':a===1?'1일 전':a+'일 전';
 function renderPick(){
   const ST=(SCR&&SCR.strategies)||(SG&&SG.strategies)||[],SN=Object.fromEntries(ST.map(x=>[x.id,x.name]));
@@ -1198,14 +1205,20 @@ function renderPick(){
   document.querySelectorAll('#cpSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===CPD?'true':'false'));
   {const pk=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].pick,L=(pk&&pk[CPD])||[],my0=myTks(),kr=CPM==='kr',b=CPD==='buy';
    const pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
-   $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div></div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
+   $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div>${b&&x.lv?lvRow(x.px,stopLv(x.px,x.lv),pf):''}</div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
   // holdings diagnosis
   const names={};((D&&D.holdings)||[]).forEach(h=>names[h.tk]=h.name);const it=(SG&&SG.items)||{};
   const mine=[...new Set(((D&&D.holdings)||[]).map(h=>h.tk))].filter(t=>it[t]&&it[t].s);
   const sc=t=>{const s=it[t].s;return Object.values(s).filter(r=>r.st==='buy').length-Object.values(s).filter(r=>r.st==='sell').length};
   mine.sort((a,b)=>sc(b)-sc(a));
+  const avgOf=t=>{let q=0,v=0;((D&&D.holdings)||[]).forEach(h=>{if(h.tk===t){q+=num(h.qty);v+=num(h.qty)*num(h.avg)}});return q?v/q:null};
+  const curOf=t=>{const qq=M&&M.quotes&&M.quotes[t];return qq&&qq.last?qq.last:it[t].px};
+  const fmtOf=t=>{const krw=((M&&M.quotes&&M.quotes[t]&&M.quotes[t].cur)||((D&&D.prices&&D.prices[t])||{}).cur)==='KRW'||/^\d{6}$/.test(t);return v=>krw?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2)};
+  const diag=t=>{const L=stopLv(avgOf(t),it[t].lv),cur=curOf(t);if(!L)return '';const f=fmtOf(t);
+    const msg=cur<L.ex?['bad','200일선 아래 — 추세 이탈, 정리 검토']:cur<L.tr?['bad','50일선·20일 저점 아래 — 추적 손절선 이탈']:cur<L.s0?['bad','처음 손절가 아래 — 평균단가 기준 손실 한도 초과']:['ok',`모든 선 위 · 가장 가까운 선까지 ${Math.min(...[L.s0,L.tr,L.ex].map(v=>(cur/v-1)*100)).toFixed(1)}%`];
+    return lvRow(cur,L,f)+`<div class="alert ${msg[0]}">${msg[1]}</div><div class="meta" style="margin-top:2px">평균단가 ${f(avgOf(t))} 기준 처음 손절 · 현재가 ${f(cur)}</div>`};
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
-    return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div></div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
+    return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div>${diag(t)}</div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
 }
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});
 $('#cpSide').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;CPD=d;ls.set('cp.d',d);renderPick()});
