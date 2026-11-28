@@ -83,7 +83,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .hfig svg{position:absolute;inset:0;width:100%;height:100%}
 .hleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
 .hleg label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px;min-height:36px}
-.hleg input{-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;margin:0}
+.hleg input{-webkit-appearance:checkbox;appearance:auto;width:16px;height:16px;margin:0;accent-color:var(--ink)}
 .hleg i{display:inline-block;width:14px;height:3px;border-radius:2px}
 .rb{width:100%;border-collapse:collapse;font-size:14px}
 .rb th{font-size:12px;color:var(--mute);font-weight:500;padding:6px 4px;border-bottom:2px solid var(--ink);text-align:right}
@@ -103,7 +103,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .evadd{margin-top:10px}
 /* watchlist */
 .wtools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.wsort{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}.wsort input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;margin:0}
+.wsort{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}.wsort input{-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .wg{margin-top:22px}
 .wg h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .wg h2 small{font-size:13px;font-weight:700}
@@ -190,7 +190,7 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .prow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center;padding:6px 0}.prow b{display:block;line-height:1.3}
 .citem{border-bottom:1px solid var(--line);padding:14px 0}
 .rrow{margin-top:10px}
-.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;height:44px}.chk input{-webkit-appearance:checkbox;appearance:auto;width:22px;height:22px;flex:none}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;height:44px}.chk input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;flex:none;accent-color:var(--ink)}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:8px}.chead button{width:44px;padding:0;font-size:18px;flex:none}
 #status{font-size:13px;color:var(--mute)}
 #tbl tbody tr{cursor:pointer}#tbl tbody tr:active{background:var(--panel)}
@@ -207,7 +207,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .slines{display:flex;flex-wrap:wrap;gap:4px 16px}
 .sw{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;min-height:40px;cursor:pointer}
-.sw input{-webkit-appearance:checkbox;appearance:auto;width:22px;height:22px;flex:none;margin:0}
+.sw input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}
 .sw i{width:16px;height:4px;border-radius:2px;flex:none}
 .sn input{height:40px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
@@ -303,6 +303,7 @@ h2,.sec2 h2,.mgroup h2,.wg h2{font-size:16px;font-weight:700;letter-spacing:-.02
 main.band{padding-top:12px}
 .sec2 .bar2{margin-bottom:12px}
 .hfig{height:210px}
+.hsrc[hidden]{display:none}.hsrc{display:flex;justify-content:flex-end;margin-top:8px}.hsrc .seg button{min-height:26px;font-size:12px;padding:0 10px}
 /* allocation bars */
 .stackbar{height:10px;border-radius:5px;margin:2px 0 10px;background:var(--fill)}
 .row{padding:8px 0;font-size:14px;border-bottom:1px solid var(--line)}
@@ -416,6 +417,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <div class="bar2"><h2>자산 추이</h2><div class="seg" id="hMode" role="group" aria-label="보기"><button data-h="amt">금액</button><button data-h="ret">수익률</button></div></div>
     <div class="seg" id="hRange" role="group" aria-label="기간" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(4,1fr)"><button data-p="30">1개월</button><button data-p="91">3개월</button><button data-p="365">1년</button><button data-p="0">전체</button></div>
     <div class="hfig"><svg id="hSvg" aria-hidden="true"></svg></div>
+    <div class="hsrc"><div class="seg" id="hSrc" role="group" aria-label="데이터"><button data-s="real">실제 기록</button><button data-s="est">보유 기준 추정</button></div></div>
     <div class="hleg" id="hLeg"></div>
     <p class="note" id="hNote"></p>
   </section>
@@ -989,20 +991,25 @@ function renderRebal(cur,T,ST){
 $('#rbDim').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;RB=d;ls.set('rb.dim',d);renderSummary()});
 $('#rbAdd').addEventListener('input',()=>renderSummary());
 /* asset history (snapshots committed daily by the workflow) */
-let HI=null,HMODE=ls.get('h.mode')||'amt',HP=+(ls.get('h.p')||0),HB={};try{HB=JSON.parse(ls.get('h.bench'))||{spx:1,kospi:1}}catch(e){HB={spx:1,kospi:1}}
+let BT=null,HSRC=ls.get('h.src')||'',HI=null,HMODE=ls.get('h.mode')||'amt',HP=+(ls.get('h.p')||0),HB={};try{HB=JSON.parse(ls.get('h.bench'))||{spx:1,kospi:1}}catch(e){HB={spx:1,kospi:1}}
 const BN={spx:['S&P 500','#8c9aa6'],ndx:['나스닥100','#c84ae0'],kospi:['코스피','#ffa22a']};
-async function loadHistory(){try{const r=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(r.ok){HI=await r.json();renderHist()}}catch(e){}}
+async function loadHistory(){try{const r=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(r.ok)HI=await r.json()}catch(e){}
+  try{const r=await fetch('data/backtest.json?t='+Date.now(),{cache:'no-store'});if(r.ok)BT=await r.json()}catch(e){}renderHist()}
+$('#hSrc').addEventListener('click',e=>{const v=e.target.dataset.s;if(!v)return;HSRC=v;ls.set('h.src',v);renderHist()});
 function renderHist(){
   renderRptCard();
   document.querySelectorAll('#hMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===HMODE?'true':'false'));
   document.querySelectorAll('#hRange button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===HP?'true':'false'));
-  const svgH=$('#hSvg'),W=svgH.clientWidth,H=svgH.clientHeight;let P=(HI&&HI.points)||[];
+  const real=(HI&&HI.points)||[],src=HSRC||(real.length<20&&BT?'est':'real'),est=src==='est'&&BT;
+  document.querySelectorAll('#hSrc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(est?'est':'real')?'true':'false'));$('#hSrc').parentElement.hidden=!BT;
+  const svgH=$('#hSvg'),W=svgH.clientWidth,H=svgH.clientHeight;let P=est?BT.points:real;
   if(HP&&P.length){const cut=new Date(P[P.length-1].d);cut.setDate(cut.getDate()-HP);const cs=cut.toISOString().slice(0,10);P=P.filter(p=>p.d>=cs)}
-  $('#hLeg').innerHTML=HMODE==='ret'?`<span><i style="background:var(--green)"></i> 내 포트폴리오</span>`+Object.keys(BN).map(k=>`<label><input type="checkbox" data-b="${k}"${HB[k]?' checked':''}><i style="background:${BN[k][1]}"></i>${BN[k][0]}</label>`).join(''):`<span><i style="background:var(--green)"></i> 총자산</span><span><i style="background:var(--mute)"></i> 투자 원금</span>`;
+  $('#hLeg').innerHTML=HMODE==='ret'?`<span><i style="background:var(--green)"></i> ${est?'현재 포트폴리오(추정)':'내 포트폴리오'}</span>`+Object.keys(BN).map(k=>`<label><input type="checkbox" data-b="${k}"${HB[k]?' checked':''}><i style="background:${BN[k][1]}"></i>${BN[k][0]}</label>`).join(''):est?`<span><i style="background:var(--green)"></i> 현재 보유 기준 평가액(추정)</span>`:`<span><i style="background:var(--green)"></i> 총자산</span><span><i style="background:var(--mute)"></i> 투자 원금</span>`;
   const first=(HI&&HI.points&&HI.points[0]);
-  if(P.length<2||!W){svgH.innerHTML='';$('#hNote').textContent=first?`기록이 쌓이는 중이에요. 매일 아침 7시 이후, 전날 장 마감 기준으로 하루 한 번 저장돼요. 첫 기록: ${first.d}`:'기록이 쌓이는 중이에요. 매일 아침 7시 이후, 전날 장 마감 기준으로 하루 한 번 저장돼요.';return}
+  if(P.length<2||!W){svgH.innerHTML='';svgH.innerHTML=W?`<text x="${W/2}" y="${H/2-6}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink2)">실제 기록 ${real.length}일째</text><text x="${W/2}" y="${H/2+16}" text-anchor="middle" font-size="12" fill="var(--mute)">매일 장 마감 후 자동으로 쌓여요</text>${BT?`<text x="${W/2}" y="${H/2+34}" text-anchor="middle" font-size="12" fill="var(--mute)">과거 흐름은 ‘보유 기준 추정’에서 볼 수 있어요</text>`:''}`:'';$('#hNote').textContent=first?`첫 기록 ${first.d}`:'';return}
   let series=[];
-  if(HMODE==='amt'){series=[{col:'var(--green)',w:2.2,v:P.map(p=>p.total),fill:1},{col:'var(--mute)',w:1.3,v:P.map(p=>p.cost),dash:'4 4'}]}
+  if(HMODE==='amt'){series=[{col:'var(--green)',w:2,v:P.map(p=>p.total),fill:1}];if(!est)series.push({col:'var(--mute)',w:1.3,v:P.map(p=>p.cost),dash:'4 4'})}
+  else if(est){series=[{col:'var(--green)',w:2,v:P.map(p=>(p.total/P[0].total-1)*100)}];for(const k of Object.keys(BN))if(HB[k]&&P[0][k])series.push({col:BN[k][1],w:1.3,v:P.map(p=>p[k]?(p[k]/P[0][k]-1)*100:null)})}
   else{let acc=1;const mine=[0];for(let i=1;i<P.length;i++){const flow=(P[i].cost-P[i-1].cost),r=P[i-1].total?(P[i].total-flow)/P[i-1].total:1;acc*=r;mine.push((acc-1)*100)}
     series=[{col:'var(--green)',w:2.2,v:mine}];for(const k of Object.keys(BN))if(HB[k]&&P[0][k])series.push({col:BN[k][1],w:1.4,v:P.map(p=>p[k]?(p[k]/P[0][k]-1)*100:null)})}
   let lo=Infinity,hi=-Infinity;series.forEach(sr=>sr.v.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));const pd=(hi-lo)*.08||Math.abs(hi)*.02||1;lo-=pd;hi+=pd;
@@ -1016,7 +1023,7 @@ function renderHist(){
   o+=`<text x="${L}" y="${H-5}" font-size="11" fill="var(--mute)">${esc(P[0].d)}</text><text x="${L+pw}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(P[P.length-1].d)}</text>`;
   svgH.innerHTML=o;
   const lastv=series[0].v[series[0].v.length-1];
-  $('#hNote').textContent=HMODE==='amt'?`총자산 ${won(P[P.length-1].total)} · 기록 ${P.length}일`:`기간 수익률 ${lastv>=0?'+':''}${lastv.toFixed(2)}% (입출금 효과를 뺀 시간가중 수익률) · 지수는 같은 기간 등락률`;
+  $('#hNote').textContent=est?`지금 보유 수량을 과거 종가에 대입한 추정치예요(과거 매매·입출금·이자 미반영) · ${HMODE==='amt'?'기간 변화 '+(lastv-series[0].v[0]>=0?'+':'−')+man(Math.abs(lastv-series[0].v[0]))+'원':'기간 수익률 '+(lastv>=0?'+':'')+lastv.toFixed(2)+'%'} · 실제 기록 ${real.length}일째`:HMODE==='amt'?`총자산 ${won(P[P.length-1].total)} · 기록 ${P.length}일`:`기간 수익률 ${lastv>=0?'+':''}${lastv.toFixed(2)}% (입출금 효과 제외) · 지수는 같은 기간 등락률`;
 }
 $('#hMode').addEventListener('click',e=>{const h=e.target.dataset.h;if(!h)return;HMODE=h;ls.set('h.mode',h);renderHist()});
 $('#hRange').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;HP=+v;ls.set('h.p',v);renderHist()});

@@ -359,6 +359,59 @@ def snapshot(items, quotes):
     return True
 
 
+CLOSES = {}  # key/ticker -> daily bars, filled during this run (used by the backtest)
+
+
+def backtest(quotes):
+    """Value of the CURRENT holdings priced at past daily closes (~3y), plus benchmarks.
+    Clearly an estimate: it ignores past trades, deposits and interest."""
+    try:
+        with open("app/data/portfolio.json", encoding="utf-8") as f:
+            pf = json.load(f)
+    except (FileNotFoundError, ValueError):
+        return None
+    day = lambda t: datetime.fromtimestamp(t + 12 * 3600, timezone.utc).date().isoformat()
+    series = {k: {day(b[0]): b[4] for b in v} for k, v in CLOSES.items() if v}
+    if "usdkrw" not in series:
+        return None
+    start = (datetime.now(timezone.utc) - timedelta(days=3 * 365)).date().isoformat()
+    dates = sorted({d for k in ("spx", "kospi") for d in series.get(k, {}) if d >= start})
+    if len(dates) < 30:
+        return None
+    cash = 0.0
+    fx_now = quotes and series["usdkrw"][max(series["usdkrw"])]
+    for c in pf.get("cash", []):
+        cash += float(c.get("amount") or 0) * (fx_now if c.get("cur") == "USD" else 1)
+    hold = []
+    for h in pf.get("holdings", []):
+        tk = h.get("tk")
+        cur = pf.get("prices", {}).get(tk, {}).get("cur") or quotes.get(tk, {}).get("cur", "KRW")
+        hold.append((tk, float(h.get("qty") or 0), cur, float(pf.get("prices", {}).get(tk, {}).get("p") or 0)))
+    last = {}
+    pts = []
+    for d in dates:
+        for k, ser in series.items():
+            if d in ser:
+                last[k] = ser[d]
+        if "usdkrw" not in last:
+            continue
+        tot, ok = cash, True
+        for tk, q, cur, man in hold:
+            px = last.get(tk)
+            if px is None:
+                if tk in series:  # not listed yet on this date: treat as not held
+                    continue
+                px = man
+            tot += q * px * (last["usdkrw"] if cur == "USD" else 1)
+        pt = {"d": d, "total": round(tot)}
+        for k in ("spx", "ndx", "kospi"):
+            if k in last:
+                pt[k] = last[k]
+        pts.append(pt)
+    return {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "note": "현재 보유 수량을 과거 종가에 대입한 추정치(과거 매매·입출금·이자 미반영)", "points": pts}
+
+
 def main():
     prev_all = (get_json(f"{PREV}/market.json") if PREV else None) or {}
     prev_items, prev_quotes = prev_all.get("items", {}), prev_all.get("quotes", {})
@@ -383,6 +436,7 @@ def main():
             ok += 1
             items[key] = {"name": name, "sym": used, "unit": unit, "note": note, "stale": False, **summary}
             write_hist(key, data)
+            CLOSES[key] = data.get("d1", [])
         elif key in prev_items and "spark" in prev_items[key]:
             items[key] = {**prev_items[key], "stale": True}
             fallback_hist(key)
@@ -398,6 +452,7 @@ def main():
             if summary:
                 quotes[tk] = {"sym": s, "cur": "KRW" if kr_code(tk) else "USD", "stale": False, **summary}
                 write_hist(hk, data)
+                CLOSES[tk] = data.get("d1", [])
                 break
         if not summary and tk in prev_quotes and "spark" in prev_quotes[tk]:
             quotes[tk] = {**prev_quotes[tk], "stale": True}
@@ -405,6 +460,12 @@ def main():
         time.sleep(0.4)
 
     snapshot(items, quotes)
+    bt = backtest(quotes)
+    if bt:
+        os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+        with open(os.path.join(OUT, "data", "backtest.json"), "w", encoding="utf-8") as f:
+            json.dump(bt, f, ensure_ascii=False, separators=(",", ":"))
+        print("backtest points", len(bt["points"]))
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     if os.path.exists("app/data/history.json"):
         with open("app/data/history.json", encoding="utf-8") as f, open(os.path.join(OUT, "data", "history.json"), "w", encoding="utf-8") as g:
