@@ -1,0 +1,4583 @@
+{
+ "updated": "2026-11-28T17:13:41+00:00",
+ "split": "2025-07-01",
+ "exits": [
+  "hold21",
+  "hold63",
+  "hold126",
+  "sl2atr_h63",
+  "sl2atr_h126",
+  "sl3atr_h63",
+  "sl3atr_h126",
+  "sl4atr_h63",
+  "sl4atr_h126",
+  "tp5_sl2atr",
+  "tp5_sl3atr",
+  "tp5_sl4atr",
+  "tp10_sl2atr",
+  "tp10_sl3atr",
+  "tp10_sl4atr",
+  "tp15_sl2atr",
+  "tp15_sl3atr",
+  "tp15_sl4atr",
+  "tp20_sl2atr",
+  "tp20_sl3atr",
+  "tp20_sl4atr",
+  "trail50",
+  "trail50_sl3atr",
+  "trail200",
+  "tp10_trail50"
+ ],
+ "filters": {
+  "mp": [
+   50,
+   70,
+   80,
+   90
+  ],
+  "dd": [
+   -25,
+   -15,
+   -10,
+   -5
+  ],
+  "br": [
+   0,
+   40,
+   50,
+   60
+  ],
+  "tim": [
+   "any",
+   "trig",
+   "brk",
+   "pull"
+  ],
+  "sepa": [
+   false,
+   true
+  ],
+  "ext": [
+   null,
+   5,
+   10,
+   20
+  ],
+  "atrp": [
+   null,
+   2,
+   3,
+   4
+  ]
+ },
+ "us": {
+  "n": 10742,
+  "train_n": 7022,
+  "test_n": 3720,
+  "win80": [],
+  "win65": [
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 162,
+     "win": 72.8,
+     "mean": 22.68,
+     "median": 14.69,
+     "p10": -15.3,
+     "days": 126.0,
+     "perMonth": 3.78
+    },
+    "test": {
+     "n": 60,
+     "win": 58.3,
+     "mean": 22.31,
+     "median": 4.53,
+     "p10": -16.0,
+     "days": 126.0,
+     "perMonth": 3.72
+    },
+    "all": {
+     "n": 222,
+     "win": 68.9,
+     "mean": 22.58,
+     "median": 12.1,
+     "p10": -15.4,
+     "days": 126.0,
+     "perMonth": 3.76
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold63",
+    "train": {
+     "n": 388,
+     "win": 65.5,
+     "mean": 11.27,
+     "median": 6.6,
+     "p10": -15.0,
+     "days": 63.0,
+     "perMonth": 3.76
+    },
+    "test": {
+     "n": 194,
+     "win": 59.8,
+     "mean": 12.97,
+     "median": 7.42,
+     "p10": -21.2,
+     "days": 63.0,
+     "perMonth": 4.32
+    },
+    "all": {
+     "n": 582,
+     "win": 63.6,
+     "mean": 11.84,
+     "median": 6.71,
+     "p10": -17.6,
+     "days": 63.0,
+     "perMonth": 3.95
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 165,
+     "win": 72.1,
+     "mean": 22.07,
+     "median": 14.51,
+     "p10": -15.6,
+     "days": 126.0,
+     "perMonth": 3.68
+    },
+    "test": {
+     "n": 63,
+     "win": 58.7,
+     "mean": 22.19,
+     "median": 5.19,
+     "p10": -20.7,
+     "days": 126.0,
+     "perMonth": 3.7
+    },
+    "all": {
+     "n": 228,
+     "win": 68.4,
+     "mean": 22.1,
+     "median": 12.1,
+     "p10": -16.3,
+     "days": 126.0,
+     "perMonth": 3.68
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 162,
+     "win": 75.3,
+     "mean": 1.76,
+     "median": 5.0,
+     "p10": -8.4,
+     "days": 10.1,
+     "perMonth": 3.68
+    },
+    "test": {
+     "n": 60,
+     "win": 78.3,
+     "mean": 2.22,
+     "median": 5.0,
+     "p10": -9.5,
+     "days": 12.9,
+     "perMonth": 3.62
+    },
+    "all": {
+     "n": 222,
+     "win": 76.1,
+     "mean": 1.89,
+     "median": 5.0,
+     "p10": -9.3,
+     "days": 10.8,
+     "perMonth": 3.66
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold63",
+    "train": {
+     "n": 368,
+     "win": 65.5,
+     "mean": 10.85,
+     "median": 6.54,
+     "p10": -15.0,
+     "days": 63.0,
+     "perMonth": 3.62
+    },
+    "test": {
+     "n": 184,
+     "win": 60.3,
+     "mean": 12.13,
+     "median": 7.42,
+     "p10": -21.2,
+     "days": 63.0,
+     "perMonth": 4.04
+    },
+    "all": {
+     "n": 552,
+     "win": 63.8,
+     "mean": 11.28,
+     "median": 6.67,
+     "p10": -17.6,
+     "days": 63.0,
+     "perMonth": 3.76
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 224,
+     "win": 65.2,
+     "mean": 3.62,
+     "median": 2.09,
+     "p10": -9.6,
+     "days": 21.0,
+     "perMonth": 3.62
+    },
+    "test": {
+     "n": 65,
+     "win": 53.8,
+     "mean": 1.42,
+     "median": 0.59,
+     "p10": -11.8,
+     "days": 21.0,
+     "perMonth": 1.42
+    },
+    "all": {
+     "n": 289,
+     "win": 62.6,
+     "mean": 3.12,
+     "median": 1.87,
+     "p10": -10.2,
+     "days": 21.0,
+     "perMonth": 3.12
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 212,
+     "win": 65.1,
+     "mean": 3.61,
+     "median": 2.0,
+     "p10": -9.4,
+     "days": 21.0,
+     "perMonth": 3.61
+    },
+    "test": {
+     "n": 59,
+     "win": 54.2,
+     "mean": 1.08,
+     "median": 0.59,
+     "p10": -11.5,
+     "days": 21.0,
+     "perMonth": 1.08
+    },
+    "all": {
+     "n": 271,
+     "win": 62.7,
+     "mean": 3.06,
+     "median": 1.6,
+     "p10": -9.8,
+     "days": 21.0,
+     "perMonth": 3.06
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 5,
+     "atrp": 4
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 192,
+     "win": 68.2,
+     "mean": 3.53,
+     "median": 2.82,
+     "p10": -7.3,
+     "days": 21.0,
+     "perMonth": 3.53
+    },
+    "test": {
+     "n": 55,
+     "win": 54.5,
+     "mean": 0.98,
+     "median": 0.59,
+     "p10": -11.6,
+     "days": 21.0,
+     "perMonth": 0.98
+    },
+    "all": {
+     "n": 247,
+     "win": 65.2,
+     "mean": 2.96,
+     "median": 2.07,
+     "p10": -8.3,
+     "days": 21.0,
+     "perMonth": 2.96
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 226,
+     "win": 65.0,
+     "mean": 3.53,
+     "median": 2.0,
+     "p10": -9.8,
+     "days": 21.0,
+     "perMonth": 3.53
+    },
+    "test": {
+     "n": 68,
+     "win": 54.4,
+     "mean": 1.71,
+     "median": 0.64,
+     "p10": -12.1,
+     "days": 21.0,
+     "perMonth": 1.71
+    },
+    "all": {
+     "n": 294,
+     "win": 62.6,
+     "mean": 3.11,
+     "median": 1.77,
+     "p10": -10.5,
+     "days": 21.0,
+     "perMonth": 3.11
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 446,
+     "win": 70.2,
+     "mean": 21.05,
+     "median": 14.49,
+     "p10": -17.0,
+     "days": 126.0,
+     "perMonth": 3.51
+    },
+    "test": {
+     "n": 169,
+     "win": 62.1,
+     "mean": 26.82,
+     "median": 11.19,
+     "p10": -30.3,
+     "days": 126.0,
+     "perMonth": 4.47
+    },
+    "all": {
+     "n": 615,
+     "win": 68.0,
+     "mean": 22.64,
+     "median": 13.39,
+     "p10": -21.4,
+     "days": 126.0,
+     "perMonth": 3.77
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 40,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 278,
+     "win": 71.6,
+     "mean": 20.99,
+     "median": 13.47,
+     "p10": -15.5,
+     "days": 126.0,
+     "perMonth": 3.5
+    },
+    "test": {
+     "n": 79,
+     "win": 57.0,
+     "mean": 27.13,
+     "median": 5.19,
+     "p10": -26.5,
+     "days": 126.0,
+     "perMonth": 4.52
+    },
+    "all": {
+     "n": 357,
+     "win": 68.3,
+     "mean": 22.35,
+     "median": 11.32,
+     "p10": -17.6,
+     "days": 126.0,
+     "perMonth": 3.72
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 388,
+     "win": 70.6,
+     "mean": 20.93,
+     "median": 14.47,
+     "p10": -18.2,
+     "days": 126.0,
+     "perMonth": 3.49
+    },
+    "test": {
+     "n": 160,
+     "win": 63.7,
+     "mean": 28.77,
+     "median": 12.84,
+     "p10": -32.2,
+     "days": 126.0,
+     "perMonth": 4.79
+    },
+    "all": {
+     "n": 548,
+     "win": 68.6,
+     "mean": 23.22,
+     "median": 13.94,
+     "p10": -24.6,
+     "days": 126.0,
+     "perMonth": 3.87
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 291,
+     "win": 71.8,
+     "mean": 20.92,
+     "median": 14.51,
+     "p10": -15.4,
+     "days": 126.0,
+     "perMonth": 3.49
+    },
+    "test": {
+     "n": 79,
+     "win": 57.0,
+     "mean": 27.13,
+     "median": 5.19,
+     "p10": -26.5,
+     "days": 126.0,
+     "perMonth": 4.52
+    },
+    "all": {
+     "n": 370,
+     "win": 68.6,
+     "mean": 22.24,
+     "median": 12.9,
+     "p10": -17.6,
+     "days": 126.0,
+     "perMonth": 3.71
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 155,
+     "win": 72.9,
+     "mean": 20.97,
+     "median": 13.87,
+     "p10": -15.6,
+     "days": 126.0,
+     "perMonth": 3.49
+    },
+    "test": {
+     "n": 55,
+     "win": 56.4,
+     "mean": 20.44,
+     "median": 3.6,
+     "p10": -14.2,
+     "days": 126.0,
+     "perMonth": 3.41
+    },
+    "all": {
+     "n": 210,
+     "win": 68.6,
+     "mean": 20.83,
+     "median": 11.23,
+     "p10": -15.4,
+     "days": 126.0,
+     "perMonth": 3.47
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 658,
+     "win": 70.8,
+     "mean": 20.67,
+     "median": 14.11,
+     "p10": -16.5,
+     "days": 126.0,
+     "perMonth": 3.44
+    },
+    "test": {
+     "n": 233,
+     "win": 60.1,
+     "mean": 27.83,
+     "median": 9.29,
+     "p10": -30.4,
+     "days": 126.0,
+     "perMonth": 4.64
+    },
+    "all": {
+     "n": 891,
+     "win": 68.0,
+     "mean": 22.54,
+     "median": 13.36,
+     "p10": -22.0,
+     "days": 126.0,
+     "perMonth": 3.76
+    }
+   }
+  ],
+  "bestReturn": [
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 155,
+     "win": 45.8,
+     "mean": 1.11,
+     "median": -0.41,
+     "p10": -4.3,
+     "days": 5.1,
+     "perMonth": 4.6
+    },
+    "test": {
+     "n": 55,
+     "win": 47.3,
+     "mean": 0.95,
+     "median": -0.3,
+     "p10": -3.1,
+     "days": 4.9,
+     "perMonth": 4.02
+    },
+    "all": {
+     "n": 210,
+     "win": 46.2,
+     "mean": 1.07,
+     "median": -0.4,
+     "p10": -4.0,
+     "days": 5.0,
+     "perMonth": 4.45
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 165,
+     "win": 46.7,
+     "mean": 1.19,
+     "median": -0.39,
+     "p10": -4.9,
+     "days": 5.6,
+     "perMonth": 4.45
+    },
+    "test": {
+     "n": 63,
+     "win": 50.8,
+     "mean": 1.41,
+     "median": 0.04,
+     "p10": -3.4,
+     "days": 5.0,
+     "perMonth": 5.98
+    },
+    "all": {
+     "n": 228,
+     "win": 47.8,
+     "mean": 1.25,
+     "median": -0.29,
+     "p10": -4.2,
+     "days": 5.4,
+     "perMonth": 4.84
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 162,
+     "win": 46.3,
+     "mean": 1.15,
+     "median": -0.4,
+     "p10": -4.7,
+     "days": 5.4,
+     "perMonth": 4.45
+    },
+    "test": {
+     "n": 60,
+     "win": 48.3,
+     "mean": 0.98,
+     "median": -0.15,
+     "p10": -3.5,
+     "days": 4.9,
+     "perMonth": 4.18
+    },
+    "all": {
+     "n": 222,
+     "win": 46.8,
+     "mean": 1.1,
+     "median": -0.36,
+     "p10": -4.2,
+     "days": 5.3,
+     "perMonth": 4.38
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 50,
+     "tim": "pull",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 226,
+     "win": 48.2,
+     "mean": 1.21,
+     "median": -0.22,
+     "p10": -4.1,
+     "days": 6.0,
+     "perMonth": 4.23
+    },
+    "test": {
+     "n": 81,
+     "win": 55.6,
+     "mean": 1.79,
+     "median": 0.27,
+     "p10": -3.5,
+     "days": 4.7,
+     "perMonth": 8.04
+    },
+    "all": {
+     "n": 307,
+     "win": 50.2,
+     "mean": 1.37,
+     "median": 0.01,
+     "p10": -4.0,
+     "days": 5.7,
+     "perMonth": 5.06
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 162,
+     "win": 44.4,
+     "mean": 2.54,
+     "median": -0.48,
+     "p10": -4.9,
+     "days": 12.6,
+     "perMonth": 4.23
+    },
+    "test": {
+     "n": 60,
+     "win": 45.0,
+     "mean": 1.79,
+     "median": -0.67,
+     "p10": -4.0,
+     "days": 11.4,
+     "perMonth": 3.28
+    },
+    "all": {
+     "n": 222,
+     "win": 44.6,
+     "mean": 2.33,
+     "median": -0.51,
+     "p10": -4.4,
+     "days": 12.3,
+     "perMonth": 3.99
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 50,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 223,
+     "win": 48.0,
+     "mean": 1.18,
+     "median": -0.23,
+     "p10": -4.1,
+     "days": 5.9,
+     "perMonth": 4.22
+    },
+    "test": {
+     "n": 76,
+     "win": 52.6,
+     "mean": 1.25,
+     "median": 0.18,
+     "p10": -3.7,
+     "days": 4.7,
+     "perMonth": 5.64
+    },
+    "all": {
+     "n": 299,
+     "win": 49.2,
+     "mean": 1.2,
+     "median": -0.01,
+     "p10": -4.0,
+     "days": 5.6,
+     "perMonth": 4.52
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h63",
+    "train": {
+     "n": 297,
+     "win": 33.3,
+     "mean": 6.47,
+     "median": -4.35,
+     "p10": -8.8,
+     "days": 32.4,
+     "perMonth": 4.19
+    },
+    "test": {
+     "n": 142,
+     "win": 28.9,
+     "mean": 3.45,
+     "median": -6.61,
+     "p10": -14.4,
+     "days": 29.2,
+     "perMonth": 2.48
+    },
+    "all": {
+     "n": 439,
+     "win": 31.9,
+     "mean": 5.49,
+     "median": -4.83,
+     "p10": -12.3,
+     "days": 31.4,
+     "perMonth": 3.68
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "pull",
+     "sepa": false,
+     "ext": 20,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 291,
+     "win": 64.6,
+     "mean": 4.15,
+     "median": 2.66,
+     "p10": -9.9,
+     "days": 21.0,
+     "perMonth": 4.15
+    },
+    "test": {
+     "n": 117,
+     "win": 53.8,
+     "mean": 2.36,
+     "median": 0.73,
+     "p10": -12.1,
+     "days": 21.0,
+     "perMonth": 2.36
+    },
+    "all": {
+     "n": 408,
+     "win": 61.5,
+     "mean": 3.64,
+     "median": 2.07,
+     "p10": -11.1,
+     "days": 21.0,
+     "perMonth": 3.64
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 202,
+     "win": 59.9,
+     "mean": 4.14,
+     "median": 2.17,
+     "p10": -9.9,
+     "days": 21.0,
+     "perMonth": 4.14
+    },
+    "test": {
+     "n": 79,
+     "win": 55.7,
+     "mean": 2.92,
+     "median": 1.67,
+     "p10": -11.7,
+     "days": 21.0,
+     "perMonth": 2.92
+    },
+    "all": {
+     "n": 281,
+     "win": 58.7,
+     "mean": 3.8,
+     "median": 2.14,
+     "p10": -10.2,
+     "days": 21.0,
+     "perMonth": 3.8
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h63",
+    "train": {
+     "n": 388,
+     "win": 35.3,
+     "mean": 6.47,
+     "median": -4.25,
+     "p10": -8.8,
+     "days": 32.9,
+     "perMonth": 4.13
+    },
+    "test": {
+     "n": 194,
+     "win": 28.4,
+     "mean": 3.72,
+     "median": -6.6,
+     "p10": -14.6,
+     "days": 28.8,
+     "perMonth": 2.71
+    },
+    "all": {
+     "n": 582,
+     "win": 33.0,
+     "mean": 5.55,
+     "median": -4.78,
+     "p10": -11.9,
+     "days": 31.5,
+     "perMonth": 3.7
+    }
+   }
+  ],
+  "current": [
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 1631,
+     "win": 59.7,
+     "mean": 2.12,
+     "median": 1.81,
+     "p10": -8.2,
+     "days": 21.0,
+     "perMonth": 2.12
+    },
+    "test": {
+     "n": 782,
+     "win": 51.9,
+     "mean": 1.8,
+     "median": 0.55,
+     "p10": -10.8,
+     "days": 21.0,
+     "perMonth": 1.8
+    },
+    "all": {
+     "n": 2413,
+     "win": 57.1,
+     "mean": 2.01,
+     "median": 1.4,
+     "p10": -9.1,
+     "days": 21.0,
+     "perMonth": 2.01
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold63",
+    "train": {
+     "n": 1631,
+     "win": 61.8,
+     "mean": 5.8,
+     "median": 4.35,
+     "p10": -13.8,
+     "days": 63.0,
+     "perMonth": 1.93
+    },
+    "test": {
+     "n": 720,
+     "win": 57.1,
+     "mean": 6.41,
+     "median": 3.2,
+     "p10": -15.6,
+     "days": 63.0,
+     "perMonth": 2.14
+    },
+    "all": {
+     "n": 2351,
+     "win": 60.4,
+     "mean": 5.99,
+     "median": 4.1,
+     "p10": -14.6,
+     "days": 63.0,
+     "perMonth": 2.0
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 1631,
+     "win": 70.3,
+     "mean": 12.83,
+     "median": 9.78,
+     "p10": -14.0,
+     "days": 126.0,
+     "perMonth": 2.14
+    },
+    "test": {
+     "n": 590,
+     "win": 62.0,
+     "mean": 13.83,
+     "median": 5.78,
+     "p10": -22.6,
+     "days": 126.0,
+     "perMonth": 2.31
+    },
+    "all": {
+     "n": 2221,
+     "win": 68.1,
+     "mean": 13.09,
+     "median": 8.92,
+     "p10": -15.9,
+     "days": 126.0,
+     "perMonth": 2.18
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h63",
+    "train": {
+     "n": 1631,
+     "win": 34.3,
+     "mean": 3.18,
+     "median": -3.64,
+     "p10": -6.5,
+     "days": 32.7,
+     "perMonth": 2.05
+    },
+    "test": {
+     "n": 720,
+     "win": 28.1,
+     "mean": 2.03,
+     "median": -4.49,
+     "p10": -9.1,
+     "days": 30.4,
+     "perMonth": 1.4
+    },
+    "all": {
+     "n": 2351,
+     "win": 32.4,
+     "mean": 2.83,
+     "median": -3.87,
+     "p10": -7.2,
+     "days": 32.0,
+     "perMonth": 1.86
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h126",
+    "train": {
+     "n": 1631,
+     "win": 25.8,
+     "mean": 4.08,
+     "median": -3.96,
+     "p10": -6.8,
+     "days": 51.8,
+     "perMonth": 1.66
+    },
+    "test": {
+     "n": 590,
+     "win": 24.4,
+     "mean": 6.0,
+     "median": -4.62,
+     "p10": -8.9,
+     "days": 49.2,
+     "perMonth": 2.56
+    },
+    "all": {
+     "n": 2221,
+     "win": 25.4,
+     "mean": 4.59,
+     "median": -4.06,
+     "p10": -7.3,
+     "days": 51.1,
+     "perMonth": 1.89
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl3atr_h63",
+    "train": {
+     "n": 1631,
+     "win": 43.5,
+     "mean": 3.58,
+     "median": -4.31,
+     "p10": -9.1,
+     "days": 41.3,
+     "perMonth": 1.82
+    },
+    "test": {
+     "n": 720,
+     "win": 41.5,
+     "mean": 3.91,
+     "median": -5.3,
+     "p10": -12.0,
+     "days": 41.2,
+     "perMonth": 1.99
+    },
+    "all": {
+     "n": 2351,
+     "win": 42.9,
+     "mean": 3.68,
+     "median": -4.57,
+     "p10": -9.9,
+     "days": 41.3,
+     "perMonth": 1.87
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl3atr_h126",
+    "train": {
+     "n": 1631,
+     "win": 35.3,
+     "mean": 5.31,
+     "median": -5.38,
+     "p10": -9.7,
+     "days": 67.3,
+     "perMonth": 1.66
+    },
+    "test": {
+     "n": 590,
+     "win": 37.1,
+     "mean": 9.36,
+     "median": -5.95,
+     "p10": -11.9,
+     "days": 70.5,
+     "perMonth": 2.79
+    },
+    "all": {
+     "n": 2221,
+     "win": 35.8,
+     "mean": 6.39,
+     "median": -5.45,
+     "p10": -10.3,
+     "days": 68.2,
+     "perMonth": 1.97
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl4atr_h63",
+    "train": {
+     "n": 1631,
+     "win": 50.4,
+     "mean": 3.99,
+     "median": 0.28,
+     "p10": -11.3,
+     "days": 47.9,
+     "perMonth": 1.75
+    },
+    "test": {
+     "n": 720,
+     "win": 49.4,
+     "mean": 4.79,
+     "median": -1.05,
+     "p10": -14.0,
+     "days": 48.6,
+     "perMonth": 2.07
+    },
+    "all": {
+     "n": 2351,
+     "win": 50.1,
+     "mean": 4.24,
+     "median": 0.09,
+     "p10": -12.2,
+     "days": 48.1,
+     "perMonth": 1.85
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl4atr_h126",
+    "train": {
+     "n": 1631,
+     "win": 43.3,
+     "mean": 6.31,
+     "median": -5.98,
+     "p10": -12.2,
+     "days": 80.4,
+     "perMonth": 1.65
+    },
+    "test": {
+     "n": 590,
+     "win": 45.9,
+     "mean": 10.76,
+     "median": -6.1,
+     "p10": -14.7,
+     "days": 85.6,
+     "perMonth": 2.64
+    },
+    "all": {
+     "n": 2221,
+     "win": 44.0,
+     "mean": 7.49,
+     "median": -6.0,
+     "p10": -12.7,
+     "days": 81.8,
+     "perMonth": 1.92
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl2atr",
+    "train": {
+     "n": 1631,
+     "win": 55.2,
+     "mean": 0.77,
+     "median": 5.0,
+     "p10": -5.4,
+     "days": 10.2,
+     "perMonth": 1.59
+    },
+    "test": {
+     "n": 590,
+     "win": 56.8,
+     "mean": 0.64,
+     "median": 5.0,
+     "p10": -6.7,
+     "days": 9.2,
+     "perMonth": 1.47
+    },
+    "all": {
+     "n": 2221,
+     "win": 55.7,
+     "mean": 0.74,
+     "median": 5.0,
+     "p10": -5.8,
+     "days": 9.9,
+     "perMonth": 1.56
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 1631,
+     "win": 65.7,
+     "mean": 1.1,
+     "median": 5.0,
+     "p10": -7.7,
+     "days": 13.9,
+     "perMonth": 1.67
+    },
+    "test": {
+     "n": 590,
+     "win": 68.8,
+     "mean": 1.19,
+     "median": 5.0,
+     "p10": -8.8,
+     "days": 12.7,
+     "perMonth": 1.96
+    },
+    "all": {
+     "n": 2221,
+     "win": 66.5,
+     "mean": 1.12,
+     "median": 5.0,
+     "p10": -7.9,
+     "days": 13.6,
+     "perMonth": 1.74
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 1631,
+     "win": 72.3,
+     "mean": 1.29,
+     "median": 5.0,
+     "p10": -9.4,
+     "days": 17.5,
+     "perMonth": 1.56
+    },
+    "test": {
+     "n": 590,
+     "win": 75.9,
+     "mean": 1.53,
+     "median": 5.0,
+     "p10": -10.4,
+     "days": 15.5,
+     "perMonth": 2.07
+    },
+    "all": {
+     "n": 2221,
+     "win": 73.3,
+     "mean": 1.36,
+     "median": 5.0,
+     "p10": -9.8,
+     "days": 17.0,
+     "perMonth": 1.68
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 1631,
+     "win": 40.4,
+     "mean": 1.27,
+     "median": -3.38,
+     "p10": -6.1,
+     "days": 19.4,
+     "perMonth": 1.37
+    },
+    "test": {
+     "n": 590,
+     "win": 42.5,
+     "mean": 1.15,
+     "median": -3.51,
+     "p10": -7.6,
+     "days": 15.9,
+     "perMonth": 1.52
+    },
+    "all": {
+     "n": 2221,
+     "win": 41.0,
+     "mean": 1.24,
+     "median": -3.41,
+     "p10": -6.6,
+     "days": 18.5,
+     "perMonth": 1.4
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl3atr",
+    "train": {
+     "n": 1631,
+     "win": 51.0,
+     "mean": 1.75,
+     "median": 10.0,
+     "p10": -8.5,
+     "days": 26.5,
+     "perMonth": 1.39
+    },
+    "test": {
+     "n": 590,
+     "win": 57.1,
+     "mean": 2.42,
+     "median": 10.0,
+     "p10": -10.1,
+     "days": 22.5,
+     "perMonth": 2.25
+    },
+    "all": {
+     "n": 2221,
+     "win": 52.6,
+     "mean": 1.93,
+     "median": 10.0,
+     "p10": -9.0,
+     "days": 25.5,
+     "perMonth": 1.59
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl4atr",
+    "train": {
+     "n": 1631,
+     "win": 58.8,
+     "mean": 2.18,
+     "median": 10.0,
+     "p10": -10.8,
+     "days": 33.3,
+     "perMonth": 1.37
+    },
+    "test": {
+     "n": 590,
+     "win": 65.9,
+     "mean": 3.23,
+     "median": 10.0,
+     "p10": -12.1,
+     "days": 28.9,
+     "perMonth": 2.34
+    },
+    "all": {
+     "n": 2221,
+     "win": 60.7,
+     "mean": 2.46,
+     "median": 10.0,
+     "p10": -11.1,
+     "days": 32.1,
+     "perMonth": 1.61
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl2atr",
+    "train": {
+     "n": 1631,
+     "win": 33.4,
+     "mean": 1.77,
+     "median": -3.65,
+     "p10": -6.3,
+     "days": 27.1,
+     "perMonth": 1.37
+    },
+    "test": {
+     "n": 590,
+     "win": 34.9,
+     "mean": 1.58,
+     "median": -3.98,
+     "p10": -7.9,
+     "days": 21.8,
+     "perMonth": 1.53
+    },
+    "all": {
+     "n": 2221,
+     "win": 33.8,
+     "mean": 1.72,
+     "median": -3.76,
+     "p10": -6.8,
+     "days": 25.7,
+     "perMonth": 1.41
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl3atr",
+    "train": {
+     "n": 1631,
+     "win": 43.7,
+     "mean": 2.42,
+     "median": -4.67,
+     "p10": -9.0,
+     "days": 37.0,
+     "perMonth": 1.37
+    },
+    "test": {
+     "n": 590,
+     "win": 49.3,
+     "mean": 3.22,
+     "median": -4.08,
+     "p10": -10.5,
+     "days": 32.2,
+     "perMonth": 2.11
+    },
+    "all": {
+     "n": 2221,
+     "win": 45.2,
+     "mean": 2.63,
+     "median": -4.59,
+     "p10": -9.5,
+     "days": 35.7,
+     "perMonth": 1.55
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl4atr",
+    "train": {
+     "n": 1631,
+     "win": 51.7,
+     "mean": 3.01,
+     "median": 4.57,
+     "p10": -11.3,
+     "days": 46.3,
+     "perMonth": 1.36
+    },
+    "test": {
+     "n": 590,
+     "win": 57.8,
+     "mean": 4.14,
+     "median": 15.0,
+     "p10": -12.6,
+     "days": 41.3,
+     "perMonth": 2.1
+    },
+    "all": {
+     "n": 2221,
+     "win": 53.3,
+     "mean": 3.31,
+     "median": 8.52,
+     "p10": -11.7,
+     "days": 44.9,
+     "perMonth": 1.54
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl2atr",
+    "train": {
+     "n": 1631,
+     "win": 30.6,
+     "mean": 2.29,
+     "median": -3.8,
+     "p10": -6.5,
+     "days": 33.9,
+     "perMonth": 1.42
+    },
+    "test": {
+     "n": 590,
+     "win": 31.7,
+     "mean": 2.12,
+     "median": -4.15,
+     "p10": -8.0,
+     "days": 28.2,
+     "perMonth": 1.58
+    },
+    "all": {
+     "n": 2221,
+     "win": 30.9,
+     "mean": 2.24,
+     "median": -3.85,
+     "p10": -7.0,
+     "days": 32.4,
+     "perMonth": 1.46
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl3atr",
+    "train": {
+     "n": 1631,
+     "win": 40.3,
+     "mean": 3.06,
+     "median": -4.98,
+     "p10": -9.2,
+     "days": 45.7,
+     "perMonth": 1.41
+    },
+    "test": {
+     "n": 590,
+     "win": 45.8,
+     "mean": 4.05,
+     "median": -4.8,
+     "p10": -10.8,
+     "days": 41.3,
+     "perMonth": 2.06
+    },
+    "all": {
+     "n": 2221,
+     "win": 41.7,
+     "mean": 3.32,
+     "median": -4.97,
+     "p10": -9.8,
+     "days": 44.5,
+     "perMonth": 1.57
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl4atr",
+    "train": {
+     "n": 1631,
+     "win": 48.1,
+     "mean": 3.67,
+     "median": -4.51,
+     "p10": -11.5,
+     "days": 56.3,
+     "perMonth": 1.37
+    },
+    "test": {
+     "n": 590,
+     "win": 54.4,
+     "mean": 5.14,
+     "median": 8.36,
+     "p10": -13.1,
+     "days": 52.0,
+     "perMonth": 2.08
+    },
+    "all": {
+     "n": 2221,
+     "win": 49.8,
+     "mean": 4.06,
+     "median": -0.46,
+     "p10": -12.1,
+     "days": 55.1,
+     "perMonth": 1.55
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 1631,
+     "win": 40.9,
+     "mean": 2.26,
+     "median": -0.76,
+     "p10": -6.6,
+     "days": 25.3,
+     "perMonth": 1.87
+    },
+    "test": {
+     "n": 590,
+     "win": 37.1,
+     "mean": 4.29,
+     "median": -1.21,
+     "p10": -8.5,
+     "days": 23.4,
+     "perMonth": 3.86
+    },
+    "all": {
+     "n": 2221,
+     "win": 39.9,
+     "mean": 2.8,
+     "median": -0.85,
+     "p10": -7.1,
+     "days": 24.8,
+     "perMonth": 2.37
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail50_sl3atr",
+    "train": {
+     "n": 1631,
+     "win": 39.8,
+     "mean": 2.17,
+     "median": -0.87,
+     "p10": -6.2,
+     "days": 24.0,
+     "perMonth": 1.91
+    },
+    "test": {
+     "n": 590,
+     "win": 35.6,
+     "mean": 4.02,
+     "median": -1.48,
+     "p10": -7.8,
+     "days": 21.7,
+     "perMonth": 3.89
+    },
+    "all": {
+     "n": 2221,
+     "win": 38.7,
+     "mean": 2.66,
+     "median": -1.0,
+     "p10": -6.7,
+     "days": 23.4,
+     "perMonth": 2.4
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail200",
+    "train": {
+     "n": 1631,
+     "win": 46.8,
+     "mean": 7.54,
+     "median": -1.62,
+     "p10": -14.2,
+     "days": 86.6,
+     "perMonth": 1.83
+    },
+    "test": {
+     "n": 590,
+     "win": 46.9,
+     "mean": 12.11,
+     "median": -1.01,
+     "p10": -16.1,
+     "days": 89.2,
+     "perMonth": 2.85
+    },
+    "all": {
+     "n": 2221,
+     "win": 46.9,
+     "mean": 8.76,
+     "median": -1.5,
+     "p10": -14.8,
+     "days": 87.3,
+     "perMonth": 2.11
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 1631,
+     "win": 44.8,
+     "mean": 1.21,
+     "median": -0.51,
+     "p10": -6.2,
+     "days": 13.8,
+     "perMonth": 1.83
+    },
+    "test": {
+     "n": 590,
+     "win": 43.7,
+     "mean": 1.08,
+     "median": -0.58,
+     "p10": -8.1,
+     "days": 11.3,
+     "perMonth": 2.01
+    },
+    "all": {
+     "n": 2221,
+     "win": 44.5,
+     "mean": 1.17,
+     "median": -0.53,
+     "p10": -6.5,
+     "days": 13.2,
+     "perMonth": 1.87
+    }
+   }
+  ]
+ },
+ "kr": {
+  "n": 5238,
+  "train_n": 3309,
+  "test_n": 1929,
+  "win80": [
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 101,
+     "win": 85.1,
+     "mean": 2.56,
+     "median": 5.0,
+     "p10": -10.1,
+     "days": 5.7,
+     "perMonth": 9.52
+    },
+    "test": {
+     "n": 104,
+     "win": 81.7,
+     "mean": 1.69,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 6.3,
+     "perMonth": 5.66
+    },
+    "all": {
+     "n": 205,
+     "win": 83.4,
+     "mean": 2.12,
+     "median": 5.0,
+     "p10": -12.8,
+     "days": 6.0,
+     "perMonth": 7.46
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 106,
+     "win": 84.9,
+     "mean": 2.56,
+     "median": 5.0,
+     "p10": -10.0,
+     "days": 5.9,
+     "perMonth": 9.12
+    },
+    "test": {
+     "n": 104,
+     "win": 81.7,
+     "mean": 1.69,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 6.3,
+     "perMonth": 5.66
+    },
+    "all": {
+     "n": 210,
+     "win": 83.3,
+     "mean": 2.13,
+     "median": 5.0,
+     "p10": -12.7,
+     "days": 6.1,
+     "perMonth": 7.36
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -10,
+     "br": 60,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 85,
+     "win": 85.9,
+     "mean": 2.63,
+     "median": 5.0,
+     "p10": -8.9,
+     "days": 6.1,
+     "perMonth": 9.0
+    },
+    "test": {
+     "n": 100,
+     "win": 87.0,
+     "mean": 2.85,
+     "median": 5.0,
+     "p10": -11.9,
+     "days": 4.6,
+     "perMonth": 12.89
+    },
+    "all": {
+     "n": 185,
+     "win": 86.5,
+     "mean": 2.75,
+     "median": 5.0,
+     "p10": -10.2,
+     "days": 5.3,
+     "perMonth": 10.83
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -10,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 114,
+     "win": 85.1,
+     "mean": 2.54,
+     "median": 5.0,
+     "p10": -9.3,
+     "days": 6.0,
+     "perMonth": 8.82
+    },
+    "test": {
+     "n": 156,
+     "win": 82.1,
+     "mean": 2.05,
+     "median": 5.0,
+     "p10": -13.1,
+     "days": 4.8,
+     "perMonth": 8.95
+    },
+    "all": {
+     "n": 270,
+     "win": 83.3,
+     "mean": 2.26,
+     "median": 5.0,
+     "p10": -11.8,
+     "days": 5.3,
+     "perMonth": 8.89
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 109,
+     "win": 85.3,
+     "mean": 2.83,
+     "median": 5.0,
+     "p10": -8.4,
+     "days": 6.9,
+     "perMonth": 8.68
+    },
+    "test": {
+     "n": 175,
+     "win": 80.6,
+     "mean": 1.85,
+     "median": 5.0,
+     "p10": -13.0,
+     "days": 5.1,
+     "perMonth": 7.56
+    },
+    "all": {
+     "n": 284,
+     "win": 82.4,
+     "mean": 2.23,
+     "median": 5.0,
+     "p10": -12.2,
+     "days": 5.8,
+     "perMonth": 8.07
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 102,
+     "win": 85.3,
+     "mean": 2.78,
+     "median": 5.0,
+     "p10": -8.3,
+     "days": 6.8,
+     "perMonth": 8.54
+    },
+    "test": {
+     "n": 170,
+     "win": 80.0,
+     "mean": 1.76,
+     "median": 5.0,
+     "p10": -13.0,
+     "days": 5.2,
+     "perMonth": 7.05
+    },
+    "all": {
+     "n": 272,
+     "win": 82.0,
+     "mean": 2.14,
+     "median": 5.0,
+     "p10": -12.2,
+     "days": 5.8,
+     "perMonth": 7.7
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -10,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 94,
+     "win": 84.0,
+     "mean": 2.28,
+     "median": 5.0,
+     "p10": -10.1,
+     "days": 5.6,
+     "perMonth": 8.5
+    },
+    "test": {
+     "n": 144,
+     "win": 81.9,
+     "mean": 2.03,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 4.8,
+     "perMonth": 8.92
+    },
+    "all": {
+     "n": 238,
+     "win": 82.8,
+     "mean": 2.13,
+     "median": 5.0,
+     "p10": -13.1,
+     "days": 5.1,
+     "perMonth": 8.73
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -10,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 94,
+     "win": 89.4,
+     "mean": 2.76,
+     "median": 5.0,
+     "p10": -3.5,
+     "days": 6.8,
+     "perMonth": 8.49
+    },
+    "test": {
+     "n": 144,
+     "win": 84.7,
+     "mean": 1.89,
+     "median": 5.0,
+     "p10": -16.2,
+     "days": 5.6,
+     "perMonth": 7.11
+    },
+    "all": {
+     "n": 238,
+     "win": 86.6,
+     "mean": 2.24,
+     "median": 5.0,
+     "p10": -12.8,
+     "days": 6.1,
+     "perMonth": 7.73
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 101,
+     "win": 91.1,
+     "mean": 3.14,
+     "median": 5.0,
+     "p10": 5.0,
+     "days": 7.9,
+     "perMonth": 8.31
+    },
+    "test": {
+     "n": 104,
+     "win": 89.4,
+     "mean": 2.73,
+     "median": 5.0,
+     "p10": -8.6,
+     "days": 7.9,
+     "perMonth": 7.27
+    },
+    "all": {
+     "n": 205,
+     "win": 90.2,
+     "mean": 2.94,
+     "median": 5.0,
+     "p10": 5.0,
+     "days": 7.9,
+     "perMonth": 7.79
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl4atr",
+    "train": {
+     "n": 109,
+     "win": 84.4,
+     "mean": 6.26,
+     "median": 10.0,
+     "p10": -11.3,
+     "days": 15.9,
+     "perMonth": 8.29
+    },
+    "test": {
+     "n": 175,
+     "win": 77.1,
+     "mean": 4.02,
+     "median": 10.0,
+     "p10": -18.1,
+     "days": 14.0,
+     "perMonth": 6.05
+    },
+    "all": {
+     "n": 284,
+     "win": 79.9,
+     "mean": 4.88,
+     "median": 10.0,
+     "p10": -17.2,
+     "days": 14.7,
+     "perMonth": 6.98
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl4atr",
+    "train": {
+     "n": 102,
+     "win": 83.3,
+     "mean": 6.01,
+     "median": 10.0,
+     "p10": -11.8,
+     "days": 15.3,
+     "perMonth": 8.24
+    },
+    "test": {
+     "n": 170,
+     "win": 77.6,
+     "mean": 4.2,
+     "median": 10.0,
+     "p10": -17.3,
+     "days": 13.6,
+     "perMonth": 6.5
+    },
+    "all": {
+     "n": 272,
+     "win": 79.8,
+     "mean": 4.88,
+     "median": 10.0,
+     "p10": -17.0,
+     "days": 14.2,
+     "perMonth": 7.2
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -10,
+     "br": 60,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 106,
+     "win": 84.9,
+     "mean": 2.48,
+     "median": 5.0,
+     "p10": -9.3,
+     "days": 6.3,
+     "perMonth": 8.23
+    },
+    "test": {
+     "n": 146,
+     "win": 82.2,
+     "mean": 2.07,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 4.8,
+     "perMonth": 9.01
+    },
+    "all": {
+     "n": 252,
+     "win": 83.3,
+     "mean": 2.24,
+     "median": 5.0,
+     "p10": -12.1,
+     "days": 5.5,
+     "perMonth": 8.63
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -10,
+     "br": 60,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 85,
+     "win": 90.6,
+     "mean": 3.04,
+     "median": 5.0,
+     "p10": 5.0,
+     "days": 7.8,
+     "perMonth": 8.18
+    },
+    "test": {
+     "n": 100,
+     "win": 90.0,
+     "mean": 2.95,
+     "median": 5.0,
+     "p10": 3.5,
+     "days": 5.4,
+     "perMonth": 11.46
+    },
+    "all": {
+     "n": 185,
+     "win": 90.3,
+     "mean": 2.99,
+     "median": 5.0,
+     "p10": 5.0,
+     "days": 6.5,
+     "perMonth": 9.65
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -10,
+     "br": 60,
+     "tim": "brk",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 106,
+     "win": 89.6,
+     "mean": 2.88,
+     "median": 5.0,
+     "p10": -1.1,
+     "days": 7.4,
+     "perMonth": 8.13
+    },
+    "test": {
+     "n": 146,
+     "win": 84.9,
+     "mean": 1.93,
+     "median": 5.0,
+     "p10": -16.1,
+     "days": 5.6,
+     "perMonth": 7.23
+    },
+    "all": {
+     "n": 252,
+     "win": 86.9,
+     "mean": 2.33,
+     "median": 5.0,
+     "p10": -12.3,
+     "days": 6.4,
+     "perMonth": 7.67
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 102,
+     "win": 89.2,
+     "mean": 3.1,
+     "median": 5.0,
+     "p10": -6.1,
+     "days": 8.0,
+     "perMonth": 8.11
+    },
+    "test": {
+     "n": 170,
+     "win": 84.1,
+     "mean": 1.92,
+     "median": 5.0,
+     "p10": -14.8,
+     "days": 6.7,
+     "perMonth": 6.03
+    },
+    "all": {
+     "n": 272,
+     "win": 86.0,
+     "mean": 2.36,
+     "median": 5.0,
+     "p10": -11.9,
+     "days": 7.2,
+     "perMonth": 6.9
+    }
+   }
+  ],
+  "win65": [
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 108,
+     "win": 67.6,
+     "mean": 3.67,
+     "median": 10.0,
+     "p10": -11.2,
+     "days": 6.9,
+     "perMonth": 11.14
+    },
+    "test": {
+     "n": 98,
+     "win": 68.4,
+     "mean": 3.29,
+     "median": 10.0,
+     "p10": -14.3,
+     "days": 6.3,
+     "perMonth": 10.89
+    },
+    "all": {
+     "n": 206,
+     "win": 68.0,
+     "mean": 3.49,
+     "median": 10.0,
+     "p10": -12.2,
+     "days": 6.6,
+     "perMonth": 11.03
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 103,
+     "win": 67.0,
+     "mean": 3.53,
+     "median": 10.0,
+     "p10": -11.3,
+     "days": 6.7,
+     "perMonth": 11.0
+    },
+    "test": {
+     "n": 98,
+     "win": 68.4,
+     "mean": 3.29,
+     "median": 10.0,
+     "p10": -14.3,
+     "days": 6.3,
+     "perMonth": 10.89
+    },
+    "all": {
+     "n": 201,
+     "win": 67.7,
+     "mean": 3.41,
+     "median": 10.0,
+     "p10": -12.4,
+     "days": 6.5,
+     "perMonth": 10.95
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 101,
+     "win": 68.3,
+     "mean": 4.18,
+     "median": 10.0,
+     "p10": -9.2,
+     "days": 8.6,
+     "perMonth": 10.17
+    },
+    "test": {
+     "n": 104,
+     "win": 63.5,
+     "mean": 2.76,
+     "median": 10.0,
+     "p10": -11.8,
+     "days": 7.5,
+     "perMonth": 7.75
+    },
+    "all": {
+     "n": 205,
+     "win": 65.9,
+     "mean": 3.46,
+     "median": 10.0,
+     "p10": -10.5,
+     "days": 8.0,
+     "perMonth": 9.03
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl2atr",
+    "train": {
+     "n": 101,
+     "win": 78.2,
+     "mean": 2.18,
+     "median": 5.0,
+     "p10": -8.9,
+     "days": 4.6,
+     "perMonth": 9.84
+    },
+    "test": {
+     "n": 104,
+     "win": 76.9,
+     "mean": 1.71,
+     "median": 5.0,
+     "p10": -9.7,
+     "days": 4.4,
+     "perMonth": 8.17
+    },
+    "all": {
+     "n": 205,
+     "win": 77.6,
+     "mean": 1.94,
+     "median": 5.0,
+     "p10": -9.5,
+     "days": 4.5,
+     "perMonth": 9.01
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 106,
+     "win": 67.9,
+     "mean": 4.18,
+     "median": 10.0,
+     "p10": -9.1,
+     "days": 9.0,
+     "perMonth": 9.72
+    },
+    "test": {
+     "n": 104,
+     "win": 63.5,
+     "mean": 2.76,
+     "median": 10.0,
+     "p10": -11.8,
+     "days": 7.5,
+     "perMonth": 7.75
+    },
+    "all": {
+     "n": 210,
+     "win": 65.7,
+     "mean": 3.47,
+     "median": 10.0,
+     "p10": -10.5,
+     "days": 8.3,
+     "perMonth": 8.84
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 108,
+     "win": 73.1,
+     "mean": 4.31,
+     "median": 10.0,
+     "p10": -12.4,
+     "days": 9.3,
+     "perMonth": 9.72
+    },
+    "test": {
+     "n": 98,
+     "win": 73.5,
+     "mean": 4.08,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 8.1,
+     "perMonth": 10.55
+    },
+    "all": {
+     "n": 206,
+     "win": 73.3,
+     "mean": 4.2,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 8.7,
+     "perMonth": 10.09
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl3atr",
+    "train": {
+     "n": 109,
+     "win": 78.9,
+     "mean": 5.71,
+     "median": 10.0,
+     "p10": -11.6,
+     "days": 12.6,
+     "perMonth": 9.54
+    },
+    "test": {
+     "n": 175,
+     "win": 70.9,
+     "mean": 3.55,
+     "median": 10.0,
+     "p10": -14.5,
+     "days": 9.9,
+     "perMonth": 7.52
+    },
+    "all": {
+     "n": 284,
+     "win": 73.9,
+     "mean": 4.38,
+     "median": 10.0,
+     "p10": -13.9,
+     "days": 10.9,
+     "perMonth": 8.41
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 101,
+     "win": 85.1,
+     "mean": 2.56,
+     "median": 5.0,
+     "p10": -10.1,
+     "days": 5.7,
+     "perMonth": 9.52
+    },
+    "test": {
+     "n": 104,
+     "win": 81.7,
+     "mean": 1.69,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 6.3,
+     "perMonth": 5.66
+    },
+    "all": {
+     "n": 205,
+     "win": 83.4,
+     "mean": 2.12,
+     "median": 5.0,
+     "p10": -12.8,
+     "days": 6.0,
+     "perMonth": 7.46
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "trig",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 109,
+     "win": 73.4,
+     "mean": 5.18,
+     "median": 10.0,
+     "p10": -8.5,
+     "days": 11.6,
+     "perMonth": 9.4
+    },
+    "test": {
+     "n": 175,
+     "win": 69.1,
+     "mean": 3.22,
+     "median": 10.0,
+     "p10": -15.1,
+     "days": 10.6,
+     "perMonth": 6.41
+    },
+    "all": {
+     "n": 284,
+     "win": 70.8,
+     "mean": 3.98,
+     "median": 10.0,
+     "p10": -14.2,
+     "days": 11.0,
+     "perMonth": 7.62
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl3atr",
+    "train": {
+     "n": 102,
+     "win": 78.4,
+     "mean": 5.6,
+     "median": 10.0,
+     "p10": -11.9,
+     "days": 12.5,
+     "perMonth": 9.4
+    },
+    "test": {
+     "n": 170,
+     "win": 71.2,
+     "mean": 3.65,
+     "median": 10.0,
+     "p10": -14.5,
+     "days": 10.0,
+     "perMonth": 7.67
+    },
+    "all": {
+     "n": 272,
+     "win": 73.9,
+     "mean": 4.38,
+     "median": 10.0,
+     "p10": -13.7,
+     "days": 10.9,
+     "perMonth": 8.42
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 103,
+     "win": 71.8,
+     "mean": 4.02,
+     "median": 10.0,
+     "p10": -12.8,
+     "days": 9.0,
+     "perMonth": 9.35
+    },
+    "test": {
+     "n": 98,
+     "win": 73.5,
+     "mean": 4.08,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 8.1,
+     "perMonth": 10.55
+    },
+    "all": {
+     "n": 201,
+     "win": 72.6,
+     "mean": 4.05,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 8.6,
+     "perMonth": 9.9
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl2atr",
+    "train": {
+     "n": 106,
+     "win": 77.4,
+     "mean": 2.13,
+     "median": 5.0,
+     "p10": -8.8,
+     "days": 4.8,
+     "perMonth": 9.34
+    },
+    "test": {
+     "n": 104,
+     "win": 76.9,
+     "mean": 1.71,
+     "median": 5.0,
+     "p10": -9.7,
+     "days": 4.4,
+     "perMonth": 8.17
+    },
+    "all": {
+     "n": 210,
+     "win": 77.1,
+     "mean": 1.92,
+     "median": 5.0,
+     "p10": -9.5,
+     "days": 4.6,
+     "perMonth": 8.79
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 106,
+     "win": 84.9,
+     "mean": 2.56,
+     "median": 5.0,
+     "p10": -10.0,
+     "days": 5.9,
+     "perMonth": 9.12
+    },
+    "test": {
+     "n": 104,
+     "win": 81.7,
+     "mean": 1.69,
+     "median": 5.0,
+     "p10": -13.4,
+     "days": 6.3,
+     "perMonth": 5.66
+    },
+    "all": {
+     "n": 210,
+     "win": 83.3,
+     "mean": 2.13,
+     "median": 5.0,
+     "p10": -12.7,
+     "days": 6.1,
+     "perMonth": 7.36
+    }
+   },
+   {
+    "cfg": {
+     "mp": 50,
+     "dd": -5,
+     "br": 60,
+     "tim": "brk",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 102,
+     "win": 73.5,
+     "mean": 5.14,
+     "median": 10.0,
+     "p10": -9.9,
+     "days": 11.8,
+     "perMonth": 9.11
+    },
+    "test": {
+     "n": 170,
+     "win": 69.4,
+     "mean": 3.34,
+     "median": 10.0,
+     "p10": -15.1,
+     "days": 10.7,
+     "perMonth": 6.56
+    },
+    "all": {
+     "n": 272,
+     "win": 71.0,
+     "mean": 4.02,
+     "median": 10.0,
+     "p10": -14.4,
+     "days": 11.1,
+     "perMonth": 7.58
+    }
+   },
+   {
+    "cfg": {
+     "mp": 80,
+     "dd": -5,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 101,
+     "win": 75.2,
+     "mean": 4.97,
+     "median": 10.0,
+     "p10": -11.9,
+     "days": 11.5,
+     "perMonth": 9.06
+    },
+    "test": {
+     "n": 104,
+     "win": 70.2,
+     "mean": 3.5,
+     "median": 10.0,
+     "p10": -13.2,
+     "days": 10.0,
+     "perMonth": 7.38
+    },
+    "all": {
+     "n": 205,
+     "win": 72.7,
+     "mean": 4.22,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 10.7,
+     "perMonth": 8.27
+    }
+   }
+  ],
+  "bestReturn": [
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 108,
+     "win": 67.6,
+     "mean": 3.67,
+     "median": 10.0,
+     "p10": -11.2,
+     "days": 6.9,
+     "perMonth": 11.14
+    },
+    "test": {
+     "n": 98,
+     "win": 68.4,
+     "mean": 3.29,
+     "median": 10.0,
+     "p10": -14.3,
+     "days": 6.3,
+     "perMonth": 10.89
+    },
+    "all": {
+     "n": 206,
+     "win": 68.0,
+     "mean": 3.49,
+     "median": 10.0,
+     "p10": -12.2,
+     "days": 6.6,
+     "perMonth": 11.03
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -10,
+     "br": 60,
+     "tim": "any",
+     "sepa": true,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 103,
+     "win": 67.0,
+     "mean": 3.53,
+     "median": 10.0,
+     "p10": -11.3,
+     "days": 6.7,
+     "perMonth": 11.0
+    },
+    "test": {
+     "n": 98,
+     "win": 68.4,
+     "mean": 3.29,
+     "median": 10.0,
+     "p10": -14.3,
+     "days": 6.3,
+     "perMonth": 10.89
+    },
+    "all": {
+     "n": 201,
+     "win": 67.7,
+     "mean": 3.41,
+     "median": 10.0,
+     "p10": -12.4,
+     "days": 6.5,
+     "perMonth": 10.95
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50_sl3atr",
+    "train": {
+     "n": 111,
+     "win": 31.5,
+     "mean": 7.32,
+     "median": -1.56,
+     "p10": -6.5,
+     "days": 14.2,
+     "perMonth": 10.85
+    },
+    "test": {
+     "n": 118,
+     "win": 33.1,
+     "mean": 5.71,
+     "median": -1.62,
+     "p10": -8.4,
+     "days": 10.8,
+     "perMonth": 11.11
+    },
+    "all": {
+     "n": 229,
+     "win": 32.3,
+     "mean": 6.49,
+     "median": -1.62,
+     "p10": -7.0,
+     "days": 12.4,
+     "perMonth": 10.96
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 0,
+     "tim": "any",
+     "sepa": true,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 104,
+     "win": 32.7,
+     "mean": 13.44,
+     "median": -2.09,
+     "p10": -6.7,
+     "days": 26.0,
+     "perMonth": 10.85
+    },
+    "test": {
+     "n": 22,
+     "win": 22.7,
+     "mean": -2.73,
+     "median": -2.26,
+     "p10": -9.4,
+     "days": 12.2,
+     "perMonth": -4.68
+    },
+    "all": {
+     "n": 126,
+     "win": 31.0,
+     "mean": 10.61,
+     "median": -2.09,
+     "p10": -8.1,
+     "days": 23.6,
+     "perMonth": 9.44
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 0,
+     "tim": "any",
+     "sepa": true,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50_sl3atr",
+    "train": {
+     "n": 104,
+     "win": 32.7,
+     "mean": 13.43,
+     "median": -2.09,
+     "p10": -7.4,
+     "days": 26.0,
+     "perMonth": 10.84
+    },
+    "test": {
+     "n": 22,
+     "win": 22.7,
+     "mean": -2.73,
+     "median": -2.26,
+     "p10": -9.4,
+     "days": 12.2,
+     "perMonth": -4.68
+    },
+    "all": {
+     "n": 126,
+     "win": 31.0,
+     "mean": 10.61,
+     "median": -2.09,
+     "p10": -8.3,
+     "days": 23.6,
+     "perMonth": 9.44
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 60,
+     "tim": "any",
+     "sepa": false,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 111,
+     "win": 31.5,
+     "mean": 7.17,
+     "median": -1.56,
+     "p10": -6.4,
+     "days": 14.2,
+     "perMonth": 10.64
+    },
+    "test": {
+     "n": 118,
+     "win": 33.1,
+     "mean": 5.7,
+     "median": -1.62,
+     "p10": -8.4,
+     "days": 10.8,
+     "perMonth": 11.08
+    },
+    "all": {
+     "n": 229,
+     "win": 32.3,
+     "mean": 6.41,
+     "median": -1.62,
+     "p10": -6.9,
+     "days": 12.4,
+     "perMonth": 10.83
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": 5,
+     "atrp": null
+    },
+    "exit": "sl2atr_h126",
+    "train": {
+     "n": 100,
+     "win": 28.0,
+     "mean": 25.96,
+     "median": -9.21,
+     "p10": -15.2,
+     "days": 52.8,
+     "perMonth": 10.33
+    },
+    "test": {
+     "n": 35,
+     "win": 31.4,
+     "mean": 25.19,
+     "median": -9.46,
+     "p10": -14.7,
+     "days": 57.2,
+     "perMonth": 9.25
+    },
+    "all": {
+     "n": 135,
+     "win": 28.9,
+     "mean": 25.76,
+     "median": -9.21,
+     "p10": -15.2,
+     "days": 53.9,
+     "perMonth": 10.03
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -25,
+     "br": 0,
+     "tim": "any",
+     "sepa": false,
+     "ext": 5,
+     "atrp": null
+    },
+    "exit": "sl2atr_h126",
+    "train": {
+     "n": 236,
+     "win": 33.1,
+     "mean": 28.75,
+     "median": -7.93,
+     "p10": -14.5,
+     "days": 58.6,
+     "perMonth": 10.31
+    },
+    "test": {
+     "n": 82,
+     "win": 32.9,
+     "mean": 30.13,
+     "median": -9.36,
+     "p10": -16.6,
+     "days": 60.3,
+     "perMonth": 10.49
+    },
+    "all": {
+     "n": 318,
+     "win": 33.0,
+     "mean": 29.11,
+     "median": -8.48,
+     "p10": -15.1,
+     "days": 59.0,
+     "perMonth": 10.36
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 40,
+     "tim": "any",
+     "sepa": true,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 92,
+     "win": 33.7,
+     "mean": 12.82,
+     "median": -1.85,
+     "p10": -6.3,
+     "days": 26.2,
+     "perMonth": 10.26
+    },
+    "test": {
+     "n": 22,
+     "win": 22.7,
+     "mean": -2.73,
+     "median": -2.26,
+     "p10": -9.4,
+     "days": 12.2,
+     "perMonth": -4.68
+    },
+    "all": {
+     "n": 114,
+     "win": 31.6,
+     "mean": 9.82,
+     "median": -1.9,
+     "p10": -7.3,
+     "days": 23.5,
+     "perMonth": 8.76
+    }
+   },
+   {
+    "cfg": {
+     "mp": 90,
+     "dd": -15,
+     "br": 40,
+     "tim": "any",
+     "sepa": true,
+     "ext": 10,
+     "atrp": null
+    },
+    "exit": "trail50_sl3atr",
+    "train": {
+     "n": 92,
+     "win": 33.7,
+     "mean": 12.81,
+     "median": -1.85,
+     "p10": -6.4,
+     "days": 26.2,
+     "perMonth": 10.25
+    },
+    "test": {
+     "n": 22,
+     "win": 22.7,
+     "mean": -2.73,
+     "median": -2.26,
+     "p10": -9.4,
+     "days": 12.2,
+     "perMonth": -4.68
+    },
+    "all": {
+     "n": 114,
+     "win": 31.6,
+     "mean": 9.81,
+     "median": -1.9,
+     "p10": -7.6,
+     "days": 23.5,
+     "perMonth": 8.76
+    }
+   }
+  ],
+  "current": [
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold21",
+    "train": {
+     "n": 536,
+     "win": 57.5,
+     "mean": 5.08,
+     "median": 1.95,
+     "p10": -14.2,
+     "days": 21.0,
+     "perMonth": 5.08
+    },
+    "test": {
+     "n": 266,
+     "win": 49.6,
+     "mean": 5.83,
+     "median": -0.49,
+     "p10": -22.0,
+     "days": 21.0,
+     "perMonth": 5.83
+    },
+    "all": {
+     "n": 802,
+     "win": 54.9,
+     "mean": 5.33,
+     "median": 1.67,
+     "p10": -17.0,
+     "days": 21.0,
+     "perMonth": 5.33
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold63",
+    "train": {
+     "n": 536,
+     "win": 64.7,
+     "mean": 12.92,
+     "median": 7.05,
+     "p10": -20.9,
+     "days": 63.0,
+     "perMonth": 4.31
+    },
+    "test": {
+     "n": 259,
+     "win": 54.4,
+     "mean": 15.9,
+     "median": 3.48,
+     "p10": -37.7,
+     "days": 63.0,
+     "perMonth": 5.3
+    },
+    "all": {
+     "n": 795,
+     "win": 61.4,
+     "mean": 13.89,
+     "median": 6.23,
+     "p10": -25.6,
+     "days": 63.0,
+     "perMonth": 4.63
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "hold126",
+    "train": {
+     "n": 536,
+     "win": 65.9,
+     "mean": 26.17,
+     "median": 10.88,
+     "p10": -25.5,
+     "days": 126.0,
+     "perMonth": 4.36
+    },
+    "test": {
+     "n": 234,
+     "win": 57.3,
+     "mean": 28.35,
+     "median": 12.09,
+     "p10": -46.6,
+     "days": 126.0,
+     "perMonth": 4.73
+    },
+    "all": {
+     "n": 770,
+     "win": 63.2,
+     "mean": 26.84,
+     "median": 11.37,
+     "p10": -32.6,
+     "days": 126.0,
+     "perMonth": 4.47
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h63",
+    "train": {
+     "n": 536,
+     "win": 37.5,
+     "mean": 7.8,
+     "median": -5.7,
+     "p10": -12.6,
+     "days": 34.9,
+     "perMonth": 4.69
+    },
+    "test": {
+     "n": 259,
+     "win": 31.7,
+     "mean": 9.6,
+     "median": -8.96,
+     "p10": -18.1,
+     "days": 32.3,
+     "perMonth": 6.23
+    },
+    "all": {
+     "n": 795,
+     "win": 35.6,
+     "mean": 8.38,
+     "median": -6.4,
+     "p10": -14.7,
+     "days": 34.1,
+     "perMonth": 5.16
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl2atr_h126",
+    "train": {
+     "n": 536,
+     "win": 30.6,
+     "mean": 12.62,
+     "median": -6.35,
+     "p10": -13.2,
+     "days": 57.3,
+     "perMonth": 4.63
+    },
+    "test": {
+     "n": 234,
+     "win": 26.9,
+     "mean": 14.91,
+     "median": -9.28,
+     "p10": -16.3,
+     "days": 54.8,
+     "perMonth": 5.71
+    },
+    "all": {
+     "n": 770,
+     "win": 29.5,
+     "mean": 13.32,
+     "median": -7.29,
+     "p10": -14.5,
+     "days": 56.5,
+     "perMonth": 4.95
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl3atr_h63",
+    "train": {
+     "n": 536,
+     "win": 50.4,
+     "mean": 9.81,
+     "median": 0.49,
+     "p10": -15.9,
+     "days": 45.8,
+     "perMonth": 4.5
+    },
+    "test": {
+     "n": 259,
+     "win": 42.5,
+     "mean": 11.38,
+     "median": -9.67,
+     "p10": -25.1,
+     "days": 41.7,
+     "perMonth": 5.73
+    },
+    "all": {
+     "n": 795,
+     "win": 47.8,
+     "mean": 10.32,
+     "median": -3.03,
+     "p10": -20.2,
+     "days": 44.5,
+     "perMonth": 4.88
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl3atr_h126",
+    "train": {
+     "n": 536,
+     "win": 43.8,
+     "mean": 17.34,
+     "median": -6.91,
+     "p10": -17.4,
+     "days": 78.8,
+     "perMonth": 4.62
+    },
+    "test": {
+     "n": 234,
+     "win": 36.3,
+     "mean": 19.7,
+     "median": -12.18,
+     "p10": -23.4,
+     "days": 72.7,
+     "perMonth": 5.69
+    },
+    "all": {
+     "n": 770,
+     "win": 41.6,
+     "mean": 18.06,
+     "median": -8.41,
+     "p10": -20.6,
+     "days": 76.9,
+     "perMonth": 4.93
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl4atr_h63",
+    "train": {
+     "n": 536,
+     "win": 59.3,
+     "mean": 11.59,
+     "median": 5.22,
+     "p10": -19.2,
+     "days": 53.3,
+     "perMonth": 4.56
+    },
+    "test": {
+     "n": 259,
+     "win": 47.5,
+     "mean": 13.26,
+     "median": -2.12,
+     "p10": -32.0,
+     "days": 48.5,
+     "perMonth": 5.74
+    },
+    "all": {
+     "n": 795,
+     "win": 55.5,
+     "mean": 12.13,
+     "median": 3.77,
+     "p10": -24.7,
+     "days": 51.7,
+     "perMonth": 4.92
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "sl4atr_h126",
+    "train": {
+     "n": 536,
+     "win": 53.9,
+     "mean": 21.72,
+     "median": 4.48,
+     "p10": -21.2,
+     "days": 95.4,
+     "perMonth": 4.78
+    },
+    "test": {
+     "n": 234,
+     "win": 44.0,
+     "mean": 22.17,
+     "median": -12.46,
+     "p10": -29.7,
+     "days": 88.0,
+     "perMonth": 5.29
+    },
+    "all": {
+     "n": 770,
+     "win": 50.9,
+     "mean": 21.86,
+     "median": 1.09,
+     "p10": -25.5,
+     "days": 93.1,
+     "perMonth": 4.93
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl2atr",
+    "train": {
+     "n": 536,
+     "win": 67.9,
+     "mean": 0.88,
+     "median": 5.0,
+     "p10": -9.2,
+     "days": 6.9,
+     "perMonth": 2.67
+    },
+    "test": {
+     "n": 234,
+     "win": 75.6,
+     "mean": 1.75,
+     "median": 5.0,
+     "p10": -9.7,
+     "days": 4.7,
+     "perMonth": 7.76
+    },
+    "all": {
+     "n": 770,
+     "win": 70.3,
+     "mean": 1.14,
+     "median": 5.0,
+     "p10": -9.4,
+     "days": 6.2,
+     "perMonth": 3.84
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl3atr",
+    "train": {
+     "n": 536,
+     "win": 77.8,
+     "mean": 1.34,
+     "median": 5.0,
+     "p10": -11.4,
+     "days": 9.6,
+     "perMonth": 2.93
+    },
+    "test": {
+     "n": 234,
+     "win": 82.9,
+     "mean": 2.16,
+     "median": 5.0,
+     "p10": -12.7,
+     "days": 6.5,
+     "perMonth": 6.98
+    },
+    "all": {
+     "n": 770,
+     "win": 79.4,
+     "mean": 1.59,
+     "median": 5.0,
+     "p10": -11.7,
+     "days": 8.7,
+     "perMonth": 3.85
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp5_sl4atr",
+    "train": {
+     "n": 536,
+     "win": 85.4,
+     "mean": 2.05,
+     "median": 5.0,
+     "p10": -12.0,
+     "days": 12.5,
+     "perMonth": 3.43
+    },
+    "test": {
+     "n": 234,
+     "win": 86.8,
+     "mean": 2.31,
+     "median": 5.0,
+     "p10": -14.8,
+     "days": 8.0,
+     "perMonth": 6.06
+    },
+    "all": {
+     "n": 770,
+     "win": 85.8,
+     "mean": 2.13,
+     "median": 5.0,
+     "p10": -12.3,
+     "days": 11.2,
+     "perMonth": 4.01
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl2atr",
+    "train": {
+     "n": 536,
+     "win": 55.0,
+     "mean": 1.82,
+     "median": 10.0,
+     "p10": -10.0,
+     "days": 12.7,
+     "perMonth": 3.0
+    },
+    "test": {
+     "n": 234,
+     "win": 63.7,
+     "mean": 2.71,
+     "median": 10.0,
+     "p10": -13.1,
+     "days": 8.7,
+     "perMonth": 6.53
+    },
+    "all": {
+     "n": 770,
+     "win": 57.7,
+     "mean": 2.09,
+     "median": 10.0,
+     "p10": -10.8,
+     "days": 11.5,
+     "perMonth": 3.82
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl3atr",
+    "train": {
+     "n": 536,
+     "win": 67.9,
+     "mean": 3.02,
+     "median": 10.0,
+     "p10": -13.6,
+     "days": 18.6,
+     "perMonth": 3.42
+    },
+    "test": {
+     "n": 234,
+     "win": 74.4,
+     "mean": 3.92,
+     "median": 10.0,
+     "p10": -14.8,
+     "days": 12.2,
+     "perMonth": 6.75
+    },
+    "all": {
+     "n": 770,
+     "win": 69.9,
+     "mean": 3.3,
+     "median": 10.0,
+     "p10": -14.1,
+     "days": 16.6,
+     "perMonth": 4.16
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_sl4atr",
+    "train": {
+     "n": 536,
+     "win": 77.6,
+     "mean": 4.27,
+     "median": 10.0,
+     "p10": -15.8,
+     "days": 25.0,
+     "perMonth": 3.59
+    },
+    "test": {
+     "n": 234,
+     "win": 79.5,
+     "mean": 4.14,
+     "median": 10.0,
+     "p10": -18.8,
+     "days": 16.1,
+     "perMonth": 5.39
+    },
+    "all": {
+     "n": 770,
+     "win": 78.2,
+     "mean": 4.23,
+     "median": 10.0,
+     "p10": -16.7,
+     "days": 22.3,
+     "perMonth": 3.98
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl2atr",
+    "train": {
+     "n": 536,
+     "win": 47.6,
+     "mean": 2.74,
+     "median": -3.92,
+     "p10": -10.7,
+     "days": 18.2,
+     "perMonth": 3.16
+    },
+    "test": {
+     "n": 234,
+     "win": 56.0,
+     "mean": 3.6,
+     "median": 15.0,
+     "p10": -13.7,
+     "days": 11.3,
+     "perMonth": 6.66
+    },
+    "all": {
+     "n": 770,
+     "win": 50.1,
+     "mean": 3.0,
+     "median": 5.76,
+     "p10": -11.8,
+     "days": 16.1,
+     "perMonth": 3.91
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl3atr",
+    "train": {
+     "n": 536,
+     "win": 61.2,
+     "mean": 4.37,
+     "median": 15.0,
+     "p10": -14.6,
+     "days": 26.5,
+     "perMonth": 3.46
+    },
+    "test": {
+     "n": 234,
+     "win": 67.5,
+     "mean": 5.05,
+     "median": 15.0,
+     "p10": -18.0,
+     "days": 15.8,
+     "perMonth": 6.69
+    },
+    "all": {
+     "n": 770,
+     "win": 63.1,
+     "mean": 4.58,
+     "median": 15.0,
+     "p10": -15.1,
+     "days": 23.3,
+     "perMonth": 4.13
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp15_sl4atr",
+    "train": {
+     "n": 536,
+     "win": 72.2,
+     "mean": 6.25,
+     "median": 15.0,
+     "p10": -17.3,
+     "days": 35.4,
+     "perMonth": 3.71
+    },
+    "test": {
+     "n": 234,
+     "win": 73.1,
+     "mean": 5.4,
+     "median": 15.0,
+     "p10": -22.4,
+     "days": 21.5,
+     "perMonth": 5.28
+    },
+    "all": {
+     "n": 770,
+     "win": 72.5,
+     "mean": 5.99,
+     "median": 15.0,
+     "p10": -18.7,
+     "days": 31.1,
+     "perMonth": 4.04
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl2atr",
+    "train": {
+     "n": 536,
+     "win": 42.4,
+     "mean": 3.29,
+     "median": -4.98,
+     "p10": -11.2,
+     "days": 24.2,
+     "perMonth": 2.85
+    },
+    "test": {
+     "n": 234,
+     "win": 50.9,
+     "mean": 4.66,
+     "median": 20.0,
+     "p10": -14.8,
+     "days": 14.9,
+     "perMonth": 6.56
+    },
+    "all": {
+     "n": 770,
+     "win": 44.9,
+     "mean": 3.7,
+     "median": -4.93,
+     "p10": -12.5,
+     "days": 21.4,
+     "perMonth": 3.63
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl3atr",
+    "train": {
+     "n": 536,
+     "win": 56.3,
+     "mean": 5.36,
+     "median": 20.0,
+     "p10": -15.0,
+     "days": 35.6,
+     "perMonth": 3.16
+    },
+    "test": {
+     "n": 234,
+     "win": 63.2,
+     "mean": 6.63,
+     "median": 20.0,
+     "p10": -19.3,
+     "days": 20.9,
+     "perMonth": 6.66
+    },
+    "all": {
+     "n": 770,
+     "win": 58.4,
+     "mean": 5.75,
+     "median": 20.0,
+     "p10": -16.0,
+     "days": 31.1,
+     "perMonth": 3.88
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp20_sl4atr",
+    "train": {
+     "n": 536,
+     "win": 67.2,
+     "mean": 7.37,
+     "median": 20.0,
+     "p10": -18.4,
+     "days": 45.7,
+     "perMonth": 3.39
+    },
+    "test": {
+     "n": 234,
+     "win": 69.7,
+     "mean": 7.57,
+     "median": 20.0,
+     "p10": -23.5,
+     "days": 27.4,
+     "perMonth": 5.81
+    },
+    "all": {
+     "n": 770,
+     "win": 67.9,
+     "mean": 7.43,
+     "median": 20.0,
+     "p10": -19.8,
+     "days": 40.1,
+     "perMonth": 3.89
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail50",
+    "train": {
+     "n": 536,
+     "win": 34.7,
+     "mean": 6.77,
+     "median": -1.68,
+     "p10": -13.2,
+     "days": 26.9,
+     "perMonth": 5.3
+    },
+    "test": {
+     "n": 234,
+     "win": 41.0,
+     "mean": 16.76,
+     "median": -2.26,
+     "p10": -16.7,
+     "days": 31.8,
+     "perMonth": 11.07
+    },
+    "all": {
+     "n": 770,
+     "win": 36.6,
+     "mean": 9.81,
+     "median": -1.75,
+     "p10": -14.7,
+     "days": 28.4,
+     "perMonth": 7.26
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail50_sl3atr",
+    "train": {
+     "n": 536,
+     "win": 34.3,
+     "mean": 6.69,
+     "median": -1.72,
+     "p10": -13.1,
+     "days": 25.6,
+     "perMonth": 5.48
+    },
+    "test": {
+     "n": 234,
+     "win": 38.5,
+     "mean": 14.92,
+     "median": -3.31,
+     "p10": -16.8,
+     "days": 29.0,
+     "perMonth": 10.8
+    },
+    "all": {
+     "n": 770,
+     "win": 35.6,
+     "mean": 9.2,
+     "median": -1.92,
+     "p10": -14.3,
+     "days": 26.7,
+     "perMonth": 7.24
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "trail200",
+    "train": {
+     "n": 536,
+     "win": 46.6,
+     "mean": 19.6,
+     "median": -1.53,
+     "p10": -23.3,
+     "days": 91.2,
+     "perMonth": 4.51
+    },
+    "test": {
+     "n": 234,
+     "win": 50.4,
+     "mean": 25.95,
+     "median": 0.55,
+     "p10": -34.9,
+     "days": 99.2,
+     "perMonth": 5.49
+    },
+    "all": {
+     "n": 770,
+     "win": 47.8,
+     "mean": 21.53,
+     "median": -1.41,
+     "p10": -28.5,
+     "days": 93.7,
+     "perMonth": 4.83
+    }
+   },
+   {
+    "cfg": {
+     "mp": 70,
+     "dd": -15,
+     "br": 0,
+     "tim": "trig",
+     "sepa": false,
+     "ext": null,
+     "atrp": null
+    },
+    "exit": "tp10_trail50",
+    "train": {
+     "n": 536,
+     "win": 51.1,
+     "mean": 1.69,
+     "median": 0.52,
+     "p10": -10.8,
+     "days": 9.3,
+     "perMonth": 3.82
+    },
+    "test": {
+     "n": 234,
+     "win": 61.5,
+     "mean": 2.81,
+     "median": 10.0,
+     "p10": -13.0,
+     "days": 8.1,
+     "perMonth": 7.31
+    },
+    "all": {
+     "n": 770,
+     "win": 54.3,
+     "mean": 2.03,
+     "median": 10.0,
+     "p10": -11.3,
+     "days": 8.9,
+     "perMonth": 4.78
+    }
+   }
+  ]
+ }
+}
