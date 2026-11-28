@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .up{color:var(--up)}.down{color:var(--down)}
 .tab[hidden]{display:none}
 /* bottom tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;min-height:56px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
 .tabbar a[aria-current=page]{color:var(--green)}
 .tabbar svg{width:24px;height:24px}
@@ -419,35 +419,6 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 
 <main class="band"><div class="wrap">
   <div id="empty" class="empty" hidden><p style="margin:0 0 12px">보유 내역을 불러오는 중이에요. 계속 비어 있으면 인터넷 연결을 확인하거나, 백업을 직접 불러오세요.</p><p class="btns"><button class="pri" id="emptyFile">백업 파일 불러오기</button><button id="emptyPaste">백업 내용 붙여넣기</button></p></div>
-  <section class="sec2" id="histSec" style="margin-top:0">
-    <div class="bar2"><h2>자산 추이</h2><div class="seg" id="hMode" role="group" aria-label="보기"><button data-h="amt">금액</button><button data-h="ret">수익률</button></div></div>
-    <div class="seg" id="hRange" role="group" aria-label="기간" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(4,1fr)"><button data-p="30">1개월</button><button data-p="91">3개월</button><button data-p="365">1년</button><button data-p="0">전체</button></div>
-    <div class="hfig"><svg id="hSvg" aria-hidden="true"></svg></div>
-    <div class="hsrc"><div class="seg" id="hSrc" role="group" aria-label="데이터"><button data-s="real">실제 기록</button><button data-s="est">보유 기준 추정</button></div></div>
-    <div class="hleg" id="hLeg"></div>
-    <p class="note" id="hNote"></p>
-  </section>
-
-  <section class="sec2" id="moSec">
-    <div class="bar2"><h2>월별 자산</h2><div class="seg" id="moAM" role="group" aria-label="보기"><button data-m="tot">총자산</button><button data-m="pl">월 손익</button></div></div>
-    <div class="hfig mfig"><svg id="moA" aria-hidden="true"></svg></div>
-    <div class="hleg" id="moALeg"></div>
-    <p class="note" id="moANote"></p>
-  </section>
-  <section class="sec2" id="divSec">
-    <div class="bar2"><h2>배당금 추이</h2><div class="seg" id="moDM" role="group" aria-label="보기"><button data-m="m">월별</button><button data-m="c">누적</button></div></div>
-    <div class="hfig mfig"><svg id="moD" aria-hidden="true"></svg></div>
-    <div class="hleg" id="moDLeg"></div>
-    <p class="note" id="moDNote"></p>
-  </section>
-
-  <section class="sec2" id="rptSec">
-    <div class="bar2"><h2>월말 결산</h2></div>
-    <div id="rptCard"></div>
-  </section>
-
-  <div class="grid sec2" id="bars"></div>
-
   <section class="sec2" id="rebal">
     <div class="bar2"><h2>목표 비중 · 리밸런싱</h2><div class="seg" id="rbDim" role="group" aria-label="기준"><button data-d="cls">자산군</button><button data-d="reg">국내/해외 주식</button></div></div>
     <div id="rbBody"></div>
@@ -469,12 +440,6 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
   </section>
 
 </div></main>
-<div class="sheet" id="rptSheet" hidden style="z-index:35">
-  <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="rptTitle">
-    <div class="sh-top sh-sticky"><div><h3 id="rptTitle">월말 결산</h3><label class="chk" style="height:32px"><input type="checkbox" id="rptHide">금액 숨기기(비율만 공개)</label></div><button class="close" id="rptClose" aria-label="닫기">×</button></div>
-    <div id="rptBody"></div>
-  </div>
-</div>
 <div class="sheet" id="editSheet" hidden style="z-index:35">
   <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sh-top sh-sticky"><div><h3 id="editTitle">편집</h3><small>목표 비중 · 보유 내역 · 시세 · 백업</small></div><button class="close" id="closeEdit" aria-label="닫기">×</button></div>
@@ -541,10 +506,54 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div>
 </section>
 
+<div class="sheet" id="rptSheet" hidden style="z-index:35">
+  <div class="sheet-in tall" role="dialog" aria-modal="true" aria-labelledby="rptTitle">
+    <div class="sh-top sh-sticky"><div><h3 id="rptTitle">월말 결산</h3><label class="chk" style="height:32px"><input type="checkbox" id="rptHide">금액 숨기기(비율만 공개)</label></div><button class="close" id="rptClose" aria-label="닫기">×</button></div>
+    <div id="rptBody"></div>
+  </div>
+</div>
+<section class="tab" id="tab-analysis" hidden>
+<header class="hero band"><div class="wrap">
+  <p class="total" style="font-size:26px;margin:2px 0 4px">분석</p>
+  <p class="meta">자산 추이 · 월별 기록 · 배당 · 비중 · 월말 결산</p>
+</div></header>
+<main class="band"><div class="wrap">
+  <section class="sec2" id="histSec" style="margin-top:0">
+    <div class="bar2"><h2>자산 추이</h2><div class="seg" id="hMode" role="group" aria-label="보기"><button data-h="amt">금액</button><button data-h="ret">수익률</button></div></div>
+    <div class="seg" id="hRange" role="group" aria-label="기간" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(4,1fr)"><button data-p="30">1개월</button><button data-p="91">3개월</button><button data-p="365">1년</button><button data-p="0">전체</button></div>
+    <div class="hfig"><svg id="hSvg" aria-hidden="true"></svg></div>
+    <div class="hsrc"><div class="seg" id="hSrc" role="group" aria-label="데이터"><button data-s="real">실제 기록</button><button data-s="est">보유 기준 추정</button></div></div>
+    <div class="hleg" id="hLeg"></div>
+    <p class="note" id="hNote"></p>
+  </section>
+
+  <section class="sec2" id="moSec">
+    <div class="bar2"><h2>월별 자산</h2><div class="seg" id="moAM" role="group" aria-label="보기"><button data-m="tot">총자산</button><button data-m="pl">월 손익</button></div></div>
+    <div class="hfig mfig"><svg id="moA" aria-hidden="true"></svg></div>
+    <div class="hleg" id="moALeg"></div>
+    <p class="note" id="moANote"></p>
+  </section>
+  <section class="sec2" id="divSec">
+    <div class="bar2"><h2>배당금 추이</h2><div class="seg" id="moDM" role="group" aria-label="보기"><button data-m="m">월별</button><button data-m="c">누적</button></div></div>
+    <div class="hfig mfig"><svg id="moD" aria-hidden="true"></svg></div>
+    <div class="hleg" id="moDLeg"></div>
+    <p class="note" id="moDNote"></p>
+  </section>
+
+  <section class="sec2" id="rptSec">
+    <div class="bar2"><h2>월말 결산</h2></div>
+    <div id="rptCard"></div>
+  </section>
+
+  <div class="grid sec2" id="bars"></div>
+
+</div></main>
+</section>
 <nav class="tabbar" aria-label="탭">
   <a href="#market" data-tab="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg>시세</a>
   <a href="#watch" data-tab="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>관심</a>
   <a href="#portfolio" data-tab="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/><path d="M3 12h18"/></svg>내 자산</a>
+  <a href="#analysis" data-tab="analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>분석</a>
 </nav>
 
 <script>
@@ -557,10 +566,11 @@ const KST='Asia/Seoul';
 
 /* ---------- tabs ---------- */
 function showTab(){
-  const t=location.hash==='#portfolio'?'portfolio':location.hash==='#watch'?'watch':'market';
-  $('#tab-market').hidden=t!=='market';$('#tab-watch').hidden=t!=='watch';$('#tab-portfolio').hidden=t!=='portfolio';window.scrollTo(0,0);
+  const t=({'#portfolio':'portfolio','#watch':'watch','#analysis':'analysis'})[location.hash]||'market';
+  ['market','watch','portfolio','analysis'].forEach(k=>$('#tab-'+k).hidden=t!==k);window.scrollTo(0,0);
   document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===t?'page':'false'));
-  if(t==='portfolio')renderSummary();
+  if(t==='portfolio'||t==='analysis')renderSummary();
+  if(t==='analysis')requestAnimationFrame(()=>{renderHist();renderMonthly()});
 }
 window.addEventListener('hashchange',showTab);
 
