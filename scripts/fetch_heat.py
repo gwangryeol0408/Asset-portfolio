@@ -151,9 +151,10 @@ def changes(items):
             continue
         last, prev = float(c.iloc[-1]), float(c.iloc[-2])
         wk = float(c.iloc[-6]) if len(c) > 6 else float(c.iloc[0])
+        mo = float(c.iloc[-22]) if len(c) > 22 else float(c.iloc[0])
         yr = float(c.iloc[0])
-        it.update(p=round(last, 2), d=round((last / prev - 1) * 100, 2),
-                  w=round((last / wk - 1) * 100, 2), y=round((last / yr - 1) * 100, 2))
+        it.update(p=round(last, 2), d=round((last / prev - 1) * 100, 2), w=round((last / wk - 1) * 100, 2),
+                  m=round((last / mo - 1) * 100, 2), y=round((last / yr - 1) * 100, 2))
         ok += 1
     print("prices", ok, "/", len(items))
     return items
@@ -165,7 +166,7 @@ def group(items, title):
         if it.get("p") is None or not it.get("c"):
             continue
         sec.setdefault(it.get("s") or "기타", []).append(
-            {k: it[k] for k in ("t", "n", "c", "p", "d", "w", "y")})
+            {k: it[k] for k in ("t", "n", "c", "p", "d", "w", "m", "y")})
     sectors = [{"name": k, "items": sorted(v, key=lambda x: -x["c"])} for k, v in sec.items()]
     sectors.sort(key=lambda s: -sum(x["c"] for x in s["items"]))
     return {"title": title, "sectors": sectors}
@@ -173,7 +174,8 @@ def group(items, title):
 
 def main():
     prev = load_prev()
-    if prev and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
+    has_m = bool(prev) and any("m" in x for s in prev.get("us", {}).get("sectors", [])[:1] for x in s["items"][:1])
+    if prev and has_m and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
         print("heat: reusing previous (fresh enough)")
         write(prev)
         return

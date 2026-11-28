@@ -11,7 +11,7 @@
 - `scripts/fetch_heat.py` — 시세 탭 히트맵: S&P 500 전 종목 + 코스피 시총 상위 200(시총 크기 트리맵), `data/heat.json`
 - `heatmap.json` — 코스피 목록을 못 받을 때 쓰는 예비 종목 목록
 - `app/data/history.json` — 일별 총자산 기록(워크플로가 매일 1회 커밋)
-- `scripts/fetch_market.py` — Yahoo Finance(yfinance)에서 받아 `data/market.json`(요약)과 `data/h/<종목>.json`(일봉 10년·주봉·년봉 전체) 생성
+- `scripts/fetch_market.py` — Yahoo Finance(yfinance)에서 받아 `data/market.json`(요약)과 `data/h/<종목>.json`(일봉 10년·주봉·월봉·년봉 전체) 생성
 - `.github/workflows/market.yml` — 15분마다 데이터 갱신 후 GitHub Pages 배포
 
 ## 설정

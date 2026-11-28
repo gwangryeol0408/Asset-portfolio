@@ -126,6 +126,7 @@ def aggregate(bars, keyfn):
 def candles(d1, mo):
     return {"d1": d1,
             "w1": aggregate(d1, lambda d: d.isocalendar()[:2]),
+            "m1": aggregate(mo or d1, lambda d: (d.year, d.month)),
             "y1": aggregate(mo or d1, lambda d: d.year)}
 
 
@@ -151,8 +152,9 @@ def build(sym, h24):
     src_w = m5 or d1
     week = [b for b in src_w if b[0] >= src_w[-1][0] - 7 * 86400] if src_w else []
     year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400] if d1 else []
+    month = [b for b in d1 if b[0] >= d1[-1][0] - 31 * 86400] if d1 else []
     summary = {"last": lastbar[4], "ts": lastbar[0], "prev": prev,
-               "spark": {"d": spark(day), "w": spark(week), "y": spark(year)}}
+               "spark": {"d": spark(day), "w": spark(week), "m": spark(month), "y": spark(year)}}
     return summary, candles(d1, mo)
 
 
@@ -172,8 +174,9 @@ def fred(series_id):
     d1 = d1[-2600:]
     year = [b for b in d1 if b[0] >= d1[-1][0] - 365 * 86400]
     summary = {"last": d1[-1][4], "ts": d1[-1][0], "prev": d1[-2][4],
-               "spark": {"d": [], "w": spark(d1[-6:]), "y": spark(year)}}
-    return summary, {"d1": d1, "w1": aggregate(d1, lambda d: d.isocalendar()[:2]), "y1": aggregate(allbars, lambda d: d.year)}
+               "spark": {"d": [], "w": spark(d1[-6:]), "m": spark(d1[-22:]), "y": spark(year)}}
+    return summary, {"d1": d1, "w1": aggregate(d1, lambda d: d.isocalendar()[:2]),
+                     "m1": aggregate(allbars, lambda d: (d.year, d.month)), "y1": aggregate(allbars, lambda d: d.year)}
 
 
 def get_json(url):
