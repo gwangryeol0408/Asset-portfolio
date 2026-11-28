@@ -78,8 +78,10 @@ def collect(bars):
             c = b[i][4]
             m200 = (cs[i + 1] - cs[i + 1 - 200]) / 200
             m50 = (cs[i + 1] - cs[i + 1 - 50]) / 50
+            if not (c > m200 and m50 > m200):
+                continue
             hi = max(x[2] for x in b[i - 251:i + 1])
-            if not (c > m200 and m50 > m200 and c >= hi * 0.75):
+            if c < hi * 0.75:
                 continue
             mp = mom_pct(mom, q)
             if mp is None or mp < 50 or mom <= 0:
