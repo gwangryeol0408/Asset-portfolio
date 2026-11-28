@@ -1,0 +1,128 @@
+"""Telegram alerts on changes since the previous run.
+
+- a new 'entry signal' (tier 3) name in the Claude composite pick (US / KR)
+- a held name that falls below its first stop, trailing stop (50-day / 20-day low) or 200-day line
+- a held name whose composite verdict turns to buy-side or to downtrend
+
+State lives in <site>/data/alert_state.json and is read back from the deployed site next run.
+Needs repo secrets TELEGRAM_TOKEN and TELEGRAM_CHAT_ID; without them only the state is written.
+"""
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
+PREV = os.environ.get("PREV_URL", "").rstrip("/")
+TOKEN, CHAT = os.environ.get("TELEGRAM_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+RANK = {"ok": 0, "s0": 1, "tr": 2, "ex": 3}
+LINE = {"s0": "처음 손절가", "tr": "추적 손절선(50일선·20일 저점)", "ex": "200일선"}
+VERD = {"buy": "매수 조건 충족", "hold": "추세 양호", "weak": "하락 추세", "sell": "회피 조건", "mixed": "방향 혼조"}
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def prev_state():
+    if not PREV:
+        return None
+    try:
+        with urllib.request.urlopen(f"{PREV}/alert_state.json?t={int(time.time())}", timeout=20) as r:
+            return json.load(r)
+    except Exception as e:
+        print("no previous alert state:", e)
+        return None
+
+
+def send(text):
+    if not (TOKEN and CHAT):
+        print("telegram not configured; message:\n" + text)
+        return
+    body = urllib.parse.urlencode({"chat_id": CHAT, "text": text, "parse_mode": "HTML",
+                                   "disable_web_page_preview": "true"}).encode()
+    try:
+        urllib.request.urlopen(f"https://api.telegram.org/bot{TOKEN}/sendMessage", body, timeout=20).read()
+    except Exception as e:
+        print("telegram send failed:", e)
+
+
+def money(v, krw):
+    return f"₩{round(v):,}" if krw else f"${v:,.2f}"
+
+
+def main():
+    d = os.path.join(OUT, "data")
+    sig, scr, mk, pf = load(f"{d}/signals.json"), load(f"{d}/screen.json"), load(f"{d}/market.json"), load("app/data/portfolio.json")
+    items, quotes = sig.get("items", {}), mk.get("quotes", {})
+
+    picks = {}
+    for m in ("us", "kr"):
+        for x in ((scr.get("m", {}).get(m) or {}).get("pick") or {}).get("buy", []):
+            if x.get("tier") == 3:
+                picks[x["t"]] = {"n": x["n"], "m": m, "px": x["px"], "lv": x.get("lv")}
+
+    lots = {}
+    for h in pf.get("holdings", []):
+        q, a = float(h.get("qty") or 0), float(h.get("avg") or 0)
+        x = lots.setdefault(h["tk"], {"n": h.get("name", h["tk"]), "q": 0.0, "v": 0.0})
+        x["q"] += q
+        x["v"] += q * a
+    hold = {}
+    for tk, x in lots.items():
+        ev = items.get(tk)
+        if not ev or not ev.get("lv") or not x["q"]:
+            continue
+        lv, avg = ev["lv"], x["v"] / x["q"]
+        cur = (quotes.get(tk) or {}).get("last") or ev["px"]
+        lines = {"s0": max(avg - 2 * lv["atr"], avg * 0.92), "tr": max(lv["ma50"], lv["low20"]), "ex": lv["ma200"]}
+        st = "ex" if cur < lines["ex"] else "tr" if cur < lines["tr"] else "s0" if cur < lines["s0"] else "ok"
+        krw = (quotes.get(tk) or {}).get("cur") == "KRW" or (len(tk) == 6 and tk[0].isdigit())
+        hold[tk] = {"n": x["n"], "st": st, "v": (ev.get("cp") or {}).get("v"), "cur": cur, "lines": lines, "krw": krw}
+
+    prev = prev_state()
+    today = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
+    ph = (prev or {}).get("hold", {})
+    # a line alert fires once per day per level, so prices hovering around a line don't repeat it
+    mx = {k: (o.get("mx", 0) if o.get("day") == today else 0) for k, o in ph.items()}
+    state = {"picks": sorted(picks),
+             "tg": bool(TOKEN and CHAT),
+             "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
+    os.makedirs(d, exist_ok=True)
+    with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False)
+
+    if prev is None or (TOKEN and CHAT and not prev.get("tg")):
+        if TOKEN and CHAT:
+            send(f"✅ 포트폴리오 알림이 연결됐어요.\n지금 진입 신호 {len(picks)}종목 · 보유 {len(hold)}종목을 지켜보고 있어요.")
+        return
+
+    msgs = []
+    new = [t for t in picks if t not in set(prev.get("picks", []))]
+    for t in new[:10]:
+        p = picks[t]
+        krw = p["m"] == "kr"
+        s0 = max(p["px"] - 2 * p["lv"]["atr"], p["px"] * 0.92) if p.get("lv") else None
+        msgs.append(f"🟢 <b>진입 신호</b> {p['n']} ({t})\n현재 {money(p['px'], krw)}" + (f" · 처음 손절 {money(s0, krw)}" if s0 else ""))
+    for t, h in hold.items():
+        old = ph.get(t, {})
+        if RANK[h["st"]] > mx.get(t, 0) and RANK[h["st"]] > RANK.get(old.get("st", "ok"), 0):
+            ln = h["lines"][h["st"]]
+            msgs.append(f"🔵 <b>{LINE[h['st']]} 이탈</b> {h['n']} ({t})\n현재 {money(h['cur'], h['krw'])} · 기준 {money(ln, h['krw'])}")
+        if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
+            icon = "🟢" if h["v"] == "buy" else "🔵"
+            msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
+    if msgs:
+        send("\n\n".join(msgs))
+    print("alerts", len(msgs))
+
+
+if __name__ == "__main__":
+    main()
