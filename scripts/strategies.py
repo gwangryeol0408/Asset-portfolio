@@ -231,7 +231,8 @@ HP_RULES = {
     "us": {"mp": 90, "br": 60, "pull": True, "ext": 20},   # momentum top 10% + RSI(2) pullback in a broad uptrend
     "kr": {"mp": 80, "br": 60, "dd": -10, "trig": True},   # momentum top 20% near 52w high + fresh breakout/pullback
 }
-HP_STATS = {"us": {"win": 78, "mean": 2.2, "days": 13, "n": 60}, "kr": {"win": 87, "mean": 2.9, "days": 5, "n": 100}}
+# long-run check 2008-2026 (app/data/picklong.json); the 2025-26 test alone showed 78% / 87%
+HP_STATS = {"us": {"win": 68, "mean": 0.9, "days": 13, "n": 1328}, "kr": {"win": 73, "mean": 0.4, "days": 9, "n": 564}}
 
 
 def high_prob(ev, q, breadth, market):
