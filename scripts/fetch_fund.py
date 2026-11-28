@@ -142,7 +142,7 @@ def score(m):
         if up == n:
             chips.append(f"{lbl} {n}년 연속 증가")
         elif oc and oc > 0:
-            chips.append(f"{lbl} 연 {oc * 100:.0f}% 증가")
+            chips.append(f"{lbl} 연 {oc * 100:.0f}% 증가" if oc < 1 else f"{lbl} 급증(흑자 확대)")
     st, dg = m.get("divStreak", 0), m.get("dpsCagr5")
     s += min(st, 10) * 1.5 + max(0, min(dg or 0, 0.15)) / 0.15 * 10
     if st >= 3:
