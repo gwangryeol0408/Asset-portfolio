@@ -61,6 +61,9 @@ def fetch(sym):
     except Exception:
         mcap = price = None
     op = annual(inc, "Operating Income", "EBIT")
+    fin = len(op) < 3  # banks/insurers: no operating income line, judge on pre-tax income instead
+    if fin:
+        op = annual(inc, "Pretax Income", "Net Income")
     rev = annual(inc, "Total Revenue")
     ni = annual(inc, "Net Income", "Net Income Common Stockholders")
     fcf = annual(cf, "Free Cash Flow")
@@ -90,7 +93,7 @@ def fetch(sym):
     if divs is not None and len(divs):
         cut = divs.index[-1] - __import__("pandas").Timedelta(days=365)
         ttm = float(divs[divs.index > cut].sum())
-    m = {"ts": int(time.time())}
+    m = {"ts": int(time.time()), "fin": fin}
     m["op"] = [round(v) for v in op[-5:]]
     if len(op) >= 3:
         d = [op[i] > op[i - 1] for i in range(1, len(op))]
@@ -116,7 +119,7 @@ def fetch(sym):
         m["roe"] = ni[-1] / eq[-1]
     if debt and eq and eq[-1] > 0:
         m["de"] = debt[-1] / eq[-1]
-    if dvp and fcf and fcf[-1] > 0:
+    if dvp and fcf and fcf[-1] > 0 and not fin:
         m["payout"] = dvp[-1] / fcf[-1]
     if price and ttm:
         m["dy"] = ttm / price
@@ -135,10 +138,11 @@ def score(m):
     up, n, oc = m.get("opUp"), m.get("opN"), m.get("opCagr")
     if n:
         s += up / n * 15 + max(0, min(oc or 0, 0.2)) / 0.2 * 10
+        lbl = "세전이익" if m.get("fin") else "영업이익"
         if up == n:
-            chips.append(f"영업이익 {n}년 연속 증가")
+            chips.append(f"{lbl} {n}년 연속 증가")
         elif oc and oc > 0:
-            chips.append(f"영업이익 연 {oc * 100:.0f}% 증가")
+            chips.append(f"{lbl} 연 {oc * 100:.0f}% 증가")
     st, dg = m.get("divStreak", 0), m.get("dpsCagr5")
     s += min(st, 10) * 1.5 + max(0, min(dg or 0, 0.15)) / 0.15 * 10
     if st >= 3:
@@ -159,10 +163,14 @@ def score(m):
         s += max(0, min(roe, 0.25)) / 0.25 * 10
         if roe >= 0.15:
             chips.append(f"ROE {roe * 100:.0f}%")
-    if m.get("fcfN"):
+    if m.get("fin"):
+        s += 5  # free cash flow is not meaningful for banks
+    elif m.get("fcfN"):
         s += 5 * (m["fcfPos"] == m["fcfN"])
     de = m.get("de")
-    if de is not None:
+    if m.get("fin"):
+        s += 7  # bank leverage (deposits) is not comparable to industrial debt
+    elif de is not None:
         s += 10 if de < 0.5 else 7 if de < 1 else 3 if de < 2 else 0
     po = m.get("payout")
     if po is not None and 0 <= po <= 0.8:
@@ -171,7 +179,7 @@ def score(m):
     if shy >= 0.03:
         chips.append(f"주주환원율 {shy * 100:.1f}%")
     ok = (n is not None and n >= 2 and (oc or 0) > 0 and up >= n - 1
-          and m.get("fcfN") and m["fcfPos"] >= m["fcfN"] - 1
+          and (m.get("fin") or (m.get("fcfN") and m["fcfPos"] >= m["fcfN"] - 1))
           and (st >= 3 or (sc is not None and sc <= -0.03) or shy >= 0.03 or m.get("buyYears", 0) >= 3))
     steady = ok and up == n and st >= 5 and (sc is None or sc <= 0)
     return round(s, 1), chips, ok, steady, round(shy, 4)
@@ -189,8 +197,10 @@ def main():
     items = prev.get("items", {})
     us, kr = FS.universes()
     uni = {**{k: {**v, "m": "us"} for k, v in us.items()}, **{k: {**v, "m": "kr"} for k, v in kr.items()}}
-    todo = sorted([k for k in uni if time.time() - (items.get(k) or {}).get("ts", 0) > MAX_AGE],
-                  key=lambda k: (items.get(k) or {}).get("ts", 0))
+    stale = sorted([k for k in uni if time.time() - (items.get(k) or {}).get("ts", 0) > MAX_AGE],
+                   key=lambda k: (items.get(k) or {}).get("ts", 0))
+    qu, qk = [k for k in stale if uni[k]["m"] == "us"], [k for k in stale if uni[k]["m"] == "kr"]
+    todo = [x for pair in __import__("itertools").zip_longest(qk, qu) for x in pair if x]
     done = 0
     for k in todo[:BATCH]:
         if time.time() - t0 > BUDGET:
@@ -214,7 +224,7 @@ def main():
             lists[uni[k]["m"]].append({"t": k, "n": m["n"], "x": m["x"], "score": sc, "steady": steady, "chips": chips,
                                        "opCagr": m.get("opCagr"), "divStreak": m.get("divStreak"), "dpsCagr5": m.get("dpsCagr5"),
                                        "shChg": m.get("shChg"), "shYears": m.get("shYears"), "roe": m.get("roe"),
-                                       "shy": shy, "dy": m.get("dy"), "op": m.get("op")})
+                                       "shy": shy, "dy": m.get("dy"), "op": m.get("op"), "fin": m.get("fin")})
     for mk in lists:
         lists[mk].sort(key=lambda z: (-z["steady"], -z["score"]))
         lists[mk] = lists[mk][:40]
