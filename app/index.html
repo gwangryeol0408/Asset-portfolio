@@ -677,7 +677,7 @@ function showTab(){
   document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===t?'page':'false'));
   if(t==='portfolio'||t==='analysis')renderSummary();
   if(t==='pick')loadPick();
-  if(t==='goal')requestAnimationFrame(()=>{renderGoal();renderRisk()});
+  if(t==='goal'){renderSummary();requestAnimationFrame(()=>{renderGoal();renderRisk()})}
   if(t==='analysis')requestAnimationFrame(()=>{renderHist();renderMonthly()});
 }
 window.addEventListener('hashchange',showTab);
@@ -831,7 +831,7 @@ async function loadMarket(){
   loadHeat();
   try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);M=await r.json();ls.set('mk.cache',JSON.stringify(M))}
   catch(e){if(!M){try{M=JSON.parse(ls.get('mk.cache'))}catch(_){}}}
-  renderMarket();if(!$('#tab-portfolio').hidden)renderSummary();
+  renderMarket();if(!$('#tab-portfolio').hidden||!$('#tab-goal').hidden)renderSummary();
 }
 $('#rangeSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;R=r;ls.set('mk.range',r);renderMarket()});
 $('#groups').addEventListener('click',e=>{const b=e.target.closest('.mc');if(b)openSheet('i',b.dataset.id)});
@@ -1098,7 +1098,7 @@ function renderSummary(){if(typeof SG!=='undefined'&&SG&&!$('#tab-pick').hidden)
   const by=f=>R2.reduce((m,r)=>(m[f(r)]=(m[f(r)]||0)+r.val,m),{});
   const c=by(r=>r.cls||'stock');c.cash=(c.cash||0)+CT;
   const cl=Object.keys(CLS).map(k=>({n:CLS[k],v:c[k]||0,c:CC[k]}));
-  SNAP={T,R2,CR,cls:c};
+  const first=!SNAP;SNAP={T,R2,CR,cls:c};if(!$('#tab-goal').hidden&&typeof renderRisk==='function'){clearTimeout(window._rk);window._rk=setTimeout(()=>{if(first)renderGoal();renderRisk()},50)}
   const st=R2.filter(r=>(r.cls||'stock')==='stock'),ST=st.reduce((s,r)=>s+r.val,0);
   const reg=[{n:'국내 주식',v:st.filter(r=>r.reg!=='US').reduce((s,r)=>s+r.val,0),c:'var(--c-kr)'},{n:'해외 주식',v:st.filter(r=>r.reg==='US').reduce((s,r)=>s+r.val,0),c:'var(--c-us)'}];
   const a={},am=ACCM==='sub'?r=>accLabel(r):r=>r.acct||'기타';[...R2,...CR].forEach(r=>{const k=am(r);a[k]=(a[k]||0)+r.val});
@@ -1142,7 +1142,7 @@ let BT=null,HSRC=ls.get('h.src')||'',HI=null,HMODE=ls.get('h.mode')||'amt',HP=+(
 const BN={spx:['S&P 500','#8c9aa6'],ndx:['나스닥100','#c84ae0'],kospi:['코스피','#ffa22a']};
 async function loadHistory(){try{const r=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(r.ok)HI=await r.json()}catch(e){}
   try{const r=await fetch('data/backtest.json?t='+Date.now(),{cache:'no-store'});if(r.ok)BT=await r.json()}catch(e){}
-  try{const r=await fetch('data/monthly.json?t='+Date.now(),{cache:'no-store'});if(r.ok)MO=await r.json()}catch(e){}renderHist();renderMonthly();goldAcct()}
+  try{const r=await fetch('data/monthly.json?t='+Date.now(),{cache:'no-store'});if(r.ok)MO=await r.json()}catch(e){}renderHist();renderMonthly();goldAcct();if(!$('#tab-goal').hidden&&SNAP)renderRisk()}
 $('#hSrc').addEventListener('click',e=>{const v=e.target.dataset.s;if(!v)return;HSRC=v;ls.set('h.src',v);renderHist()});
 function renderHist(){
   renderRptCard();
