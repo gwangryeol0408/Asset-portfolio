@@ -1,19 +1,4 @@
 {
- "_note": "관심 종목 탭 목록(공개). 그룹·종목은 Claude가 관리. 국내 종목은 6자리 코드.",
- "groups": [
-  {"name": "미국 섹터", "tickers": [
-   {"tk": "XLK", "name": "기술"}, {"tk": "SOXX", "name": "반도체"}, {"tk": "XLC", "name": "커뮤니케이션"},
-   {"tk": "XLY", "name": "경기소비재"}, {"tk": "XLF", "name": "금융"}, {"tk": "XLI", "name": "산업재"},
-   {"tk": "XLE", "name": "에너지"}, {"tk": "XLV", "name": "헬스케어"}, {"tk": "XLP", "name": "필수소비재"},
-   {"tk": "XLU", "name": "유틸리티"}, {"tk": "XLB", "name": "소재"}, {"tk": "XLRE", "name": "부동산"}]},
-  {"name": "미국 스타일 · 규모", "tickers": [
-   {"tk": "QQQ", "name": "나스닥100"}, {"tk": "SPY", "name": "S&P 500"}, {"tk": "IWM", "name": "러셀2000(소형주)"},
-   {"tk": "RSP", "name": "S&P500 동일가중"}, {"tk": "SCHD", "name": "미국 배당"}]},
-  {"name": "국내 업종", "tickers": [
-   {"tk": "091160", "name": "KODEX 반도체"}, {"tk": "305720", "name": "KODEX 2차전지산업"},
-   {"tk": "091170", "name": "KODEX 은행"}, {"tk": "091180", "name": "KODEX 자동차"}]},
-  {"name": "채권 · 원자재", "tickers": [
-   {"tk": "TLT", "name": "미국 장기국채"}, {"tk": "HYG", "name": "미국 하이일드"},
-   {"tk": "GLD", "name": "금 ETF"}, {"tk": "CPER", "name": "구리 ETF"}]}
- ]
+ "_note": "관심 종목 탭. 그룹은 매 갱신마다 Claude 종합 선정(진입 신호)에서 자동으로 채워짐. 수동 그룹을 넣으려면 groups에 추가.",
+ "groups": []
 }

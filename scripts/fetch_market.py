@@ -205,12 +205,31 @@ def kr_code(t):
     return len(t) == 6 and t[0].isdigit()
 
 
+_PICK = None
+
+
+def pick_groups():
+    """Watchlist groups filled from the latest market scan: Claude composite picks with a fresh entry signal."""
+    global _PICK
+    if _PICK is None:
+        _PICK = []
+        scr = (get_json(f"{PREV}/screen.json") if PREV else None) or {}
+        for mk, title in (("us", "Claude 종합 선정 · 미국"), ("kr", "Claude 종합 선정 · 한국")):
+            buys = ((scr.get("m", {}).get(mk) or {}).get("pick") or {}).get("buy", [])
+            ent = [x for x in buys if x.get("tier") == 3][:15]
+            if ent:
+                _PICK.append({"name": title, "auto": True,
+                              "tickers": [{"tk": x["t"], "name": x["n"]} for x in ent]})
+    return _PICK
+
+
 def load_groups():
     try:
         with open("watchlist.json", encoding="utf-8") as f:
-            return json.load(f).get("groups", [])
+            manual = json.load(f).get("groups", [])
     except (FileNotFoundError, ValueError):
-        return []
+        manual = []
+    return pick_groups() + manual
 
 
 def load_watchlist():

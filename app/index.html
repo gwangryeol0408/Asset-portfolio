@@ -762,6 +762,7 @@ function renderWatch(){
   document.querySelectorAll('#wSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===R?'true':'false'));$('#wSort').checked=WSORT;
   if(!M||!M.watch||!M.quotes){$('#wlist').innerHTML='<p class="empty">관심 종목 데이터를 아직 받지 못했어요.</p>';return}
   const t=new Date(M.updated);$('#wupd').textContent=isNaN(t)?'':`업데이트 ${t.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} (${ago(M.updated)})`;
+  if(!M.watch.length){$('#wlist').innerHTML='<p class="empty">지금은 진입 신호가 나온 종목이 없어요.</p>';return}
   $('#wlist').innerHTML=M.watch.map(g=>{
     let rows=(g.tickers||[]).map(x=>{const q=M.quotes[x.tk];if(!q)return null;const it={...q,unit:q.cur==='USD'?'usd':'krw0'},c=change(it,R);return {x,q,it,c}}).filter(Boolean);
     if(!rows.length)return '';
