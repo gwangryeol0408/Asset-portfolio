@@ -228,7 +228,7 @@ def main():
     qual = {mk: {z["t"]: z["n"] for z in lists[mk]} for mk in lists}  # every qualifying name, for monthly change alerts
     for mk in lists:
         lists[mk].sort(key=lambda z: (-z["steady"], -z["score"]))
-        lists[mk] = lists[mk][:40]
+        lists[mk] = lists[mk][:80]
     cov = {mk: sum(1 for k, v in items.items() if v.get("m") == mk and k in uni and not v.get("err")) for mk in ("us", "kr")}
     tot = {mk: sum(1 for v in uni.values() if v["m"] == mk) for mk in ("us", "kr")}
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
