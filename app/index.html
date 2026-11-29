@@ -220,6 +220,10 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .gres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}.gres>div{background:var(--panel);border-radius:10px;padding:9px 10px}.gres small{display:block;color:var(--mute);font-size:11px}.gres b{font-size:16px}
 .gtbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.gtbl th,.gtbl td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.gtbl th:first-child,.gtbl td:first-child{text-align:left}.gtbl th{color:var(--mute);font-weight:500}
 .rkh{margin:18px 0 6px;font-size:14px}
+.subnav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;margin:0 0 4px;background:var(--bg)}.subnav::-webkit-scrollbar{display:none}
+.subnav button{flex:none;border:0;border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;background:var(--panel);color:var(--ink2);min-height:38px}.subnav button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.gates{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.gates .gsw{font-size:12px}
+.psub[hidden]{display:none}
 .rgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rg{background:var(--panel);border-radius:14px;padding:12px}
 .rg .h{display:flex;justify-content:space-between;align-items:center}.rg .h b{font-size:14px}.rgp{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
 .rg-strong{color:var(--surface);background:var(--up)}.rg-neutral{color:var(--ink);background:var(--line)}.rg-weak{color:var(--surface);background:var(--down)}
@@ -600,11 +604,18 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
   <p class="meta" id="pkUpd"></p>
 </div></header>
 <main class="band"><div class="wrap">
-  <section class="sec2" style="margin-top:0">
+  <div class="gates" id="pkGates"></div>
+  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="both">좋은 기업×타이밍</button><button data-sub="cp">종합 선정</button><button data-sub="lt">장기 보유</button><button data-sub="diag">내 종목 진단</button><button data-sub="strat">전략 설명</button></nav>
+  <section class="sec2 psub" data-sub="both">
+    <div class="bar2"><h2>좋은 기업 × 좋은 타이밍</h2></div>
+    <p class="meta" style="margin:0 0 6px">Claude 종합 선정(고확률·추세 후보)과 장기 보유 추천에 함께 든 종목</p>
+    <div id="bothList"></div>
+  </section>
+  <section class="sec2 psub" data-sub="cp">
     <h2>시장 국면 · 신규 매수 스위치</h2>
     <div class="rgs" id="rgs"></div>
   </section>
-  <section class="sec2">
+  <section class="sec2 psub" data-sub="cp">
     <div class="bar2"><h2>Claude 종합 선정</h2><div class="seg" id="cpM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
     <ol class="steps" id="cpSteps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li></ol>
     <div id="rgWarn"></div>
@@ -612,26 +623,21 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <div id="hpInfo"></div>
     <div id="cpList"></div>
   </section>
-  <section class="sec2">
-    <div class="bar2"><h2>좋은 기업 × 좋은 타이밍</h2></div>
-    <p class="meta" style="margin:0 0 6px">Claude 종합 선정(고확률·추세 후보)과 장기 보유 추천에 함께 든 종목</p>
-    <div id="bothList"></div>
-  </section>
-  <section class="sec2">
+  <section class="sec2 psub" data-sub="lt">
     <div class="bar2"><h2>장기 보유 추천</h2><div class="seg" id="ltM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
     <div id="ltInfo"></div>
     <div class="seg" id="ltF" role="group" aria-label="등급" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:10px 0 6px"><button data-f="all">전체</button><button data-f="steady">꾸준한 성장</button><button data-f="recent">최근 개선</button></div>
     <div id="ltList"></div>
   </section>
-  <section class="sec2">
-    <h2>트레이딩 전략</h2>
-    <div class="stl" id="stl"></div>
-  </section>
-  <section class="sec2">
+  <section class="sec2 psub" data-sub="diag">
     <div class="bar2"><h2>내 보유 종목 진단</h2></div>
     <div id="myStr"></div>
   </section>
-  <p class="note">신호는 최근 3거래일 안에 조건이 새로 충족된 경우</p>
+  <section class="sec2 psub" data-sub="strat">
+    <h2>트레이딩 전략</h2>
+    <div class="stl" id="stl"></div>
+  </section>
+  <p class="note psub" data-sub="diag strat cp">신호는 최근 3거래일 안에 조건이 새로 충족된 경우</p>
 </div></main>
 </section>
 <section class="tab" id="tab-goal" hidden>
@@ -1251,6 +1257,12 @@ $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;
 new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
 /* picks tab: Claude composite pick + published trading rules on holdings */
+let PKS=ls.get('pk.sub')||'both';
+function pkSub(){document.querySelectorAll('#pkNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===PKS?'true':'false'));
+  document.querySelectorAll('#tab-pick .psub').forEach(el=>el.hidden=!el.dataset.sub.split(' ').includes(PKS))}
+$('#pkNav').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;PKS=b.dataset.sub;ls.set('pk.sub',PKS);pkSub();window.scrollTo({top:0})});
+pkSub();
+
 let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'hp';
 let FUND=null,LTM=ls.get('lt.m')||'us',LTF=ls.get('lt.f')||'all';
 let SG=null,F13=null,SCR=null,SCM=ls.get('sc.m')||'us',SCS=ls.get('sc.s')||'',SCD=ls.get('sc.d')||'buy',FV=ls.get('f.v')||'top',FM=ls.get('f.m')||'',PKL=0;
@@ -1279,6 +1291,7 @@ function renderPick(){
      const hs=r?r.hist.filter(v=>v!=null):[],W=140,Hh=36,X=i=>i/(Math.max(1,hs.length-1))*W,Y=v=>Hh-v/100*Hh;
      return `<div class="rg"><div class="h"><b>${t}</b><span class="gsw ${g.on?'on':'off'}"><i></i>${g.on?'매수 허용':'매수 중단'}</span></div><p class="rgtip" style="margin-top:8px"><b>${esc(g.rule)}</b><br>${val}<br>${esc(g.since.slice(2).replace(/-/g,'.'))}부터 ${g.on?'허용':'중단'}</p>${hs.length?`<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${hs.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg><p class="rgtip">참고: 200일선 위 종목 ${r.b200.toFixed(0)}%</p>`:''}</div>`};
    $('#rgs').innerHTML=card('us','미국')+card('kr','한국');
+   $('#pkGates').innerHTML=['us','kr'].map(m=>{const g=SCR&&SCR.m&&SCR.m[m]&&SCR.m[m].gate;return g?`<span class="gsw ${g.on?'on':'off'}"><i></i>${m==='us'?'미국':'한국'} ${g.on?'매수 허용':'매수 중단'}</span>`:''}).join('');
    const g=SCR&&SCR.m&&SCR.m[CPM]&&SCR.m[CPM].gate;
    $('#rgWarn').innerHTML=g&&!g.on?`<p class="rgwarn weak">⛔ ${CPM==='us'?'미국':'한국'} 신규 매수 중단 구간이에요 (${esc(g.rule)} 미충족). 과거 이 구간에 산 종목은 평균적으로 손실이었어요. 보유 종목은 손절선만 지켜 주세요.</p>`:'';}
   // Claude composite
