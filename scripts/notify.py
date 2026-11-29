@@ -153,12 +153,19 @@ def main():
         if old.get("closed") == day:
             continue
         cur = {"closed": day, "hp": {x["t"]: x["n"] for x in pk.get("hp", [])}, "tr": pk.get("allBuy", {})}
+        q = (fund.get("qual") or {}).get(m) or {}
+        if q:  # good company x good timing: in the composite and also on the long-term quality list
+            cur["both"] = {t: n for t, n in {**cur["tr"], **cur["hp"]}.items() if t in q}
         state["cp"][m] = cur
         if not old.get("closed"):
             continue  # first snapshot: store only
         g = gates.get(m) or {}
         lines = [f"📊 <b>{title} Claude 종합 선정</b> · {day[5:].replace('-', '/')} 종가" + (" · ⛔ 신규 매수 중단 중" if g.get("on") is False else "")]
-        for key, lab in (("hp", "고확률"), ("tr", "추세 후보")):
+        for key, lab in (("both", "좋은 기업×타이밍"), ("hp", "고확률"), ("tr", "추세 후보")):
+            if key not in cur:
+                continue
+            if key not in old:
+                continue  # first day with this list: no baseline yet
             a_, o_ = cur[key], old.get(key) or {}
             add = [f"{a_[t]}({t})" for t in a_ if t not in o_]
             out = [f"{o_[t]}({t})" for t in o_ if t not in a_]
@@ -166,10 +173,11 @@ def main():
                 lines.append(f"🟢 {lab} 편입 {len(add)}: " + ", ".join(add[:10]) + (" …" if len(add) > 10 else ""))
             if out:
                 lines.append(f"🔵 {lab} 제외 {len(out)}: " + ", ".join(out[:10]) + (" …" if len(out) > 10 else ""))
+        summary = (f"좋은 기업×타이밍 {len(cur['both'])} · " if "both" in cur else "") + f"고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}"
         if len(lines) == 1:
-            lines.append(f"변경 없음 · 고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}")
+            lines.append("변경 없음 · " + summary)
         else:
-            lines.append(f"현재 고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}")
+            lines.append("현재 " + summary)
         msgs.append("\n".join(lines))
     with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
