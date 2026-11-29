@@ -225,6 +225,7 @@ def main():
                                        "opCagr": m.get("opCagr"), "divStreak": m.get("divStreak"), "dpsCagr5": m.get("dpsCagr5"),
                                        "shChg": m.get("shChg"), "shYears": m.get("shYears"), "roe": m.get("roe"),
                                        "shy": shy, "dy": m.get("dy"), "op": m.get("op"), "fin": m.get("fin")})
+    qual = {mk: {z["t"]: z["n"] for z in lists[mk]} for mk in lists}  # every qualifying name, for monthly change alerts
     for mk in lists:
         lists[mk].sort(key=lambda z: (-z["steady"], -z["score"]))
         lists[mk] = lists[mk][:40]
@@ -233,7 +234,7 @@ def main():
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     with open(os.path.join(OUT, "data", "fund.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "coverage": cov, "universe": tot,
-                   "lists": lists, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+                   "lists": lists, "qual": qual, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
     for mk in lists:
         print("fund top", mk, [(z["t"], z["score"], z["steady"], z["chips"][:3]) for z in lists[mk][:6]])
     print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()})

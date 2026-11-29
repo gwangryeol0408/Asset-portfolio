@@ -63,6 +63,7 @@ def money(v, krw):
 def main():
     d = os.path.join(OUT, "data")
     sig, scr, mk, pf = load(f"{d}/signals.json"), load(f"{d}/screen.json"), load(f"{d}/market.json"), load("app/data/portfolio.json")
+    fund = load(f"{d}/fund.json")
     items, quotes = sig.get("items", {}), mk.get("quotes", {})
 
     picks = {}
@@ -105,7 +106,8 @@ def main():
     off = {m for m, g in gates.items() if g.get("on") is False}
     picks = {t: p for t, p in picks.items() if p["m"] not in off}
     hps = {t: p for t, p in hps.items() if p["m"] not in off}
-    state = {"picks": sorted(picks), "hp": sorted(hps), "gate": {m: g.get("on") for m, g in gates.items()}, "regime": {m: r.get("label") for m, r in regs.items()},
+    state = {"lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"),
+             "picks": sorted(picks), "hp": sorted(hps), "gate": {m: g.get("on") for m, g in gates.items()}, "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
     os.makedirs(d, exist_ok=True)
@@ -151,6 +153,29 @@ def main():
         if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
             icon = "🟢" if h["v"] == "buy" else "🔵"
             msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
+    # long-term list: compare once a month, after the first full data collection
+    month = today[:7]
+    lt_prev, lt_month = prev.get("lt"), prev.get("ltMonth")
+    cov, uv, qual = fund.get("coverage") or {}, fund.get("universe") or {}, fund.get("qual") or {}
+    ready = qual and all(uv.get(m) and cov.get(m, 0) >= uv[m] * 0.9 for m in ("us", "kr"))
+    if ready and (lt_prev is None or lt_month != month):
+        if lt_prev is not None:
+            for m, title in (("us", "미국"), ("kr", "한국")):
+                now, old = qual.get(m, {}), lt_prev.get(m, {})
+                add = [f"{now[t]} ({t})" for t in now if t not in old]
+                out = [f"{old[t]} ({t})" for t in old if t not in now]
+                if add or out:
+                    lines = [f"📘 <b>장기 보유 추천 · {title} 월간 변경</b>"]
+                    if add:
+                        lines.append("새로 편입: " + ", ".join(add[:15]) + (f" 외 {len(add) - 15}" if len(add) > 15 else ""))
+                    if out:
+                        lines.append("기준 미달로 제외: " + ", ".join(out[:15]) + (f" 외 {len(out) - 15}" if len(out) > 15 else ""))
+                    msgs.append("\n".join(lines))
+            if not any(m.startswith("📘") for m in msgs):
+                msgs.append(f"📘 <b>장기 보유 추천 월간 점검</b>\n변경 없음 · 미국 {len(qual.get('us', {}))}종목 · 한국 {len(qual.get('kr', {}))}종목")
+        state["lt"], state["ltMonth"] = qual, month
+        with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
     if msgs:
         send("\n\n".join(msgs))
     print("alerts", len(msgs))
