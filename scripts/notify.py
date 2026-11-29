@@ -152,7 +152,7 @@ def main():
         old = state["cp"].get(m) or {}
         if old.get("closed") == day:
             continue
-        cur = {"closed": day, "hp": {x["t"]: x["n"] for x in pk.get("hp", [])}, "tr": pk.get("allBuy", {})}
+        cur = {"closed": day, "hp": {x["t"]: x["n"] for x in pk.get("hp", [])}, "tr": pk.get("allBuy", {}), "ver": scr.get("ver")}
         q = (fund.get("qual") or {}).get(m) or {}
         if q:  # good company x good timing: in the composite and also on the long-term quality list
             cur["both"] = {t: n for t, n in {**cur["tr"], **cur["hp"]}.items() if t in q}
@@ -161,6 +161,8 @@ def main():
             continue  # first snapshot: store only
         g = gates.get(m) or {}
         lines = [f"📊 <b>{title} Claude 종합 선정</b> · {day[5:].replace('-', '/')} 종가" + (" · ⛔ 신규 매수 중단 중" if g.get("on") is False else "")]
+        if m == "kr" and scr.get("ver") and old.get("ver") != scr.get("ver"):
+            lines.append("🔧 기준 변경: 고확률·진입 신호에 거래량 확인(5일 평균 1.3배) 추가 — 오늘 제외는 기준 변경 영향일 수 있어요")
         for key, lab in (("both", "좋은 기업×타이밍"), ("hp", "고확률"), ("tr", "추세 후보")):
             if key not in cur:
                 continue

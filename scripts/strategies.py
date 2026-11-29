@@ -182,7 +182,22 @@ def evaluate(bars, mom_cut=None):
     r4 = lambda v: round(v, 4)
     lv = {"atr": r4(sum(tr) / 20), "ma50": r4(m50), "ma200": r4(m200), "low20": r4(min(lo[-21:-1]))}
     return {"px": round(c[-1], 4), "chg": round(chg, 2), "mom": None if mom is None else round(mom, 1),
-            "dd52": round((near - 1) * 100, 1), "lv": lv, "s": out}
+            "dd52": round((near - 1) * 100, 1), "lv": lv, "s": out, "vol": vol_stats(b)}
+
+
+def vol_stats(b):
+    """Volume read on the latest bar: rv5 = 5-day avg / prior 50-day avg, ud = up-day / down-day volume (50 days).
+    None when the series carries no volume."""
+    if len(b) < 60:
+        return None
+    v = [float(x[5] or 0) if len(x) > 5 else 0.0 for x in b]
+    base = sum(v[-55:-5]) / 50
+    if base <= 0 or v[-1] <= 0:
+        return None
+    up = sum(v[i] for i in range(len(b) - 50, len(b)) if b[i][4] > b[i - 1][4])
+    dn = sum(v[i] for i in range(len(b) - 50, len(b)) if b[i][4] < b[i - 1][4])
+    rv5 = sum(v[-5:]) / 5 / base
+    return {"rv5": round(rv5, 2), "rv1": round(v[-1] / base, 2), "ud": round(up / dn, 2) if dn else 3.0, "ok": rv5 >= 1.3}
 
 
 def mom_pct(mom, q):
@@ -232,7 +247,10 @@ HP_RULES = {
     "kr": {"mp": 80, "br": 60, "dd": -10, "trig": True},   # momentum top 20% near 52w high + fresh breakout/pullback
 }
 # long-run check 2008-2026 (app/data/picklong.json); the 2025-26 test alone showed 78% / 87%
-HP_STATS = {"us": {"win": 68, "mean": 0.9, "days": 13, "n": 1328}, "kr": {"win": 73, "mean": 0.4, "days": 9, "n": 564}}
+# KR adds a volume check (5-day avg volume >= 1.3 x the prior 50-day avg): app/data/pickvol.json,
+# 2007-2026 win 75% -> 81%, mean +0.8% -> +1.8%, better in both halves. Volume did not help the US rule.
+HP_STATS = {"us": {"win": 68, "mean": 0.9, "days": 13, "n": 1328}, "kr": {"win": 81, "mean": 1.8, "days": 7, "n": 209}}
+VOL_RULE = {"kr": 1.3}  # markets where a trend/high-prob entry needs volume confirmation
 
 
 def high_prob(ev, q, breadth, market):
@@ -254,5 +272,7 @@ def high_prob(ev, q, breadth, market):
     if r.get("trig") and not (brk or pull):
         return False
     if r.get("ext") is not None and (ev["px"] / lv["ma50"] - 1) * 100 > r["ext"]:
+        return False
+    if market in VOL_RULE and not (ev.get("vol") or {}).get("ok"):
         return False
     return True

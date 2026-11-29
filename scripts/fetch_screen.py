@@ -13,7 +13,8 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-from strategies import STRATEGIES, HP_STATS, composite, evaluate, high_prob  # noqa: E402
+SCAN_VER = 2  # 2: KR volume confirmation (app/data/pickvol.json)
+from strategies import STRATEGIES, HP_STATS, VOL_RULE, composite, evaluate, high_prob  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
@@ -90,7 +91,8 @@ def download(items):
             try:
                 d = df[s] if len(chunk) > 1 else df
                 d = d.dropna(subset=["Close"])
-                bars[by_y[s]] = [[int(ix.timestamp()), float(r["Open"]), float(r["High"]), float(r["Low"]), float(r["Close"]), 0]
+                bars[by_y[s]] = [[int(ix.timestamp()), float(r["Open"]), float(r["High"]), float(r["Low"]), float(r["Close"]),
+                                  float(r["Volume"]) if r["Volume"] == r["Volume"] else 0.0]
                                  for ix, r in d.iterrows()]
             except Exception:
                 pass
@@ -216,7 +218,14 @@ def scan(items, bars, market="us"):
             pick["hp"].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": px, "chg": ev["chg"], "lv": ev["lv"],
                                "tp": round(px * 1.05, 4), "sl": round(px - 3 * atr, 4), "why": cp["why"] or [],
                                "tim": [x for x in ("turtle", "hi52", "sepa", "rsi2") if ev["s"][x]["trig"] == "buy"],
-                               "score": cp.get("score", 0), "mp": cp.get("mp")})
+                               "score": cp.get("score", 0), "mp": cp.get("mp"), "vol": ev.get("vol")})
+        vo = ev.get("vol") or {}
+        if cp["v"] == "buy":
+            if vo.get("ok"):
+                cp["why"] = cp["why"] + [f"거래량 동반 (5일 평균 {vo['rv5']:.1f}배)"]
+            elif cp["tier"] == 3 and market in VOL_RULE:  # KR: entry waits for volume (pickvol.json)
+                cp["tier"] = 2
+                cp["why"] = cp["why"] + ["거래량 확인 대기"]
         if cp["v"] in ("buy", "sell"):
             pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], "lv": ev["lv"], **cp})
     pick["allBuy"] = {z["t"]: z["n"] for z in pick["buy"]}  # every trend candidate, before the top-30 cut
@@ -260,12 +269,12 @@ def main():
         new_close = [mk for mk, d in closed.items() if d and d > ((prev.get("m", {}).get(mk) or {}).get("closed") or "")]
         if new_close:
             print("new close", {mk: closed[mk] for mk in new_close}, "-> rescan")
-        if not new_close and age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()):
+        if not new_close and age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()) and prev.get("ver") == SCAN_VER:
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return
     us, kr = universes()
-    data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "strategies": STRATEGIES, "m": {}}
+    data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "strategies": STRATEGIES, "m": {}, "ver": SCAN_VER}
     for key, items in (("us", us), ("kr", kr)):
         if not items:
             if prev and key in prev.get("m", {}):
