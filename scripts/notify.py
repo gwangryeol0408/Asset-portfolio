@@ -205,8 +205,16 @@ def main():
         state["lt"], state["ltMonth"] = qual, month
         with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False)
-    if msgs:
-        send("\n\n".join(msgs))
+    # Telegram caps one message at 4,096 characters: pack alerts into chunks under that, ~1 s apart
+    chunk = ""
+    for m_ in msgs:
+        if chunk and len(chunk) + len(m_) + 2 > 3900:
+            send(chunk)
+            time.sleep(1.1)
+            chunk = ""
+        chunk = (chunk + "\n\n" + m_) if chunk else m_[:3900]
+    if chunk:
+        send(chunk)
     print("alerts", len(msgs))
 
 
