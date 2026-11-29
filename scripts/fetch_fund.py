@@ -243,6 +243,15 @@ def main():
             print("fund debug", k, m.get("n"), {x: m.get(x) for x in ("fin", "opUp", "opN", "opCagr", "divStreak", "shChg", "fcfPos", "fcfN", "roe", "score", "err")},
                   "qualified" if k in qual.get(m.get("m"), {}) else "not qualified")
     print("fund qualified", {mk: len(v) for mk, v in qual.items()})
+    try:
+        with open(os.path.join(OUT, "data", "screen.json"), encoding="utf-8") as f:
+            scr = json.load(f)
+        for mk in ("us", "kr"):
+            pk = (scr.get("m", {}).get(mk) or {}).get("pick") or {}
+            names = set(pk.get("allBuy", {})) | {x["t"] for x in pk.get("hp", [])}
+            print("fund overlap", mk, [(t, qual[mk][t]) for t in names if t in qual.get(mk, {})])
+    except Exception as e:
+        print("overlap log failed:", e)
     print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()})
 
 

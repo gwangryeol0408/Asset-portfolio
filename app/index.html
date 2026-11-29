@@ -613,6 +613,11 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <div id="cpList"></div>
   </section>
   <section class="sec2">
+    <div class="bar2"><h2>좋은 기업 × 좋은 타이밍</h2></div>
+    <p class="meta" style="margin:0 0 6px">Claude 종합 선정(고확률·추세 후보)과 장기 보유 추천에 함께 든 종목</p>
+    <div id="bothList"></div>
+  </section>
+  <section class="sec2">
     <div class="bar2"><h2>장기 보유 추천</h2><div class="seg" id="ltM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
     <div id="ltInfo"></div>
     <div class="seg" id="ltF" role="group" aria-label="등급" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:10px 0 6px"><button data-f="all">전체</button><button data-f="steady">꾸준한 성장</button><button data-f="recent">최근 개선</button></div>
@@ -1291,6 +1296,14 @@ function renderPick(){
    else if(CPD==='hp'){const H=(pk&&pk.hp)||[];
      $('#cpList').innerHTML=!pk?'<p class="note">다음 스캔 후 채워져요.</p>':H.length?H.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}${x.mp!=null?` · 모멘텀 상위 ${Math.max(1,Math.round(100-x.mp))}%`:''}</small></div><div class="px"><span class="tier t3b">고확률</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.tim.map(k=>`<span class="p">${esc(SN[k]||k)}</span>`).join('')}</div><div class="lvs"><div><small>목표가 (익절)</small><span class="lvv"><i class="up">${pf(x.tp)}</i><small>+5.0%</small></span></div><div><small>손절가 (3×ATR)</small><span class="lvv"><i>${pf(x.sl)}</i><small>${((x.sl/x.px-1)*100).toFixed(1)}%</small></span></div><div><small>최대 보유</small><span class="lvv"><i>6개월</i><small>미도달 시 정리</small></span></div></div></div>`).join(''):'<p class="note">지금은 조건을 모두 만족한 종목이 없어요. 시장 국면이 강세일 때 주로 나와요.</p>';}
    else $('#cpList').innerHTML=!pk?'<p class="note">시장 스캔 후 채워져요. 다음 갱신을 기다려 주세요.</p>':L.length?L.slice(0,20).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my0.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.tier===3?(b?'t3b':'t3s'):(b?'t2b':'t2s')}">${x.tier===3?(b?'진입 신호':'이탈 신호'):(b?'조건 충족 · 대기':'약세 지속')}</span><div class="n" style="margin-top:4px">${pf(x.px)} <span class="${x.chg>=0?'up':'down'}">${x.chg>=0?'+':''}${x.chg.toFixed(1)}%</span></div></div></div><div class="chips">${x.why.map(w=>`<span>${esc(w)}</span>`).join('')}${x.tim.map(k=>`<span class="${b?'p':'m'}">${esc(SN[k]||k)} ${b?'매수':'매도'}</span>`).join('')}</div>${b&&x.lv?lvRow(x.px,stopLv(x.px,x.lv,kr),pf):''}</div>`).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>'}
+  // overlap: Claude composite (high-prob + all trend candidates) x long-term quality list
+  {const my2=myTks(),rows=[];
+   for(const[m,title]of[['us','미국'],['kr','한국']]){const sm=SCR&&SCR.m&&SCR.m[m],pk=sm&&sm.pick,q=FUND&&FUND.qual&&FUND.qual[m];if(!pk||!q)continue;
+     const hp=new Set((pk.hp||[]).map(x=>x.t)),tr=pk.allBuy||Object.fromEntries((pk.buy||[]).map(x=>[x.t,x.n])),bx=Object.fromEntries((pk.buy||[]).concat(pk.hp||[]).map(x=>[x.t,x]));
+     const L=[...new Set([...hp,...Object.keys(tr)])].filter(t=>q[t]).map(t=>{const f=(FUND.items||{})[t]||{},lt=(FUND.lists[m]||[]).find(z=>z.t===t);return {t,n:q[t],m,hp:hp.has(t),b:bx[t],f,steady:lt&&lt.steady}}).sort((a,b)=>(b.hp-a.hp)||((b.f.score||0)-(a.f.score||0)));
+     if(L.length)rows.push(`<p class="meta" style="margin:10px 0 2px"><b>${title}</b> ${L.length}종목${sm.gate&&sm.gate.on===false?' · ⛔ 신규 매수 중단 중':''}</p>`+L.map(x=>{const kr=m==='kr',pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
+       return `<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my2.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)}${x.f.score!=null?` · 재무 ${x.f.score}점`:''}</small></div><div class="px"><span class="tier ${x.hp?'t3b':'t2b'}">${x.hp?'고확률':x.b&&x.b.tier===3?'진입 신호':'추세 후보'}</span><div class="n" style="margin-top:4px">${x.b?`${pf(x.b.px)} <span class="${x.b.chg>=0?'up':'down'}">${x.b.chg>=0?'+':''}${x.b.chg.toFixed(1)}%</span>`:''}</div></div></div><div class="chips">${x.steady?'<span class="p">꾸준한 성장</span>':''}${(x.f.chips||[]).slice(0,4).map(c=>`<span>${esc(c)}</span>`).join('')}</div>${x.b&&x.b.lv&&!x.hp?lvRow(x.b.px,stopLv(x.b.px,x.b.lv,kr),pf):''}</div>`}).join(''))}
+   $('#bothList').innerHTML=!(SCR&&FUND)?'<p class="note">데이터를 불러오는 중이에요.</p>':rows.length?rows.join(''):'<p class="note">지금은 두 목록에 함께 든 종목이 없어요.</p>';}
   // long-term holdings from annual financial statements (data/fund.json)
   {document.querySelectorAll('#ltM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===LTM?'true':'false'));
    document.querySelectorAll('#ltF button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===LTF?'true':'false'));
