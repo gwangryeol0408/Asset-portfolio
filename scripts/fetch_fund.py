@@ -237,6 +237,12 @@ def main():
                    "lists": lists, "qual": qual, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
     for mk in lists:
         print("fund top", mk, [(z["t"], z["score"], z["steady"], z["chips"][:3]) for z in lists[mk][:6]])
+    for k in os.environ.get("FUND_DEBUG", "086790,055550,105560,005930").split(","):
+        m = items.get(k)
+        if m:
+            print("fund debug", k, m.get("n"), {x: m.get(x) for x in ("fin", "opUp", "opN", "opCagr", "divStreak", "shChg", "fcfPos", "fcfN", "roe", "score", "err")},
+                  "qualified" if k in qual.get(m.get("m"), {}) else "not qualified")
+    print("fund qualified", {mk: len(v) for mk, v in qual.items()})
     print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()})
 
 
