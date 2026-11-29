@@ -99,7 +99,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 4px}
 .kpis div{background:var(--panel);border-radius:10px;padding:10px 12px}.kpis span{display:block;font-size:12px;color:var(--mute)}.kpis b{font-size:17px}
 #rptBody h4{margin:18px 0 6px;font-size:15px}
-.rlist div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.rlist small{font-size:12px;margin-left:4px}
+.rlist div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.rlist span{min-width:0;flex:1}.rlist b{flex-shrink:0;text-align:right}.rlist span small{display:block;margin:1px 0 0;color:var(--mute);font-weight:400}.rlist small{font-size:12px;margin-left:4px}
 #rptText{min-height:220px;font-family:"Noto Sans KR",sans-serif;font-size:14px}#rptNote{min-height:110px;font-family:"Noto Sans KR",sans-serif}
 .evadd{margin-top:10px}
 /* watchlist */
@@ -1133,9 +1133,9 @@ function renderSummary(){if(typeof SG!=='undefined'&&SG&&!$('#tab-pick').hidden)
    parts.forEach(p=>{const da=HT?p.v/HT*2*Math.PI:0;if(da<=0)return;const a1=a0+da;const s0=a0+gap/2,s1=Math.max(s0+.001,a1-gap/2),lg=s1-s0>Math.PI?1:0,P=(rr,a)=>`${(cx+rr*Math.cos(a)).toFixed(2)} ${(cy+rr*Math.sin(a)).toFixed(2)}`;
      arcs+=da>=2*Math.PI-1e-6?`<circle cx="${cx}" cy="${cy}" r="${(R+r0)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r0}"/>`:`<path d="M${P(R,s0)}A${R} ${R} 0 ${lg} 1 ${P(R,s1)}L${P(r0,s1)}A${r0} ${r0} 0 ${lg} 0 ${P(r0,s0)}Z" fill="${p.c}"${p.tk?` data-tk="${esc(p.tk)}"`:''}/>`;a0=a1});
    $('#donut').hidden=!G.length;$('#donut').innerHTML=`<svg viewBox="0 0 150 150" role="img" aria-label="종목 비중">${arcs}<text class="ctr" x="75" y="69" text-anchor="middle">보유 종목</text><text class="ctv" x="75" y="88" text-anchor="middle">${esc(man(HT))}</text></svg><ul>${parts.map(p=>`<li${p.tk?` data-tk="${esc(p.tk)}"`:''}><i style="background:${p.c}"></i><span>${esc(p.n)}<small>${esc(man(p.v))}</small></span><b class="n">${HT?(p.v/HT*100).toFixed(1):'0.0'}%</b></li>`).join('')}</ul>`}
-  $('#tbl').innerHTML='<thead><tr><th>종목</th><th>평가액</th><th>비중</th><th>수익률</th></tr></thead><tbody>'+G.map(x=>{const rt=x.cost?(x.val-x.cost)/x.cost*100:0;
+  $('#tbl').innerHTML='<thead><tr><th>종목</th><th>평가액 · 비중</th><th>수익률</th></tr></thead><tbody>'+G.map(x=>{const rt=x.cost?(x.val-x.cost)/x.cost*100:0;
     const mm=(D.memos||{})[x.tk];
-    return `<tr data-tk="${esc(x.tk)}"><td><b>${esc(x.name)}</b><small>${esc(x.tk)} · ${esc(money(x.price,x.cur))}</small>${[...x.acc].map(a=>`<span class="tag">${esc(a)}</span>`).join('')}${mm?`<span class="memo">메모: ${esc(mm.text.split('\n')[0])}</span>`:''}</td><td class="n">${won(x.val)}<small>${esc(String(+x.qty.toFixed(6)))}주</small></td><td class="n">${T?(x.val/T*100).toFixed(1):'0.0'}%</td><td class="n ${sgn(rt)}">${pct(rt)}<small class="${sgn(rt)}">${x.val-x.cost>=0?'+':'−'}${man(Math.abs(x.val-x.cost))}</small></td></tr>`}).join('')+'</tbody>';
+    return `<tr data-tk="${esc(x.tk)}"><td><b>${esc(x.name)}</b><small>${esc(x.tk)} · ${esc(money(x.price,x.cur))}</small>${[...x.acc].map(a=>`<span class="tag">${esc(a)}</span>`).join('')}${mm?`<span class="memo">메모: ${esc(mm.text.split('\n')[0])}</span>`:''}</td><td class="n">${won(x.val)}<small>${T?(x.val/T*100).toFixed(1):'0.0'}% · ${esc(String(+x.qty.toFixed(4)))}주</small></td><td class="n ${sgn(rt)}">${pct(rt)}<small class="${sgn(rt)}">${x.val-x.cost>=0?'+':'−'}${man(Math.abs(x.val-x.cost))}</small></td></tr>`}).join('')+'</tbody>';
 }
 let ACCM=ls.get('acc.mode')||'broker';
 const accLabel=h=>h.sub?`${String(h.acct||'').replace('증권','')} ${h.sub}`:(h.acct||'기타');
@@ -1367,7 +1367,7 @@ function renderGoal(){if($('#tab-goal').hidden)return;const g=goalIn(),Y=30,N=15
     snap(m)}
   const rm=Array.from(reached).map(v=>v<0?1e9:v).sort((a,b)=>a-b),yr=m=>m>=1e9?'30년+':(m/12).toFixed(1)+'년';
   const p=y=>(Array.from(reached).filter(v=>v>=0&&v<=y*12).length/N*100).toFixed(0);
-  $('#gRes').innerHTML=g.now>=g.tgt?'<div style="grid-column:1/-1"><b>이미 목표 금액을 넘었어요</b></div>':`<div><small>목표 도달 (중간)</small><b>${yr(rm[Math.floor(N*.5)])}</b></div><div><small>보수적 (하위 10%)</small><b>${yr(rm[Math.floor(N*.9)])}</b></div><div><small>낙관 (상위 10%)</small><b>${yr(rm[Math.floor(N*.1)])}</b></div>`;
+  $('#gRes').innerHTML=g.now>=g.tgt?'<div style="grid-column:1/-1"><b>이미 목표 금액을 넘었어요</b></div>':`<div><small>목표 도달 (중간)</small><b>${yr(rm[Math.floor(N*.5)])}</b></div><div><small>보수적 (P10)</small><b>${yr(rm[Math.floor(N*.9)])}</b></div><div><small>낙관적 (P90)</small><b>${yr(rm[Math.floor(N*.1)])}</b></div>`;
   const svg=$('#gSvg'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   let yrs=Math.min(Y,Math.max(5,Math.ceil((rm[Math.floor(N*.9)]<1e9?rm[Math.floor(N*.9)]:Y*12)/12)+2));const M_=yrs*12,Q=qs.slice(0,M_+1);
   const hi=Math.max(g.tgt*1.15,...Q.map(q=>q[1]*1.05)),L=4,Rr=52,T=8,B=20,pw=W-L-Rr,ph=H-T-B,X=m=>L+m/M_*pw,Yv=v=>T+(1-Math.min(v,hi)/hi)*ph,f=v=>v.toFixed(1);
@@ -1402,8 +1402,8 @@ async function renderRisk(){if($('#tab-goal').hidden||!SNAP)return;const T=SNAP.
   $('#rkC').innerHTML=row('가장 큰 종목',G[0]?`${esc(G[0].n)} ${(w[0]*100).toFixed(1)}%`:'—')+row('상위 3종목 합계',(w.slice(0,3).reduce((a,x)=>a+x,0)*100).toFixed(1)+'%')+row('실질 분산 종목 수',hhi?(1/hhi).toFixed(1)+'개':'—')+row('달러 자산 (환율 직접 영향)',(usd/T*100).toFixed(1)+'%')+row('원화 상장 해외 ETF',(usEtf/T*100).toFixed(1)+'%');
   // stress scenarios
   const kr=R2.filter(r=>(r.cls||'stock')==='stock'&&r.reg!=='US').reduce((a,r)=>a+r.val,0),us=R2.filter(r=>(r.cls||'stock')==='stock'&&r.reg==='US').reduce((a,r)=>a+r.val,0),btc=(SNAP.cls.btc||0),gold=(SNAP.cls.gold||0);
-  const sc=(k,v)=>`<div><span>${k}</span><b class="n down">−${man(Math.abs(v))}원 <small>(${(v/T*100).toFixed(1)}%)</small></b></div>`;
-  $('#rkS').innerHTML=sc('미국 주식 −20%',us*0.2*(beta?Math.max(0.8,Math.min(1.5,beta)):1))+sc('한국 주식 −20%',kr*0.2)+sc('원/달러 환율 −10%',usd*0.1+usEtf*0.1)+sc('비트코인 −50%',btc*0.5)+sc('2022년형 하락 (주식 −25%, 비트코인 −65%, 금 −5%)',(us+kr)*0.25+btc*0.65+gold*0.05);
+  const sc=(k,v)=>`<div><span>${k}</span><b class="n down">−${man(Math.abs(v))}원<small style="display:block;margin:0">${(v/T*100).toFixed(1)}%</small></b></div>`;
+  $('#rkS').innerHTML=sc('미국 주식 −20%',us*0.2*(beta?Math.max(0.8,Math.min(1.5,beta)):1))+sc('한국 주식 −20%',kr*0.2)+sc('원/달러 환율 −10%',usd*0.1+usEtf*0.1)+sc('비트코인 −50%',btc*0.5)+sc('2022년형 복합 하락<small>주식 −25% · 비트코인 −65% · 금 −5%</small>',(us+kr)*0.25+btc*0.65+gold*0.05);
   // correlations among the largest holdings
   const top=Object.entries(g).sort((a,b)=>b[1].v-a[1].v).slice(0,8),ser={};
   await Promise.all(top.map(async([tk])=>{const h=await loadHist('q_'+tk);if(h&&h.d1)ser[tk]=Object.fromEntries(h.d1.slice(-260).map(b=>[new Date(b[0]*1e3).toISOString().slice(0,10),b[4]]))}));
