@@ -219,11 +219,27 @@ def scan(items, bars, market="us"):
                                "score": cp.get("score", 0), "mp": cp.get("mp")})
         if cp["v"] in ("buy", "sell"):
             pick[cp["v"]].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": ev["px"], "chg": ev["chg"], "lv": ev["lv"], **cp})
+    pick["allBuy"] = {z["t"]: z["n"] for z in pick["buy"]}  # every trend candidate, before the top-30 cut
     for sd in ("buy", "sell"):
         pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
         pick[sd] = pick[sd][:30]
     pick["hp"].sort(key=lambda z: -(z["mp"] or 0))
     return {"hpStats": HP_STATS.get(market), "n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick, "regime": rg}
+
+
+def closed_day(market):
+    """Latest daily bar of the market index whose session has closed (KR 16:00 KST, US 16:30 ET)."""
+    import yfinance as yf
+    from datetime import timedelta
+    df = yf.download(GATE[market][0], period="10d", interval="1d", progress=False)
+    days = [ix.date() for ix in df.dropna(how="all").index]
+    now = datetime.now(timezone.utc)
+    for d in reversed(days):
+        close_utc = (datetime(d.year, d.month, d.day, 7, 0, tzinfo=timezone.utc) if market == "kr"
+                     else datetime(d.year, d.month, d.day, 21, 30, tzinfo=timezone.utc))
+        if now >= close_utc + timedelta(minutes=20):
+            return d.isoformat()
+    return None
 
 
 def main():
@@ -235,7 +251,16 @@ def main():
             print("no previous screen.json:", e)
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
-        if age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()):
+        closed = {}
+        for mk in ("us", "kr"):
+            try:
+                closed[mk] = closed_day(mk)
+            except Exception as e:
+                print("closed day failed:", e)
+        new_close = [mk for mk, d in closed.items() if d and d > ((prev.get("m", {}).get(mk) or {}).get("closed") or "")]
+        if new_close:
+            print("new close", {mk: closed[mk] for mk in new_close}, "-> rescan")
+        if not new_close and age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()):
             print(f"screen fresh ({age:.1f}h), carried over")
             write(prev)
             return
@@ -249,6 +274,10 @@ def main():
         bars = download(items)
         print(key, "bars", len(bars))
         data["m"][key] = scan(items, bars, key)
+        try:
+            data["m"][key]["closed"] = closed_day(key)
+        except Exception:
+            data["m"][key]["closed"] = ((prev or {}).get("m", {}).get(key) or {}).get("closed")
         try:
             data["m"][key]["gate"] = gate(key)
         except Exception as e:

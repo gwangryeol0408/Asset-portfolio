@@ -106,7 +106,7 @@ def main():
     off = {m for m, g in gates.items() if g.get("on") is False}
     picks = {t: p for t, p in picks.items() if p["m"] not in off}
     hps = {t: p for t, p in hps.items() if p["m"] not in off}
-    state = {"lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"),
+    state = {"lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"), "cp": (prev or {}).get("cp") or {},
              "picks": sorted(picks), "hp": sorted(hps), "gate": {m: g.get("on") for m, g in gates.items()}, "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
@@ -135,16 +135,6 @@ def main():
             mk_ = "미국" if m == "us" else "한국"
             tip = {"strong": "신규 매수 정상 진행", "neutral": "선별 매수 · 비중 줄이기", "weak": "신규 매수 보류 · 손절선 엄수"}[now]
             msgs.append(f"{'🟢' if now == 'strong' else '🔵' if now == 'weak' else '⚪'} <b>{mk_} 시장 국면 {RG[old]} → {RG[now]}</b>\n200일선 위 종목 {r.get('b200')}% · {tip}")
-    for t in [t for t in hps if t not in set(prev.get("hp", []))][:10]:
-        p = hps[t]
-        krw = p["m"] == "kr"
-        msgs.append(f"⭐ <b>고확률 매수</b> {p['n']} ({t})\n현재 {money(p['px'], krw)} · 목표 {money(p['tp'], krw)} (+5%) · 손절 {money(p['sl'], krw)}")
-    new = [t for t in picks if t not in set(prev.get("picks", [])) and t not in hps]
-    for t in new[:10]:
-        p = picks[t]
-        krw = p["m"] == "kr"
-        s0 = (p["px"] - (3 if krw else 4) * p["lv"]["atr"]) if p.get("lv") else None
-        msgs.append(f"🟢 <b>진입 신호</b> {p['n']} ({t})\n현재 {money(p['px'], krw)}" + (f" · 처음 손절 {money(s0, krw)}" if s0 else ""))
     for t, h in hold.items():
         old = ph.get(t, {})
         if RANK[h["st"]] > mx.get(t, 0) and RANK[h["st"]] > RANK.get(old.get("st", "ok"), 0):
@@ -153,6 +143,37 @@ def main():
         if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
             icon = "🟢" if h["v"] == "buy" else "🔵"
             msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
+    # Claude composite: once per market close, list names that entered or left (high-prob + trend candidates)
+    for m, title in (("us", "미국"), ("kr", "한국")):
+        sm = scr.get("m", {}).get(m) or {}
+        day, pk = sm.get("closed"), sm.get("pick") or {}
+        if not day or "allBuy" not in pk:
+            continue
+        old = state["cp"].get(m) or {}
+        if old.get("closed") == day:
+            continue
+        cur = {"closed": day, "hp": {x["t"]: x["n"] for x in pk.get("hp", [])}, "tr": pk.get("allBuy", {})}
+        state["cp"][m] = cur
+        if not old.get("closed"):
+            continue  # first snapshot: store only
+        g = gates.get(m) or {}
+        lines = [f"📊 <b>{title} Claude 종합 선정</b> · {day[5:].replace('-', '/')} 종가" + (" · ⛔ 신규 매수 중단 중" if g.get("on") is False else "")]
+        for key, lab in (("hp", "고확률"), ("tr", "추세 후보")):
+            a_, o_ = cur[key], old.get(key) or {}
+            add = [f"{a_[t]}({t})" for t in a_ if t not in o_]
+            out = [f"{o_[t]}({t})" for t in o_ if t not in a_]
+            if add:
+                lines.append(f"🟢 {lab} 편입 {len(add)}: " + ", ".join(add[:10]) + (" …" if len(add) > 10 else ""))
+            if out:
+                lines.append(f"🔵 {lab} 제외 {len(out)}: " + ", ".join(out[:10]) + (" …" if len(out) > 10 else ""))
+        if len(lines) == 1:
+            lines.append(f"변경 없음 · 고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}")
+        else:
+            lines.append(f"현재 고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}")
+        msgs.append("\n".join(lines))
+    with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False)
+
     # long-term list: compare once a month, after the first full data collection
     month = today[:7]
     lt_prev, lt_month = prev.get("lt"), prev.get("ltMonth")
