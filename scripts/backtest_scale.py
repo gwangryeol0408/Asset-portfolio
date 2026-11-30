@@ -45,7 +45,12 @@ LEGS = {  # name: [(fraction, level), ...]  (fractions of the original position;
     "3단계 · ATR 1.5 / 2.5 / 3.5배": [(1 / 3, "a1.5"), (1 / 3, "a2.5"), (1 / 3, "a3.5")],
     "3단계 · ATR 2 / 3 / 4배": [(1 / 3, "a2"), (1 / 3, "a3"), (1 / 3, "a4")],
     "3단계 · −5% / ATR 2배 / 현재 손절": [(1 / 3, "p5"), (1 / 3, "a2"), (1 / 3, None)],
+    "3단계 · −5% / −8% / −12% · 매도선 없음": [(1 / 3, "p5"), (1 / 3, "p8"), (1 / 3, "p12")],
+    "3단계 · −5% / −8% / −12% · 매도선 없음 · 고점 대비 −20% 정리": [(1 / 3, "p5"), (1 / 3, "p8"), (1 / 3, "p12")],
 }
+ONLY = os.environ.get("SCALE_ONLY")  # comma list of variant names to run (quick checks)
+if ONLY:
+    LEGS = {k: v for k, v in LEGS.items() if k in ONLY.split("|") or k == "단일 · 현재 방식"}
 BASES = {  # production rules per (market, entry); 'sl' = ATR multiple of the current single stop
     ("us", "trend"): {"h": 252, "sl": 4, "tr": 200},
     ("kr", "trend"): {"h": G.MAXH, "sl": 3, "tr": 50},
@@ -72,7 +77,7 @@ def simulate_staged(b, cs, i, atr, rule):
         return None
     stops = sorted([(level(e, atr, spec, base), fr) for fr, spec in legs], key=lambda z: -z[0])
     tp = e * (1 + base["tp"] / 100) if base.get("tp") else None
-    left, pnl = 1.0, 0.0
+    left, pnl, peak = 1.0, 0.0, e
     end = i + h
     for j in range(i + 1, end + 1):
         o, hi, lo, c = b[j][1], b[j][2], b[j][3], b[j][4]
@@ -85,6 +90,10 @@ def simulate_staged(b, cs, i, atr, rule):
                 return pnl * 100, j - i
         if tp and hi >= tp:
             return (pnl + left * (max(tp, o) / e - 1)) * 100, j - i
+        if base.get("dd"):
+            peak = max(peak, hi)
+            if c < peak * (1 - base["dd"] / 100):
+                return (pnl + left * (c / e - 1)) * 100, j - i
         if base.get("tr") and j >= base["tr"]:
             m = (cs[j + 1] - cs[j + 1 - base["tr"]]) / base["tr"]
             if c < m:
@@ -98,7 +107,14 @@ def main():
     G._simulate = G.simulate
     G.simulate = simulate_staged
     for key, items in (("us", us), ("kr", kr)):
-        G.EXITS = [(f"{en}|{name}", {"base": BASES[(key, en)], "legs": legs}) for en in ("trend", "hp") for name, legs in LEGS.items()]
+        def base_for(en, name):
+            b = dict(BASES[(key, en)])
+            if "매도선 없음" in name:
+                b.pop("tr", None)
+            if "고점 대비" in name:
+                b["dd"] = 20
+            return b
+        G.EXITS = [(f"{en}|{name}", {"base": base_for(en, name), "legs": legs}) for en in ("trend", "hp") for name, legs in LEGS.items()]
         px = RG.series(RG.IDX[key])
         fl = RG.features(px)
         fk = sorted(fl)
@@ -137,7 +153,7 @@ def main():
                       {h: (z and (z["win"], z["mean"])) for h, z in r["halves"].items()})
             res[en] = rows
         out[key] = res
-    with open("app/data/pickscale.json", "w", encoding="utf-8") as f:
+    with open("app/data/pickscale.json" if not ONLY else "app/data/pickscale_line.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
 
