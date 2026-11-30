@@ -130,6 +130,8 @@ def main():
             krw = src.get("cur") == "KRW" or (len(x["tk"]) == 6 and x["tk"][0].isdigit())
             gap = (px / lvl - 1) * 100
             lab = x.get("lab") or "가격선"
+            if not x.get("name") or x.get("name") == x["tk"]:  # older lines carry only the code
+                x["name"] = (lots.get(x["tk"]) or {}).get("n") or (items.get(x["tk"]) or {}).get("n") or x["tk"]
             fm = (lambda v: money(v, krw)) if x.get("kind") == "q" else (lambda v: f"{v:,.2f}")
             ln_msgs.append(f"{'🔺' if side > 0 else '🔻'} <b>{x.get('name') or x['tk']}</b> {lab} {fm(lvl)} "
                            f"{'돌파' if side > 0 else '이탈'}\n현재 {fm(px)} ({gap:+.1f}%)")
