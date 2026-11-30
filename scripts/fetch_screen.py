@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-SCAN_VER = 4  # 2: KR volume confirmation (app/data/pickvol.json); 3: KR universe fixed to real market-cap ranking
+SCAN_VER = 5  # 2: KR volume confirmation (app/data/pickvol.json); 3: KR universe fixed to real market-cap ranking
 from strategies import STRATEGIES, HP_STATS, VOL_RULE, composite, evaluate, high_prob  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"

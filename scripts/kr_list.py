@@ -50,7 +50,7 @@ def _load_cache():
                 d = json.loads(urllib.request.urlopen(f"{PREV}/kr_rank.json?t={int(time.time())}", timeout=20).read())
             else:
                 continue
-            if _age_h(d.get("updated", "")) < MAX_AGE_H and all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
+            if d.get("v") == 2 and _age_h(d.get("updated", "")) < MAX_AGE_H and all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
                 if src == "prev":
                     _save(d)
                 return d
@@ -89,9 +89,33 @@ def _yahoo_close(syms):
     return px
 
 
+def _verify(rows, suf, n):
+    """Cross-check the top names against Yahoo's own market cap; a stale or unadjusted close
+    (e.g. after a share consolidation) can push a small company to the top."""
+    import yfinance as yf
+    from concurrent.futures import ThreadPoolExecutor
+
+    def cap(code):
+        try:
+            return _fin(yf.Ticker(code + suf).fast_info["market_cap"])
+        except Exception:
+            return None
+    head = rows[:n]
+    with ThreadPoolExecutor(8) as ex:
+        caps = list(ex.map(lambda x: cap(x[0]), head))
+    fixed = 0
+    for x, c in zip(head, caps):
+        if c and not (1 / 3 < x[2] / c < 3):
+            print(f"kr_rank fix {x[1]}: {x[2]:.3g} -> {c:.3g}")
+            x[2], fixed = c, fixed + 1
+    rows.sort(key=lambda x: -x[2])
+    print(f"kr_rank verified top {len(head)}, fixed {fixed}")
+    return rows
+
+
 def _build():
     import FinanceDataReader as fdr
-    out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "v": 2}
     for market, suf in (("KOSPI", ".KS"), ("KOSDAQ", ".KQ")):
         df = fdr.StockListing(market)
         rows = []
@@ -109,6 +133,8 @@ def _build():
             src = "KRX marcap"
         rows = [x[:3] for x in rows if x[2]]
         rows.sort(key=lambda x: -x[2])
+        if src != "KRX marcap":
+            rows = _verify(rows, suf, 300 if market == "KOSPI" else 220)
         print(f"kr_rank {market}: {len(rows)} ranked via {src}; top {[x[1] for x in rows[:5]]}")
         out[market] = rows
     return out
