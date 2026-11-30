@@ -114,15 +114,32 @@ def _pick(rows, key):
     return None
 
 
+FIN_IDS = ("ifrs-full_DepositsFromCustomers", "ifrs-full_InsuranceContractsIssuedThatAreLiabilities", "ifrs-full_InsuranceContractsLiabilities")
+
+
+def _report(cc, y):
+    for fs in ("CFS", "OFS"):
+        rows = _json("fnlttSinglAcntAll.json", corp_code=cc, bsns_year=y, reprt_code="11011", fs_div=fs)
+        if rows:
+            return rows
+    return []
+
+
 def statements(cc, fy):
-    """{year: {key: value}} for fy-5..fy from two annual reports."""
-    out = {}
-    for y in (fy, fy - 3):
+    """{year: {key: value}} for up to 6 years from two annual reports, plus '_fin' (bank/insurer balance sheet)."""
+    out, fin = {}, False
+    for i, ys in enumerate(((fy,), (fy - 3, fy - 2))):  # the older report is sometimes missing: fall back a year
         rows = []
-        for fs in ("CFS", "OFS"):
-            rows = _json("fnlttSinglAcntAll.json", corp_code=cc, bsns_year=y, reprt_code="11011", fs_div=fs)
+        for y in ys:
+            rows = _report(cc, y)
             if rows:
                 break
+        if not rows:
+            continue
+        if i == 0:
+            liab = amt((_pick(rows, "liab") or {}).get("thstrm_amount")) or 0
+            dep = sum(abs(amt(r.get("thstrm_amount")) or 0) for r in rows if r.get("sj_div") == "BS" and r.get("account_id") in FIN_IDS)
+            fin = liab > 0 and dep > liab * 0.2
         for key in ACC:
             r = _pick(rows, key)
             if not r:
@@ -131,7 +148,7 @@ def statements(cc, fy):
                 v = amt(r.get(col))
                 if v is not None:
                     out.setdefault(y - off, {}).setdefault(key, v)
-    return out
+    return out, fin
 
 
 def dividends(cc, fy):
@@ -171,7 +188,7 @@ def cagr(a, b, n):
     return (b / a) ** (1 / n) - 1
 
 
-FIN_WORDS = ("금융지주", "은행", "보험", "증권", "카드", "캐피탈", "생명", "화재")
+FIN_WORDS = ("금융지주", "은행", "보험", "증권", "카드", "캐피탈", "생명", "화재", "금융")
 
 
 def fetch(code, name, price=None, mcap=None):
@@ -181,16 +198,16 @@ def fetch(code, name, price=None, mcap=None):
     fy = last_fy()
     with ThreadPoolExecutor(3) as ex:
         fS, fD, fH = ex.submit(statements, cc, fy), ex.submit(dividends, cc, fy), ex.submit(shares, cc, fy)
-        st, dv, sh = fS.result(), fD.result(), fH.result()
+        (st, fin_bs), dv, sh = fS.result(), fD.result(), fH.result()
     if not st:
         raise ValueError("no annual statements")
     ys = sorted(st)
     col = lambda k: [st[y][k] for y in ys if k in st[y]]
     op = col("op")
-    fin = any(w in name for w in FIN_WORDS) or len(op) < 3
+    fin = fin_bs or any(w in name for w in FIN_WORDS) or len(op) < 3
     if fin:
         op = col("pre") or op
-    m = {"ts": int(time.time()), "fin": fin, "src": "dart", "fy": fy}
+    m = {"ts": int(time.time()), "fin": fin, "src": "dart", "dv": 2, "fy": fy}
     m["op"] = [round(v) for v in op[-5:]]
     if len(op) >= 3:
         d = [op[i] > op[i - 1] for i in range(1, len(op))]

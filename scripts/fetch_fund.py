@@ -222,7 +222,7 @@ def main():
     def is_stale(k):
         it = items.get(k) or {}
         if use_dart and uni[k]["m"] == "kr":
-            return it.get("src") != "dart" or time.time() - it.get("ts", 0) > DART_AGE
+            return it.get("src") != "dart" or it.get("dv", 0) < 2 or time.time() - it.get("ts", 0) > DART_AGE
         return time.time() - it.get("ts", 0) > MAX_AGE
     stale = sorted([k for k in uni if is_stale(k)],
                    key=lambda k: (items.get(k) or {}).get("ts", 0))
@@ -248,7 +248,7 @@ def main():
             if "Rate" in msg or "Too Many" in msg:
                 break
             items[k] = {"ts": int(time.time()), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"], "err": 1,
-                        **({"src": "dart"} if use_dart and uni[k]["m"] == "kr" else {})}
+                        **({"src": "dart", "dv": 2} if use_dart and uni[k]["m"] == "kr" else {})}
     lists = {"us": [], "kr": []}
     for k, m in items.items():
         if k not in uni or m.get("err"):
