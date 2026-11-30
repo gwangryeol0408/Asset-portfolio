@@ -106,7 +106,36 @@ def main():
     off = {m for m, g in gates.items() if g.get("on") is False}
     picks = {t: p for t, p in picks.items() if p["m"] not in off}
     hps = {t: p for t, p in hps.items() if p["m"] not in off}
-    state = {"lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"), "cp": (prev or {}).get("cp") or {},
+    # price lines drawn in the app (app/data/lines.json): alert when the price crosses a line
+    plines = load("app/data/lines.json").get("lines", [])
+    pln, ln_msgs, now_iso = (prev or {}).get("ln") or {}, [], datetime.now(timezone.utc).isoformat(timespec="seconds")
+    new_ln = {}
+    for x in plines:
+        try:
+            lvl = float(x["p"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        src = (quotes.get(x["tk"]) or {}) if x.get("kind") == "q" else ((mk.get("items") or {}).get(x["tk"]) or {})
+        px = src.get("last")
+        if not px or not lvl:
+            if x["id"] in pln:
+                new_ln[x["id"]] = pln[x["id"]]
+            continue
+        side = 1 if px >= lvl else -1
+        o = pln.get(x["id"])
+        rec = {"s": side, "p": lvl, "at": (o or {}).get("at")}
+        # first sighting (or the line was moved) only records the side; a later flip is a cross
+        recent = o and o.get("at") and (datetime.now(timezone.utc) - datetime.fromisoformat(o["at"])).total_seconds() < 3 * 3600
+        if o and o.get("p") == lvl and o.get("s") != side and not recent:
+            krw = src.get("cur") == "KRW" or (len(x["tk"]) == 6 and x["tk"][0].isdigit())
+            gap = (px / lvl - 1) * 100
+            lab = x.get("lab") or "가격선"
+            fm = (lambda v: money(v, krw)) if x.get("kind") == "q" else (lambda v: f"{v:,.2f}")
+            ln_msgs.append(f"{'🔺' if side > 0 else '🔻'} <b>{x.get('name') or x['tk']}</b> {lab} {fm(lvl)} "
+                           f"{'돌파' if side > 0 else '이탈'}\n현재 {fm(px)} ({gap:+.1f}%)")
+            rec["at"] = now_iso
+        new_ln[x["id"]] = rec
+    state = {"ln": new_ln, "lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"), "cp": (prev or {}).get("cp") or {},
              "picks": sorted(picks), "hp": sorted(hps), "gate": {m: g.get("on") for m, g in gates.items()}, "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
              "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
@@ -121,7 +150,7 @@ def main():
                 json.dump(state, f, ensure_ascii=False)
         return
 
-    msgs = []
+    msgs = list(ln_msgs)
     for m, g in gates.items():
         old, now = (prev.get("gate") or {}).get(m), g.get("on")
         if old is not None and now is not None and old != now:
