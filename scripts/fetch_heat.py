@@ -208,7 +208,7 @@ def group(items, title):
 def main():
     prev = load_prev()
     has_m = bool(prev) and any("m" in x for s in prev.get("us", {}).get("sectors", [])[:1] for x in s["items"][:1])
-    kr_ok = bool(prev) and prev.get("kv") == 4 and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
+    kr_ok = bool(prev) and prev.get("kv") == 5 and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
     if prev and has_m and kr_ok and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
         print("heat: reusing previous (fresh enough)")
         write(prev)
@@ -220,7 +220,7 @@ def main():
             for s in prev.get(m, {}).get("sectors", []):
                 for x in s["items"]:
                     prev_meta[x["t"]] = {"c": x.get("c"), "s": s["name"]}
-    out = {"updated": NOW.isoformat(timespec="seconds"), "kv": 4,
+    out = {"updated": NOW.isoformat(timespec="seconds"), "kv": 5,
            "meta_updated": prev.get("meta_updated") if meta_fresh else NOW.isoformat(timespec="seconds")}
     try:
         us = fill_meta(us_universe(), False, prev_meta)

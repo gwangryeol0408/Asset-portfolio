@@ -50,7 +50,7 @@ def _load_cache():
                 d = json.loads(urllib.request.urlopen(f"{PREV}/kr_rank.json?t={int(time.time())}", timeout=20).read())
             else:
                 continue
-            if d.get("v") == 2 and _age_h(d.get("updated", "")) < MAX_AGE_H and all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
+            if d.get("v") == 3 and _age_h(d.get("updated", "")) < MAX_AGE_H and all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
                 if src == "prev":
                     _save(d)
                 return d
@@ -81,9 +81,10 @@ def _yahoo_close(syms):
             continue
         for s in chunk:
             try:
-                c = (df[s] if len(chunk) > 1 else df)["Close"].dropna()
-                if len(c):
-                    px[s] = float(c.iloc[-1])
+                d = (df[s] if len(chunk) > 1 else df).dropna(subset=["Close"])
+                # suspended / halted names keep a frozen price with zero volume: leave them out
+                if len(d) and float(d["Volume"].fillna(0).sum()) > 0:
+                    px[s] = float(d["Close"].iloc[-1])
             except Exception:
                 pass
     return px
@@ -115,7 +116,7 @@ def _verify(rows, suf, n):
 
 def _build():
     import FinanceDataReader as fdr
-    out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "v": 2}
+    out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "v": 3}
     for market, suf in (("KOSPI", ".KS"), ("KOSDAQ", ".KQ")):
         df = fdr.StockListing(market)
         rows = []
