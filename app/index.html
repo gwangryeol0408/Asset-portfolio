@@ -242,7 +242,9 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .steps li::before{content:counter(st);flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:11px;font-weight:700;display:inline-grid;place-items:center}.steps b{margin-right:4px;flex:none;white-space:nowrap}
 .tier{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap}.t3b{color:var(--surface);background:var(--up)}.t2b{color:var(--up);background:color-mix(in srgb,var(--up) 10%,transparent)}
 .t3s{color:var(--surface);background:var(--down)}.t2s{color:var(--down);background:color-mix(in srgb,var(--down) 10%,transparent)}
-.chips span.w{background:#fff1e0;color:#b45309}.bpset{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0 6px}.bpset label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.bpset input{min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:right}.bpset .tot{font-size:15px;font-weight:700;color:var(--ink);min-height:38px;display:flex;align-items:center;justify-content:flex-end}
+.chips span.w{background:#fff1e0;color:#b45309}details.crit{margin-top:10px}details.crit>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:8px 0;list-style:none}details.crit>summary::before{content:'▸ '}details.crit[open]>summary::before{content:'▾ '}details.sec2.crit>summary{font-size:14px;font-weight:600;color:var(--ink2)}
+.pk4{display:grid!important;grid-template-columns:repeat(4,1fr);width:100%}.pk4 button{padding:0 4px;font-size:13px}
+#coS{flex:1}.bpset{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0 6px}.bpset label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.bpset input{min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:right}.bpset .tot{font-size:15px;font-weight:700;color:var(--ink);min-height:38px;display:flex;align-items:center;justify-content:flex-end}
 .bpp{margin-top:8px;border-radius:10px;background:var(--fill);padding:10px 12px;font-size:13px;line-height:1.7}.bpp b{font-size:15px}.bpp .row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.bpp .row span:first-child{color:var(--mute);white-space:nowrap}.bpp .row span:last-child{text-align:right}.bpbtn{margin-top:8px;min-height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--ink);color:var(--bg);font-size:13px}
 .stn{margin:6px 0 2px;font-size:12px;color:var(--ink2);background:var(--fill);border-radius:8px;padding:7px 9px;line-height:1.5}
 .cprow{padding:12px 0;border-bottom:1px solid var(--line)}.cprow:last-child{border-bottom:0}.cprow .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -635,49 +637,49 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div></header>
 <main class="band"><div class="wrap">
   <div class="gates" id="pkGates"></div>
-  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="buy">지금 살 종목</button><button data-sub="both">좋은 기업×타이밍</button><button data-sub="cp">종합 선정</button><button data-sub="lt">장기 보유</button><button data-sub="val">저가 매수</button><button data-sub="diag">내 종목 진단</button><button data-sub="strat">전략 설명</button></nav>
-  <section class="sec2 psub" data-sub="buy">
+  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="today">오늘</button><button data-sub="cand">후보</button><button data-sub="co">기업</button><button data-sub="diag">내 종목</button></nav>
+
+  <section class="sec2 psub" data-sub="today">
     <div class="bar2"><h2>지금 살 종목</h2></div>
     <div class="bpset" id="bpSet"></div>
     <div id="bpList"></div>
   </section>
-  <section class="sec2 psub" data-sub="both">
-    <div class="bar2"><h2>좋은 기업 × 좋은 타이밍</h2></div>
-    <p class="meta" style="margin:0 0 6px">Claude 종합 선정(고확률·추세 후보)과 장기 보유 추천에 함께 든 종목</p>
-    <div id="bothList"></div>
+  <section class="sec2 psub" data-sub="today" id="chkSec" hidden>
+    <div class="bar2"><h2>점검 필요한 내 종목</h2></div>
+    <div id="chkList"></div>
   </section>
-  <section class="sec2 psub" data-sub="cp">
-    <h2>시장 국면 · 신규 매수 스위치</h2>
-    <div class="rgs" id="rgs"></div>
+  <details class="sec2 psub crit" data-sub="today"><summary>시장 국면 자세히</summary><div class="rgs" id="rgs"></div></details>
+
+  <section class="sec2 psub" data-sub="cand">
+    <div class="seg pk4" id="cdS" role="group" aria-label="후보 종류"><button data-k="both">좋은 기업</button><button data-k="hp">고확률</button><button data-k="buy">추세</button><button data-k="sell">회피</button></div>
+    <div class="psub2" data-k="both"><p class="meta" style="margin:8px 0 0">고확률·추세 종목 중 장기 보유 기준(재무)도 통과한 종목</p><div id="bothList"></div></div>
+    <div class="psub2" data-k="hp buy sell">
+      <div class="bar2" style="margin-top:4px"><span></span><div class="seg" id="cpM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
+      <div id="rgWarn"></div>
+      <div id="cpList"></div>
+      <details class="crit"><summary>선정 기준 보기</summary><ol class="steps" id="cpSteps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li><li><b>거래량</b> 한국은 최근 5일 거래량이 50일 평균의 1.3배 이상일 때만 진입 신호</li></ol><div id="hpInfo"></div><p class="note">신호는 최근 3거래일 안에 조건이 새로 충족된 경우</p></details>
+    </div>
   </section>
-  <section class="sec2 psub" data-sub="cp">
-    <div class="bar2"><h2>Claude 종합 선정</h2><div class="seg" id="cpM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <ol class="steps" id="cpSteps"><li><b>추세</b> 200일선 위 · 50일선 &gt; 200일선</li><li><b>모멘텀</b> 12-1개월 수익률 시장 상위 30% · 52주 고점 15% 이내</li><li><b>타이밍</b> 최근 3일 터틀 돌파 · 52주 신고가 · RSI(2) 눌림목 · 템플릿 진입</li><li><b>거래량</b> 한국은 최근 5일 거래량이 50일 평균의 1.3배 이상일 때만 진입 신호</li></ol>
-    <div id="rgWarn"></div>
-    <div class="seg" id="cpSide" role="group" aria-label="방향" style="display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0 6px"><button data-d="hp">고확률</button><button data-d="buy">추세 후보</button><button data-d="sell">회피 · 매도</button></div>
-    <div id="hpInfo"></div>
-    <div id="cpList"></div>
+
+  <section class="sec2 psub" data-sub="co">
+    <div class="bar2"><div class="seg" id="coS" role="group" aria-label="목록"><button data-k="lt">장기 보유</button><button data-k="val">저가 매수</button></div><div class="seg" id="coM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
+    <div class="psub2" data-k="lt">
+      <div class="seg" id="ltF" role="group" aria-label="등급" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:8px 0 6px"><button data-f="all">전체</button><button data-f="steady">꾸준한 성장</button><button data-f="recent">최근 개선</button></div>
+      <div id="ltList"></div>
+      <details class="crit"><summary>선정 기준 보기</summary><div id="ltInfo"></div></details>
+    </div>
+    <div class="psub2" data-k="val">
+      <p class="meta" style="margin:8px 0 2px">실적은 좋아지는데 싸게 거래되는 종목 · 장기 검증 전 목록이라 하락 추세 종목은 반등 확인 후 나눠 사기</p>
+      <div id="vlList"></div>
+      <details class="crit"><summary>선정 기준 보기</summary><div id="vlInfo"></div></details>
+    </div>
   </section>
-  <section class="sec2 psub" data-sub="lt">
-    <div class="bar2"><h2>장기 보유 추천</h2><div class="seg" id="ltM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <div id="ltInfo"></div>
-    <div class="seg" id="ltF" role="group" aria-label="등급" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:10px 0 6px"><button data-f="all">전체</button><button data-f="steady">꾸준한 성장</button><button data-f="recent">최근 개선</button></div>
-    <div id="ltList"></div>
-  </section>
-  <section class="sec2 psub" data-sub="val">
-    <div class="bar2"><h2>저가 매수</h2><div class="seg" id="vlM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
-    <div id="vlInfo"></div>
-    <div id="vlList"></div>
-  </section>
+
   <section class="sec2 psub" data-sub="diag">
     <div class="bar2"><h2>내 보유 종목 진단</h2></div>
     <div id="myStr"></div>
   </section>
-  <section class="sec2 psub" data-sub="strat">
-    <h2>트레이딩 전략</h2>
-    <div class="stl" id="stl"></div>
-  </section>
-  <p class="note psub" data-sub="diag strat cp">신호는 최근 3거래일 안에 조건이 새로 충족된 경우</p>
+  <details class="sec2 psub crit" data-sub="diag"><summary>트레이딩 전략 설명</summary><div class="stl" id="stl"></div></details>
 </div></main>
 </section>
 <section class="tab" id="tab-goal" hidden>
@@ -1507,14 +1509,21 @@ $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;
 new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
 /* picks tab: Claude composite pick + published trading rules on holdings */
-let PKS=ls.get('pk.sub')||'buy';
+let PKS=ls.get('pk.sub')||'today';
+PKS=({buy:'today',both:'cand',cp:'cand',lt:'co',val:'co',strat:'diag'})[PKS]||PKS;if(!['today','cand','co','diag'].includes(PKS))PKS='today';
+let CDK=ls.get('cd.k')||'both',COK=ls.get('co.k')||'lt';
 function pkSub(){document.querySelectorAll('#pkNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===PKS?'true':'false'));
-  document.querySelectorAll('#tab-pick .psub').forEach(el=>el.hidden=!el.dataset.sub.split(' ').includes(PKS))}
+  document.querySelectorAll('#tab-pick .psub').forEach(el=>{if(el.id==='chkSec')return;el.hidden=!el.dataset.sub.split(' ').includes(PKS)});
+  const ck=$('#chkSec');if(ck)ck.hidden=PKS!=='today'||!ck.dataset.has;
+  document.querySelectorAll('#cdS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===CDK?'true':'false'));
+  document.querySelectorAll('#coS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===COK?'true':'false'));
+  document.querySelectorAll('#coM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===LTM?'true':'false'));
+  document.querySelectorAll('#tab-pick .psub2').forEach(el=>{const cur=el.closest('[data-sub]').dataset.sub==='cand'?CDK:COK;el.hidden=!el.dataset.k.split(' ').includes(cur)})}
 $('#pkNav').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;PKS=b.dataset.sub;ls.set('pk.sub',PKS);pkSub();window.scrollTo({top:0})});
-pkSub();
 
-let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'hp';
-let FUND=null,LTM=ls.get('lt.m')||'us',LTF=ls.get('lt.f')||'all',VLM=ls.get('vl.m')||'us';
+let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'hp';if(!['hp','buy','sell'].includes(CPD))CPD='hp';
+let FUND=null,LTM=ls.get('lt.m')||'us',LTF=ls.get('lt.f')||'all',VLM=ls.get('lt.m')||'us';
+if(['hp','buy','sell'].includes(CDK))CPD=CDK;pkSub();
 let SG=null,F13=null,SCR=null,SCM=ls.get('sc.m')||'us',SCS=ls.get('sc.s')||'',SCD=ls.get('sc.d')||'buy',FV=ls.get('f.v')||'top',FM=ls.get('f.m')||'',PKL=0;
 async function loadPick(){if(Date.now()-PKL<3e5&&SG)return renderPick();PKL=Date.now();
   const g=async u=>{try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
@@ -1609,7 +1618,7 @@ function renderPick(){
          ${half?`<div class="row"><span>나머지</span><span>${(n-now).toLocaleString('ko-KR')}주는 50일선 ${pf(x.lv.ma50)} 쪽으로 눌릴 때</span></div>`:''}
          ${capped?`<div class="meta">종목당 최대 ${BP.cap}% 한도에 맞춰 줄였어요.</div>`:''}
          <button class="bpbtn" data-bpl="${esc(m)}|${esc(x.t)}|${stop}|${c.kind==='hp'?px*1.05:''}|${esc(x.n)}">손절가${c.kind==='hp'?'·익절가':''} 알림 걸기</button>`}</div></div>`}).join(''))}
-   $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':`<p class="hint" style="font-size:12px;color:var(--mute);margin:2px 0 0">매수 허용 시장의 고확률·진입 신호 종목만 보여요. 수량 = 총자산 × 손실 한도 ÷ (현재가 − 손절가) — 어느 종목에서 손절해도 손실이 같아요. 가격은 최근 종가 기준이에요.</p>`+out.join('');}
+   $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':`<p class="meta" style="margin:2px 0 0">매수 허용 시장의 고확률·진입 신호만 · 수량은 손절 시 손실이 한도에 맞게 · 최근 종가 기준</p>`+out.join('');}
   // 저가 매수: improving earnings at a low price (fund.json value lists, repriced daily)
   {document.querySelectorAll('#vlM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===VLM?'true':'false'));
    const V=(FUND&&FUND.value&&FUND.value[VLM])||[],my3=myTks(),kr=VLM==='kr',pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2),pd=FUND&&FUND.px&&FUND.px.day;
@@ -1632,6 +1641,9 @@ function renderPick(){
     const ln=[L.s0,L.tr].filter(v=>v!=null);
     const msg=cur<L.tr?['bad',L.kr?'50일선 아래 — 매도선 이탈, 정리 검토':'200일선 아래 — 매도선 이탈, 정리 검토']:cur<L.s0?['bad','처음 손절가 아래 — 평균단가 기준 손실 한도 초과']:['ok',`매도선 위 · 가장 가까운 선까지 ${Math.min(...ln.map(v=>(cur/v-1)*100)).toFixed(1)}%`];
     return lvRow(cur,L,f)+`<div class="alert ${msg[0]}">${msg[1]}</div><div class="meta" style="margin-top:2px">평균단가 ${f(avgOf(t))} 기준 처음 손절 · 현재가 ${f(cur)}</div>`};
+  {const bad=mine.map(t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t)),cur=curOf(t);if(!L||cur==null)return null;
+      const m=cur<L.tr?(L.kr?'50일선 아래 — 매도선 이탈, 정리 검토':'200일선 아래 — 매도선 이탈, 정리 검토'):cur<L.s0?'처음 손절가 아래 — 손실 한도 초과':null;return m&&{t,m}}).filter(Boolean);
+   const ck=$('#chkSec');if(ck){ck.dataset.has=bad.length?'1':'';$('#chkList').innerHTML=bad.map(x=>`<div class="mys"><div class="top"><b>${esc(names[x.t]||x.t)}</b></div><div class="alert bad">${x.m}</div></div>`).join('')+'<p class="meta" style="margin-top:6px">자세한 손절선은 “내 종목”에서 확인</p>';ck.hidden=PKS!=='today'||!bad.length}}
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
     return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div>${diag(t)}</div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
 }
@@ -1642,11 +1654,12 @@ $('#bpList').addEventListener('click',e=>{const b=e.target.closest('[data-bpl]')
   const add=(p,lab,col)=>{const i=arr.findIndex(d=>d.k==='h'&&d.lab===lab);const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:'h',p:snap(+p),lab,col,nm,al:true};if(i>=0)arr[i]={...arr[i],p:d.p};else arr.push(d)};
   add(stop,'손절가',DCOL[1]);if(tp)add(tp,'익절가',DCOL[0]);ls.set('mk.draw',JSON.stringify(DRAW));
   b.textContent=ghTok()?'알림 걸림 ✓ (차트에도 표시)':'차트에 표시됨 · 🔔 연결 시 알림';b.disabled=true});
-$('#vlM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;VLM=m;ls.set('vl.m',m);renderPick()});
-$('#ltM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;LTM=m;ls.set('lt.m',m);renderPick()});
+$('#coM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;LTM=VLM=m;ls.set('lt.m',m);ls.set('vl.m',m);renderPick();pkSub()});
+$('#coS').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;COK=k;ls.set('co.k',k);pkSub()});
+$('#cdS').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;CDK=k;ls.set('cd.k',k);if(k!=='both'){CPD=k;ls.set('cp.d',k)}renderPick();pkSub()});
 $('#ltF').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;LTF=f;ls.set('lt.f',f);renderPick()});
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});
-$('#cpSide').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;CPD=d;ls.set('cp.d',d);renderPick()});
+
 $('#myStr').addEventListener('click',e=>{const r=e.target.closest('[data-tk]');if(r)openSheet('q',r.dataset.tk)});
 
 /* goal simulation (Monte Carlo) + portfolio risk */
