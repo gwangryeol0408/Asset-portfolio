@@ -1,5 +1,5 @@
 // Network-first for the app shell so updates show immediately; cache is the offline fallback.
-const C = 'pf-shell-v23';
+const C = 'pf-shell-v24';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

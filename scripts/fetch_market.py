@@ -209,26 +209,25 @@ _PICK = None
 
 
 def pick_groups():
-    """Watchlist groups filled from the latest market scan: Claude composite picks with a fresh entry signal."""
+    """Watchlist groups filled from the latest scan: 'good company x good timing' names, i.e. Claude composite
+    picks (high-prob + every trend candidate) that are also on the long-term quality list (fund.json)."""
     global _PICK
     if _PICK is None:
         _PICK = []
         scr = (get_json(f"{PREV}/screen.json") if PREV else None) or {}
-        off = {mk for mk in ("us", "kr") if ((scr.get("m", {}).get(mk) or {}).get("gate") or {}).get("on") is False}
-        for mk, title in (("us", "고확률 매수 · 미국"), ("kr", "고확률 매수 · 한국")):
-            if mk in off:
-                continue
-            hp = ((scr.get("m", {}).get(mk) or {}).get("pick") or {}).get("hp", [])[:15]
-            if hp:
-                _PICK.append({"name": title, "auto": True, "tickers": [{"tk": x["t"], "name": x["n"]} for x in hp]})
-        for mk, title in (("us", "Claude 종합 선정 · 미국"), ("kr", "Claude 종합 선정 · 한국")):
-            if mk in off:
-                continue
-            buys = ((scr.get("m", {}).get(mk) or {}).get("pick") or {}).get("buy", [])
-            ent = [x for x in buys if x.get("tier") == 3][:15]
-            if ent:
-                _PICK.append({"name": title, "auto": True,
-                              "tickers": [{"tk": x["t"], "name": x["n"]} for x in ent]})
+        fund = (get_json(f"{PREV}/fund.json") if PREV else None) or {}
+        items = fund.get("items") or {}
+        for mk, title in (("us", "미국"), ("kr", "한국")):
+            sm = scr.get("m", {}).get(mk) or {}
+            pk, q = sm.get("pick") or {}, (fund.get("qual") or {}).get(mk) or {}
+            hp = {x["t"]: x["n"] for x in pk.get("hp", [])}
+            tr = pk.get("allBuy") or {x["t"]: x["n"] for x in pk.get("buy", [])}
+            both = [(t, q[t]) for t in {**tr, **hp} if t in q]
+            both.sort(key=lambda z: (z[0] not in hp, -((items.get(z[0]) or {}).get("score") or 0)))
+            if both:
+                off = (sm.get("gate") or {}).get("on") is False
+                _PICK.append({"name": f"좋은 기업 × 좋은 타이밍 · {title}" + (" · 신규 매수 중단 중" if off else ""), "auto": True,
+                              "tickers": [{"tk": t, "name": n} for t, n in both[:25]]})
     return _PICK
 
 
