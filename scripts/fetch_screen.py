@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-SCAN_VER = 2  # 2: KR volume confirmation (app/data/pickvol.json)
+SCAN_VER = 3  # 2: KR volume confirmation (app/data/pickvol.json); 3: KR universe fixed to real market-cap ranking
 from strategies import STRATEGIES, HP_STATS, VOL_RULE, composite, evaluate, high_prob  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
@@ -56,18 +56,10 @@ def universes():
     except Exception as e:
         print("nasdaq100 list failed:", e)
     try:
-        import FinanceDataReader as fdr
+        from kr_list import ranked
         for mk, suf, top in (("KOSPI", ".KS", 200), ("KOSDAQ", ".KQ", 150)):
-            df = fdr.StockListing(mk).sort_values("Marcap", ascending=False)
-            k = 0
-            for _, r in df.iterrows():
-                code, name = str(r.get("Code", "")).strip(), str(r.get("Name", "")).strip()
-                if len(code) != 6 or "스팩" in name or name.endswith("우") or "우B" in name:
-                    continue
+            for code, name, _ in ranked(mk, top):
                 kr[code] = {"t": code, "y": code + suf, "n": name, "x": mk}
-                k += 1
-                if k >= top:
-                    break
     except Exception as e:
         print("kr list failed:", e)
     print("universe us", len(us), "kr", len(kr))

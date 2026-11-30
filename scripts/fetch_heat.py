@@ -100,23 +100,14 @@ def us_universe():
 
 
 def kr_universe():
-    """Top KOSPI names by market cap via FinanceDataReader (KRX); caps come with it."""
-    import FinanceDataReader as fdr
-    df = fdr.StockListing("KOSPI")
-    cap_col = "Marcap" if "Marcap" in df.columns else None
-    if not cap_col:
-        raise RuntimeError(f"unexpected columns: {list(df.columns)}")
-    df = df.sort_values(cap_col, ascending=False)
-    out = []
-    for _, r in df.iterrows():
-        code = str(r.get("Code", "")).strip()
-        name = str(r.get("Name", "")).strip()
-        if len(code) != 6 or "스팩" in name or name.endswith("우") or "우B" in name:
-            continue  # skip SPACs and preferred shares
-        out.append({"t": code, "y": code + ".KS", "n": name, "c": float(r[cap_col])})
-        if len(out) >= KR_TOP:
-            break
-    print("KOSPI top:", len(out), "cap sample:", [(x["n"], x["c"]) for x in out[:3]])
+    """Top KOSPI names by market cap (kr_list: FDR, else Naver ranking); caps filled later if missing."""
+    sys.path.insert(0, os.path.dirname(__file__))
+    from kr_list import ranked
+    rows = ranked("KOSPI", KR_TOP)
+    if len(rows) < KR_TOP // 2:
+        raise RuntimeError("KOSPI list too short")
+    out = [{"t": c, "y": c + ".KS", "n": n, **({"c": cap} if cap else {})} for c, n, cap in rows]
+    print("KOSPI top:", len(out))
     return out
 
 
@@ -217,7 +208,7 @@ def group(items, title):
 def main():
     prev = load_prev()
     has_m = bool(prev) and any("m" in x for s in prev.get("us", {}).get("sectors", [])[:1] for x in s["items"][:1])
-    kr_ok = bool(prev) and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
+    kr_ok = bool(prev) and prev.get("kv") == 2 and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
     if prev and has_m and kr_ok and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
         print("heat: reusing previous (fresh enough)")
         write(prev)
@@ -229,7 +220,7 @@ def main():
             for s in prev.get(m, {}).get("sectors", []):
                 for x in s["items"]:
                     prev_meta[x["t"]] = {"c": x.get("c"), "s": s["name"]}
-    out = {"updated": NOW.isoformat(timespec="seconds"),
+    out = {"updated": NOW.isoformat(timespec="seconds"), "kv": 2,
            "meta_updated": prev.get("meta_updated") if meta_fresh else NOW.isoformat(timespec="seconds")}
     try:
         us = fill_meta(us_universe(), False, prev_meta)
