@@ -272,14 +272,32 @@ def load_heat():
         return {"us": [], "kr": []}
 
 
-def heat_quotes(tickers, skip):
-    """One batched daily download for heatmap names (light: no intraday spark)."""
-    syms = {tk: (tk + ".KS" if kr_code(tk) else tk) for tk in tickers if tk not in skip}
+def pick_names():
+    """Live picks (high-prob + entry signals in markets open for new buys) from the last scan, so the app can
+    chart them: {ticker: (yahoo symbol, name)}."""
+    scr = (get_json(f"{PREV}/screen.json") if PREV else None) or {}
+    out = {}
+    for mk in ("us", "kr"):
+        sm = scr.get("m", {}).get(mk) or {}
+        if (sm.get("gate") or {}).get("on") is False:
+            continue
+        pk = sm.get("pick") or {}
+        for x in (pk.get("hp") or []) + [b for b in (pk.get("buy") or []) if b.get("tier") == 3]:
+            t = x.get("t")
+            if t and t not in out:
+                sym = t + (".KQ" if x.get("x") == "KOSDAQ" else ".KS") if kr_code(t) else t
+                out[t] = (sym, x.get("n") or t)
+    return dict(list(out.items())[:80])
+
+
+def heat_quotes(syms, skip):
+    """One batched daily download for extra names (light: no intraday spark). syms: {ticker: yahoo symbol}."""
+    syms = {tk: s for tk, s in syms.items() if tk not in skip}
     out = {}
     if not syms:
         return out
     try:
-        df = yf.download(list(syms.values()), period="1y", interval="1d", group_by="ticker",
+        df = yf.download(list(syms.values()), period="2y", interval="1d", group_by="ticker",
                          auto_adjust=False, threads=True, progress=False)
     except Exception as e:
         print("  heat download failed:", e)
@@ -492,6 +510,16 @@ def main():
             fallback_hist(hk)
         time.sleep(0.4)
 
+    pq = []
+    try:
+        pn = pick_names()
+        light = heat_quotes({t: v[0] for t, v in pn.items()}, set(quotes))
+        quotes.update(light)
+        pq = [{"tk": t, "name": pn[t][1]} for t in pn if t in quotes]
+        print("pick quotes", len(light), "of", len(pn))
+    except Exception as e:
+        print("pick quotes failed:", e)
+
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from strategies import STRATEGIES, evaluate, composite
@@ -525,7 +553,7 @@ def main():
         with open("app/data/history.json", encoding="utf-8") as f, open(os.path.join(OUT, "data", "history.json"), "w", encoding="utf-8") as g:
             g.write(f.read())
     payload = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups()}
+               "order": [i[0] for i in ITEMS], "items": items, "quotes": quotes, "watch": load_groups(), "pq": pq}
     with open(os.path.join(OUT, "data", "market.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(f"ok {ok}/{len(ITEMS)}")
