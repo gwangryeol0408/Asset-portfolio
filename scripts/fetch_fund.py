@@ -16,12 +16,14 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
 import fetch_screen as FS  # noqa: E402
+import dart  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
 BATCH = int(os.environ.get("FUND_BATCH", "45"))
 BUDGET = float(os.environ.get("FUND_BUDGET", "170"))  # seconds per run
 MAX_AGE = 7 * 86400
+DART_AGE = 30 * 86400  # annual-report data: monthly refresh is plenty
 
 
 def num(x):
@@ -132,6 +134,18 @@ def fetch(sym):
     return m
 
 
+def fetch_kr(code, u):
+    """DART statements + Yahoo price/market cap (for yields)."""
+    price = mcap = None
+    try:
+        import yfinance as yf
+        fi = yf.Ticker(u["y"]).fast_info
+        mcap, price = num(fi.get("marketCap")), num(fi.get("lastPrice"))
+    except Exception:
+        pass
+    return dart.fetch(code, u["n"], price, mcap)
+
+
 def score(m):
     """0-100; also returns chips and whether the name qualifies for the long-term list."""
     s, chips = 0.0, []
@@ -197,7 +211,20 @@ def main():
     items = prev.get("items", {})
     us, kr = FS.universes()
     uni = {**{k: {**v, "m": "us"} for k, v in us.items()}, **{k: {**v, "m": "kr"} for k, v in kr.items()}}
-    stale = sorted([k for k in uni if time.time() - (items.get(k) or {}).get("ts", 0) > MAX_AGE],
+    use_dart = bool(dart.KEY)
+    if use_dart:
+        try:
+            dart.corp_codes()
+        except Exception as e:
+            print("DART unavailable, Korean names stay on Yahoo:", e)
+            use_dart = False
+
+    def is_stale(k):
+        it = items.get(k) or {}
+        if use_dart and uni[k]["m"] == "kr":
+            return it.get("src") != "dart" or time.time() - it.get("ts", 0) > DART_AGE
+        return time.time() - it.get("ts", 0) > MAX_AGE
+    stale = sorted([k for k in uni if is_stale(k)],
                    key=lambda k: (items.get(k) or {}).get("ts", 0))
     qu, qk = [k for k in stale if uni[k]["m"] == "us"], [k for k in stale if uni[k]["m"] == "kr"]
     todo = [x for pair in __import__("itertools").zip_longest(qk, qu) for x in pair if x]
@@ -206,14 +233,22 @@ def main():
         if time.time() - t0 > BUDGET:
             break
         try:
-            items[k] = {**fetch(uni[k]["y"]), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
+            if use_dart and uni[k]["m"] == "kr":
+                items[k] = {**fetch_kr(k, uni[k]), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
+            else:
+                items[k] = {**fetch(uni[k]["y"]), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
             done += 1
+        except dart.DartLimit as e:
+            print("fund:", e)
+            use_dart = False
+            continue
         except Exception as e:
             msg = str(e)
             print("fund failed", k, msg[:120])
             if "Rate" in msg or "Too Many" in msg:
                 break
-            items[k] = {"ts": int(time.time()), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"], "err": 1}
+            items[k] = {"ts": int(time.time()), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"], "err": 1,
+                        **({"src": "dart"} if use_dart and uni[k]["m"] == "kr" else {})}
     lists = {"us": [], "kr": []}
     for k, m in items.items():
         if k not in uni or m.get("err"):
@@ -234,7 +269,8 @@ def main():
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     with open(os.path.join(OUT, "data", "fund.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "coverage": cov, "universe": tot,
-                   "lists": lists, "qual": qual, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+                   "lists": lists, "qual": qual, "items": items,
+                   "dart": sum(1 for k, v in items.items() if v.get("m") == "kr" and k in uni and v.get("src") == "dart" and not v.get("err"))}, f, ensure_ascii=False, separators=(",", ":"))
     for mk in lists:
         print("fund top", mk, [(z["t"], z["score"], z["steady"], z["chips"][:3]) for z in lists[mk][:6]])
     for k in os.environ.get("FUND_DEBUG", "086790,055550,105560,005930").split(","):
@@ -252,7 +288,8 @@ def main():
             print("fund overlap", mk, [(t, qual[mk][t]) for t in names if t in qual.get(mk, {})])
     except Exception as e:
         print("overlap log failed:", e)
-    print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()})
+    src = {mk: sum(1 for k, v in items.items() if v.get("m") == mk and k in uni and v.get("src") == "dart") for mk in ("kr",)}
+    print("fund refreshed", done, "coverage", cov, "of", tot, "listed", {k: len(v) for k, v in lists.items()}, "dart", src, "use_dart", use_dart)
 
 
 if __name__ == "__main__":
