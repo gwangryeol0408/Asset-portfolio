@@ -12,6 +12,7 @@ Prices refresh at most once every ~50 min (cheaper on Yahoo); market caps and se
 import csv
 import io
 import json
+import math
 import os
 import sys
 import time
@@ -61,10 +62,21 @@ def age_minutes(iso):
         return 1e9
 
 
+def clean(v):
+    """NaN/inf -> None so the file stays valid JSON for the browser."""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {k: clean(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [clean(x) for x in v]
+    return v
+
+
 def write(data):
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     with open(os.path.join(OUT, "data", "heat.json"), "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(clean(data), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 # ---------- universes ----------
@@ -162,9 +174,13 @@ def changes(items):
 
 def group(items, title):
     sec = {}
+    fin = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
     for it in items:
-        if it.get("p") is None or not it.get("c"):
+        if not fin(it.get("p")) or not fin(it.get("c")) or it["c"] <= 0:
             continue
+        for k in ("d", "w", "m", "y"):
+            if not fin(it.get(k)):
+                it[k] = None
         sec.setdefault(it.get("s") or "기타", []).append(
             {k: it[k] for k in ("t", "n", "c", "p", "d", "w", "m", "y")})
     sectors = [{"name": k, "items": sorted(v, key=lambda x: -x["c"])} for k, v in sec.items()]
