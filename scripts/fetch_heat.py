@@ -116,7 +116,7 @@ def kr_universe():
         out.append({"t": code, "y": code + ".KS", "n": name, "c": float(r[cap_col])})
         if len(out) >= KR_TOP:
             break
-    print("KOSPI top:", len(out))
+    print("KOSPI top:", len(out), "cap sample:", [(x["n"], x["c"]) for x in out[:3]])
     return out
 
 
@@ -134,7 +134,9 @@ def kr_fallback():
 def fill_meta(items, need_sector, prev_meta):
     for i, it in enumerate(items):
         pm = prev_meta.get(it["t"], {})
-        if "c" not in it and pm.get("c"):
+        if not (num(it.get("c")) or 0) > 0:
+            it.pop("c", None)
+        if "c" not in it and (num(pm.get("c")) or 0) > 0:
             it["c"] = pm["c"]
         if need_sector and pm.get("s"):
             it["s"] = pm["s"]
@@ -179,26 +181,44 @@ def changes(items):
     return items
 
 
+def num(v):
+    """Finite float or None (handles numpy types, strings, NaN)."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
 def group(items, title):
     sec = {}
-    fin = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
+    fin = lambda v: num(v) is not None
+    caps = sorted(num(it.get("c")) for it in items if (num(it.get("c")) or 0) > 0)
+    fill = caps[len(caps) // 4] if caps else 1.0  # unknown cap -> small tile instead of dropping the name
+    nocap = 0
     for it in items:
-        if not fin(it.get("p")) or not fin(it.get("c")) or it["c"] <= 0:
+        if not fin(it.get("p")):
             continue
+        it["p"] = num(it["p"])
+        if (num(it.get("c")) or 0) <= 0:
+            it["c"], nocap = fill, nocap + 1
+        else:
+            it["c"] = num(it["c"])
         for k in ("d", "w", "m", "y"):
-            if not fin(it.get(k)):
-                it[k] = None
+            it[k] = num(it.get(k))
         sec.setdefault(it.get("s") or "기타", []).append(
             {k: it[k] for k in ("t", "n", "c", "p", "d", "w", "m", "y")})
     sectors = [{"name": k, "items": sorted(v, key=lambda x: -x["c"])} for k, v in sec.items()]
     sectors.sort(key=lambda s: -sum(x["c"] for x in s["items"]))
+    print(f"group {title}: {len(items)} in, {sum(len(x['items']) for x in sectors)} out, {nocap} without market cap")
     return {"title": title, "sectors": sectors}
 
 
 def main():
     prev = load_prev()
     has_m = bool(prev) and any("m" in x for s in prev.get("us", {}).get("sectors", [])[:1] for x in s["items"][:1])
-    if prev and has_m and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
+    kr_ok = bool(prev) and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
+    if prev and has_m and kr_ok and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
         print("heat: reusing previous (fresh enough)")
         write(prev)
         return
@@ -208,7 +228,7 @@ def main():
         for m in ("us", "kr"):
             for s in prev.get(m, {}).get("sectors", []):
                 for x in s["items"]:
-                    prev_meta[x["t"]] = {"c": x["c"], "s": s["name"]}
+                    prev_meta[x["t"]] = {"c": x.get("c"), "s": s["name"]}
     out = {"updated": NOW.isoformat(timespec="seconds"),
            "meta_updated": prev.get("meta_updated") if meta_fresh else NOW.isoformat(timespec="seconds")}
     try:
