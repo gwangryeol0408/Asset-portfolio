@@ -74,6 +74,13 @@ def clean(v):
 
 
 def write(data):
+    for m in ("us", "kr"):
+        h = data.get(m) or {}
+        its = [x for sc in h.get("sectors", []) for x in sc.get("items", [])]
+        print(f"heat check {m}: title={h.get('title')!r} sectors={len(h.get('sectors', []))} items={len(its)}",
+              "bad_c=", sum(1 for x in its if not isinstance(x.get("c"), (int, float)) or not math.isfinite(x["c"]) or x["c"] <= 0),
+              "bad_p=", sum(1 for x in its if not isinstance(x.get("p"), (int, float)) or not math.isfinite(x["p"])),
+              "sample=", json.dumps(its[:2], ensure_ascii=False, default=str)[:400])
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     with open(os.path.join(OUT, "data", "heat.json"), "w", encoding="utf-8") as f:
         json.dump(clean(data), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
