@@ -241,7 +241,8 @@ def composite(ev, q):
 
 
 # High-probability rule found by grid search (train 2022-12..2025-06, checked on 2025-07..2026-11).
-# Exit for both: take profit +5%, 3-step stop −5/−8/−12% (1/3 each), give up after 126 sessions.
+# Exit for both: sell 1/3 at +5%, 1/3 at +10%, the rest 20% below the high (pickscale_tp.json: 2-4x the average
+# return of selling everything at +5%, same big-loss rate); 3-step stop −5/−8/−12% (1/3 each); max 126 sessions.
 # Trend entries use the same 3-step stop plus a profit guard (sell the rest 20% below the high since buying).
 # Staged-stop test (app/data/pickscale.json): a 4xATR stop returned more, but the 3-step stop cuts trades losing
 # 10%+ to ~1% — chosen to avoid big losses. HP_STATS below are for the 3-step stop.
@@ -252,7 +253,7 @@ HP_RULES = {
 # long-run check 2008-2026 (app/data/picklong.json); the 2025-26 test alone showed 78% / 87%
 # KR adds a volume check (5-day avg volume >= 1.3 x the prior 50-day avg): app/data/pickvol.json,
 # 2007-2026 win 75% -> 81%, mean +0.8% -> +1.8%, better in both halves. Volume did not help the US rule.
-HP_STATS = {"us": {"win": 68, "mean": 1.0, "days": 19, "n": 1259}, "kr": {"win": 65, "mean": 0.7, "days": 8, "n": 208}}
+HP_STATS = {"us": {"win": 53, "mean": 2.1, "days": 60, "n": 1279}, "kr": {"win": 56, "mean": 2.9, "days": 27, "n": 209}}
 VOL_RULE = {"kr": 1.3}  # markets where a trend/high-prob entry needs volume confirmation
 
 
