@@ -59,6 +59,16 @@ TP_VARIANTS = {  # high-prob exits, all with the 3-step stop; dd = sell the rest
     "+5% 1/3 → +10% 1/3 → 나머지 고점 −10%": {"tps": [(1 / 3, 5), (1 / 3, 10)], "dd": 10},
     "익절 없이 고점 −20%만": {"dd": 20},
 }
+TP_TREND = {  # entry-signal exits, all with the 3-step stop
+    "고점 −20%만 (현재)": {"dd": 20},
+    "+5% 1/3 → +10% 1/3 → 나머지 고점 −20%": {"tps": [(1 / 3, 5), (1 / 3, 10)], "dd": 20},
+    "+10% 1/3 → +20% 1/3 → 나머지 고점 −20%": {"tps": [(1 / 3, 10), (1 / 3, 20)], "dd": 20},
+    "+10% 절반 → 나머지 고점 −20%": {"tps": [(.5, 10)], "dd": 20},
+    "+15% 1/3 → +30% 1/3 → 나머지 고점 −20%": {"tps": [(1 / 3, 15), (1 / 3, 30)], "dd": 20},
+    "+20% 1/3 → +40% 1/3 → 나머지 고점 −20%": {"tps": [(1 / 3, 20), (1 / 3, 40)], "dd": 20},
+    "+20% 절반 → 나머지 고점 −20%": {"tps": [(.5, 20)], "dd": 20},
+    "+30% 절반 → 나머지 고점 −20%": {"tps": [(.5, 30)], "dd": 20},
+}
 MODE = os.environ.get("SCALE_MODE", "")
 ONLY = os.environ.get("SCALE_ONLY")  # comma list of variant names to run (quick checks)
 if ONLY:
@@ -135,8 +145,10 @@ def main():
             if "고점 대비" in name:
                 b["dd"] = 20
             return b
-        ENS = ("hp",) if MODE == "tp" else ("trend", "hp")
-        if MODE == "tp":
+        ENS = ("hp",) if MODE == "tp" else ("trend",) if MODE == "tptrend" else ("trend", "hp")
+        if MODE == "tptrend":
+            G.EXITS = [(f"trend|{name}", {"base": {"h": BASES[(key, "trend")]["h"], **v}, "legs": STOP3}) for name, v in TP_TREND.items()]
+        elif MODE == "tp":
             G.EXITS = [(f"hp|{name}", {"base": {"h": G.MAXH, **v}, "legs": STOP3}) for name, v in TP_VARIANTS.items()]
         else:
             G.EXITS = [(f"{en}|{name}", {"base": base_for(en, name), "legs": legs}) for en in ENS for name, legs in LEGS.items()]
@@ -162,7 +174,7 @@ def main():
             with np.errstate(invalid="ignore"):
                 m0 = G.mask_for(F, cfg) & gate & volok
             rows = {}
-            for name in (TP_VARIANTS if MODE == "tp" else LEGS):
+            for name in (TP_VARIANTS if MODE == "tp" else TP_TREND if MODE == "tptrend" else LEGS):
                 ei = names.index(f"{en}|{name}")
                 r = BV.row(O, m0, ei, dt, years)
                 if not r:
@@ -178,7 +190,7 @@ def main():
                       {h: (z and (z["win"], z["mean"])) for h, z in r["halves"].items()})
             res[en] = rows
         out[key] = res
-    with open("app/data/pickscale_tp.json" if MODE == "tp" else "app/data/pickscale.json" if not ONLY else "app/data/pickscale_line.json", "w", encoding="utf-8") as f:
+    with open("app/data/pickscale_tp.json" if MODE == "tp" else "app/data/pickscale_tptrend.json" if MODE == "tptrend" else "app/data/pickscale.json" if not ONLY else "app/data/pickscale_line.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
 
