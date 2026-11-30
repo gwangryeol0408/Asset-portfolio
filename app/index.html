@@ -256,6 +256,10 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 #tbl tbody tr{cursor:pointer}#tbl tbody tr:active{background:var(--panel)}
 td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .tag.auto{background:transparent;border:1px solid var(--line)}
+.drawbar{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap}.drawbar button{flex:none}.drawbar button{min-height:34px;padding:0 12px;border-radius:17px;font-size:13px;background:var(--fill);border:0;color:var(--ink2)}.drawbar button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.drawbar span{font-size:12px;color:var(--mute);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fig.drawing{cursor:crosshair}
+.drawlist{margin-top:10px}.drawlist:empty{display:none}.dl{display:grid;grid-template-columns:14px minmax(0,1fr) 96px 30px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.dl:last-child{border-bottom:0}
+.dl i{width:14px;height:14px;border-radius:7px;cursor:pointer}.dl input{min-height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;width:100%}.dl input.n{text-align:right}.dl button{min-height:30px;width:30px;padding:0;border:0;background:transparent;color:var(--mute);font-size:18px}.dl small{font-size:12px;color:var(--mute);text-align:right}
 .shbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .setbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:20px;font-size:13px;color:var(--mute);max-width:100%}
 .setbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -427,10 +431,12 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <p class="sh-px n" id="shPx"></p>
     <p class="sh-ch n" id="shCh"></p>
     <div class="shbar"><div class="seg" id="shSeg" role="group" aria-label="봉 단위"><button data-r="d">일</button><button data-r="w">주</button><button data-r="m">월</button><button data-r="y">년</button></div><button class="setbtn" id="setBtn" aria-label="보조지표 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span id="setBtnTxt"></span></button></div>
+    <div class="drawbar" id="drawBar"><button data-dm="h" aria-pressed="false">― 가격선</button><button data-dm="t" aria-pressed="false">╱ 추세선</button><span id="drawMsg"></span></div>
     <div class="legend" id="indLeg"></div>
     <div class="fig" id="shFig"><svg id="shSvg" aria-hidden="true"></svg><div class="tip n" id="shTip" hidden></div></div>
     <p class="chipnote" id="gHint"></p>
     <div class="stats" id="shStats"></div>
+    <div class="drawlist" id="drawList"></div>
     <div class="mine" id="shMine" hidden></div>
     <div class="memo-box" id="shMemoBox" hidden>
       <h4>내 메모</h4>
@@ -874,7 +880,7 @@ function loadHist(key){
 }
 function openSheet(kind,id){
   OPEN={kind,id,r:R};CH=null;$('#sheet').hidden=false;document.body.style.overflow='hidden';
-  renderHead();renderMine();renderSetBtn();
+  renderHead();renderMine();renderSetBtn();DM=null;DSEL=null;setDM(null);
   $('#indLeg').innerHTML='';$('#shStats').innerHTML='';svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="var(--mute)" font-size="13">차트 불러오는 중…</text>`;
   const key=kind==='q'?'q_'+id:id,me=OPEN;
   loadHist(key).then(h=>{if(OPEN!==me)return;OPEN.hist=h||{};setTF()});
@@ -941,9 +947,9 @@ const svg=$('#shSvg'),tip=$('#shTip'),fig=$('#shFig');let CH=null;
 function setTF(){
   if(!OPEN||!OPEN.hist)return;const tf=TF[OPEN.r],bars=OPEN.hist[tf]||[];
   CH={tf,bars,cross:null};renderHead();
-  $('#gHint').textContent=bars.length?`${TFL[tf]} · 드래그 이동 · 핀치 확대 · 길게 눌러 값 보기 · 두 번 탭 초기화`:'';
+  $('#gHint').textContent=bars.length?`${TFL[tf]} · 드래그 이동 · 핀치 확대 · 길게 눌러 값 보기 · 두 번 탭 초기화 · 가격선은 끌어서 옮기기`:'';
   if(bars.length<2){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="var(--mute)" font-size="13">이 기간 데이터가 없어요</text>`;$('#indLeg').innerHTML='';$('#shStats').innerHTML='';return}
-  buildInd();resetView();draw();
+  buildInd();resetView();draw();renderDrawList();
 }
 function buildInd(){
   const b=CH.bars,n=b.length,C=b.map(x=>x[4]),Hh=b.map(x=>x[2]),Ll=b.map(x=>x[3]),lines=[];CH.fut=0;CH.cloud=null;
@@ -1011,7 +1017,15 @@ function paint(){
     out+=`<path d="${d}" fill="none" stroke="${ln.col}" stroke-width="${ln.w}" stroke-linejoin="round"/>`}
   if(showAvg)out+=`<line x1="${L}" x2="${L+pw}" y1="${f1(Y(avg))}" y2="${f1(Y(avg))}" stroke="var(--c-gold)" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${L+4}" y="${f1(Y(avg)-5)}" font-size="11" fill="var(--c-gold)">내 평단 ${esc(fmt(avg,it.unit))}</text>`;
   if(n-1<b)out+=`<line x1="${f1(X(n-1)+sw/2)}" x2="${f1(X(n-1)+sw/2)}" y1="${T}" y2="${T+ph}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+  const dws=drawsFor(),Xt=t=>X(tIdx(t)),hTags=[];
+  for(const d of dws){const sel=DSEL===d.id,sw2=sel?2.4:1.6;
+    if(d.k==='h'){const y=Y(d.p);if(y<T-2||y>T+ph+2)continue;hTags.push([d,y]);
+      out+=`<line x1="${L}" x2="${L+pw}" y1="${f1(y)}" y2="${f1(y)}" stroke="${d.col}" stroke-width="${sw2}"/>`+(d.lab?`<text x="${L+6}" y="${f1(y-5)}" font-size="11" font-weight="600" fill="${d.col}">${esc(d.lab)}</text>`:'')}
+    else{const x1=Xt(d.t1),y1=Y(d.p1),x2=Xt(d.t2),y2=Y(d.p2),dx=x2-x1;if(Math.abs(dx)<.01)continue;const sl=(y2-y1)/dx,xe=L+pw+40,ye=y2+sl*(xe-x2);
+      out+=`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(xe)}" y2="${f1(ye)}" stroke="${d.col}" stroke-width="${sw2}"/><circle cx="${f1(x1)}" cy="${f1(y1)}" r="3" fill="${d.col}"/><circle cx="${f1(x2)}" cy="${f1(y2)}" r="3" fill="${d.col}"/>`+(d.lab?`<text x="${f1(x2+6)}" y="${f1(y2-6)}" font-size="11" font-weight="600" fill="${d.col}">${esc(d.lab)}</text>`:'')}}
+  if(DM&&DM.k==='t'&&DM.p1)out+=`<circle cx="${f1(Xt(DM.p1.t))}" cy="${f1(Y(DM.p1.p))}" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
   out+='</g>';
+  for(const [d,y] of hTags)out+=`<rect x="${L+pw+2}" y="${f1(y-9)}" width="${Rt-3}" height="18" rx="3" fill="${d.col}"/><text x="${W-4}" y="${f1(y+4)}" text-anchor="end" font-size="11" fill="#fff" font-family="Space Grotesk">${esc(fmtAxis(d.p,it.unit))}</text>`;
   if(VH){let vm=0;for(let i=a;i<=bn;i++)vm=Math.max(vm,bars[i][5]||0);
     if(vm>0){const vt=T+ph+6,vb=H-22;let vu='',vd='';
       for(let i=Math.max(a-1,0);i<=Math.min(bn+1,n-1);i++){const v=bars[i][5]||0;if(!v)continue;const hh=(vb-vt)*v/vm,x=X(i),ww=Math.max(1,bw),r=`M${f1(x-ww/2)} ${f1(vb-hh)}h${f1(ww)}V${f1(vb)}h${f1(-ww)}Z`;if(bars[i][4]>=bars[i][1])vu+=r;else vd+=r}
@@ -1025,7 +1039,7 @@ function paint(){
   if(ci!=null){const cx=X(ci);out+=`<line x1="${f1(cx)}" x2="${f1(cx)}" y1="${T}" y2="${T+ph}" stroke="var(--ink)" opacity=".45"/>`;
     if(ci<n){const cy=Y(bars[ci][4]);out+=`<line x1="${L}" x2="${L+pw}" y1="${f1(cy)}" y2="${f1(cy)}" stroke="var(--ink)" opacity=".3"/><rect x="${L+pw+2}" y="${f1(cy-9)}" width="${Rt-3}" height="18" rx="3" fill="var(--ink)"/><text x="${W-4}" y="${f1(cy+4)}" text-anchor="end" font-size="11" fill="var(--bg)" font-family="Space Grotesk">${esc(fmtAxis(bars[ci][4],it.unit))}</text>`}}
   svg.innerHTML=out;
-  CH.geo={L,pw,sw};
+  CH.geo={L,pw,sw,lo,hi,T,ph};
   // tooltip, legend, stats
   if(ci!=null){const p=bars[ci];tip.hidden=false;tip.textContent=p?`${tfmt(p[0],tf,true)}  시 ${fmtAxis(p[1],it.unit)} 고 ${fmtAxis(p[2],it.unit)} 저 ${fmtAxis(p[3],it.unit)} 종 ${fmtAxis(p[4],it.unit)}${p[5]?' · 거래량 '+cmp(p[5]):''}`:`${ci-n+1}봉 뒤 (선행스팬)`;
     const tw=tip.offsetWidth/2;tip.style.left=Math.max(tw,Math.min(W-tw,X(ci)))+'px'}else tip.hidden=true;
@@ -1033,14 +1047,66 @@ function paint(){
   let vh=-Infinity,vl=Infinity;for(let i=a;i<=bn;i++){vh=Math.max(vh,bars[i][2]);vl=Math.min(vl,bars[i][3])}
   if(a<=bn)$('#shStats').innerHTML=[['보이는 구간 고가',vh],['보이는 구간 저가',vl],[tf==='m5'&&it.prev!=null?'전일 종가':'구간 시작가',tf==='m5'&&it.prev!=null?it.prev:bars[a][1]]].map(([k,v])=>`<div>${k}<b class="n">${esc(fmtAxis(v,it.unit))}</b></div>`).join('')+`<div style="grid-column:1/-1">${esc(tfmt(bars[a][0],tf,true))} ~ ${esc(tfmt(bars[bn][0],tf,true))} · ${bn-a+1}봉</div>`;
 }
+/* drawings: price lines (가격선) and trendlines (추세선), saved per chart on this device */
+const DCOL=['#e5484d','#3b82f6','#f59e0b','#10b981','#8b5cf6'];
+let DRAW={};try{DRAW=JSON.parse(ls.get('mk.draw'))||{}}catch(e){DRAW={}}
+let DM=null,DSEL=null;
+const dKey=()=>OPEN?OPEN.kind+':'+OPEN.id:'';
+const drawsFor=()=>DRAW[dKey()]||[];
+const saveDraw=()=>{const k=dKey();if(k&&!(DRAW[k]||[]).length)delete DRAW[k];$('#drawMsg').textContent=ls.set('mk.draw',JSON.stringify(DRAW))?'':'저장 실패'};
+function tIdx(t){const b=CH.bars,n=b.length;if(n<2)return 0;
+  if(t<=b[0][0])return (t-b[0][0])/((b[1][0]-b[0][0])||1);
+  if(t>=b[n-1][0])return n-1+(t-b[n-1][0])/((b[n-1][0]-b[n-2][0])||1);
+  let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(b[m][0]<=t)lo=m;else hi=m}
+  return lo+(t-b[lo][0])/((b[hi][0]-b[lo][0])||1)}
+function idxT(i){const b=CH.bars,n=b.length,k=Math.max(0,Math.min(n-2,Math.floor(i)));return Math.round(b[k][0]+(i-k)*(b[k+1][0]-b[k][0]))}
+const yP=y=>{const g=CH.geo;return g.hi-(y-g.T)/g.ph*(g.hi-g.lo)};
+const pY=v=>{const g=CH.geo;return g.T+(1-(v-g.lo)/(g.hi-g.lo))*g.ph};
+function snapP(v){if(!isFinite(v)||v<=0)return v;const it=sheetItem(),kr=it&&/krw/.test(it.unit||'');
+  if(kr){const tk=v<2000?1:v<5000?5:v<20000?10:v<50000?50:v<200000?100:v<500000?500:1000;return Math.round(v/tk)*tk}
+  const e=Math.pow(10,Math.floor(Math.log10(v))-3);return Math.round(v/e)*e}
+function setDM(k){DM=k&&(!DM||DM.k!==k)?{k}:null;DSEL=null;
+  document.querySelectorAll('#drawBar button').forEach(b=>b.setAttribute('aria-pressed',DM&&b.dataset.dm===DM.k?'true':'false'));
+  fig.classList.toggle('drawing',!!DM);
+  $('#drawMsg').textContent=!DM?'':DM.k==='h'?'가격을 탭하세요':'시작점을 탭하세요';draw()}
+$('#drawBar').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(b)setDM(b.dataset.dm)});
+function addDraw(d){const k=dKey();(DRAW[k]=DRAW[k]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),...d});saveDraw();renderDrawList();draw()}
+function drawTap(x,y){
+  if(!CH||!CH.geo)return;const g=CH.geo;if(y<g.T||y>g.T+g.ph)return;const p=snapP(yP(y)),t=idxT(CH.i0+(x-g.L)/g.sw);
+  if(DM.k==='h'){const last=CH.bars[CH.bars.length-1][4];addDraw({k:'h',p,lab:p<last?'매도선':'목표가',col:p<last?DCOL[1]:DCOL[0]});setDM(null);return}
+  if(!DM.p1){DM.p1={t,p};$('#drawMsg').textContent='끝점을 탭하세요';draw();return}
+  if(t===DM.p1.t){return}
+  const [a,b]=DM.p1.t<t?[DM.p1,{t,p}]:[{t,p},DM.p1];addDraw({k:'t',t1:a.t,p1:a.p,t2:b.t,p2:b.p,lab:b.p>=a.p?'상승 추세':'하락 추세',col:DCOL[2]});setDM(null)}
+function hitH(y){let best=null,bd=14;for(const d of drawsFor())if(d.k==='h'){const dd=Math.abs(pY(d.p)-y);if(dd<bd){bd=dd;best=d}}return best}
+function renderDrawList(){
+  const el=$('#drawList'),ds=drawsFor(),it=sheetItem();if(!el)return;
+  if(!ds.length){el.innerHTML='';return}
+  const last=CH&&CH.bars&&CH.bars.length?CH.bars[CH.bars.length-1][4]:(it&&it.last);
+  el.innerHTML=ds.map(d=>{const gap=d.k==='h'&&last?(d.p-last)/last*100:null;
+    return `<div class="dl" data-id="${d.id}"><i style="background:${d.col}" data-col title="색 바꾸기"></i><input value="${esc(d.lab||'')}" data-lab placeholder="${d.k==='h'?'가격선':'추세선'} 이름" maxlength="20">`+
+    (d.k==='h'?`<input class="n" inputmode="decimal" value="${esc(String(d.p))}" data-p aria-label="가격">`:`<small>추세선</small>`)+
+    `<button data-del aria-label="삭제">×</button>`+(gap!=null?`<small style="grid-column:2/-1;text-align:left;margin-top:-2px">현재가 대비 <b class="${cls(gap)}">${gap>=0?'+':''}${gap.toFixed(1)}%</b></small>`:'')+`</div>`}).join('');
+}
+$('#drawList').addEventListener('click',e=>{const row=e.target.closest('.dl');if(!row)return;const ds=drawsFor(),d=ds.find(x=>x.id===row.dataset.id);if(!d)return;
+  if(e.target.closest('[data-del]')){ds.splice(ds.indexOf(d),1);saveDraw();renderDrawList();draw();return}
+  if(e.target.closest('[data-col]')){d.col=DCOL[(DCOL.indexOf(d.col)+1)%DCOL.length];saveDraw();renderDrawList();draw()}});
+$('#drawList').addEventListener('input',e=>{const row=e.target.closest('.dl');if(!row)return;const d=drawsFor().find(x=>x.id===row.dataset.id);if(!d)return;
+  if(e.target.matches('[data-lab]'))d.lab=e.target.value;
+  if(e.target.matches('[data-p]')){const v=parseFloat(e.target.value.replace(/,/g,''));if(!(v>0))return;d.p=v}
+  saveDraw();draw()});
+$('#drawList').addEventListener('change',e=>{if(e.target.matches('[data-p]'))renderDrawList()});
 /* gestures */
 const PT=new Map();let G=null,lpT=0,lastTap=0;
 const idxAt=x=>{const g=CH.geo;return Math.max(0,Math.min(CH.total-1,Math.round(CH.i0+(x-g.L)/g.sw)))};
 const relX=e=>e.clientX-svg.getBoundingClientRect().left;
 function setCross(x){if(!CH||!CH.geo)return;CH.cross=idxAt(x);draw()}
 function clearCross(){if(CH&&CH.cross!=null){CH.cross=null;draw()}}
+const relY=e=>e.clientY-svg.getBoundingClientRect().top;
 fig.addEventListener('pointerdown',e=>{
-  if(!CH||!CH.geo)return;try{fig.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:relX(e),y:e.clientY});
+  if(!CH||!CH.geo)return;
+  if(DM){if(e.isPrimary)G={mode:'drawtap',x0:relX(e),y0:relY(e)};return}
+  if(e.isPrimary&&!PT.size){const h=hitH(relY(e));if(h){try{fig.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:relX(e),y:e.clientY});G={mode:'hdrag',d:h};DSEL=h.id;clearCross();draw();return}}
+  try{fig.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:relX(e),y:e.clientY});
   if(PT.size===1){G={mode:'pend',x0:relX(e),i0:CH.i0,i1:CH.i1};clearTimeout(lpT);
     if(e.pointerType==='touch')lpT=setTimeout(()=>{if(G&&G.mode==='pend'){G.mode='cross';setCross(G.x0)}},320);
     const now=Date.now();if(e.pointerType==='touch'&&now-lastTap<300){resetView();clearCross();draw();G=null;lastTap=0}else lastTap=now}
@@ -1050,6 +1116,7 @@ fig.addEventListener('pointermove',e=>{
   if(!CH||!CH.geo)return;
   if(!PT.has(e.pointerId)){if(e.pointerType==='mouse')setCross(relX(e));return}
   PT.set(e.pointerId,{x:relX(e),y:e.clientY});if(!G)return;
+  if(G.mode==='hdrag'){G.d.p=snapP(yP(relY(e)));G.moved=1;draw();return}
   if(G.mode==='pinch'&&PT.size>=2){const [p,q]=[...PT.values()],d=Math.abs(p.x-q.x)||1,span=(G.i1-G.i0)*G.d0/d,g=CH.geo,fx=(G.m-g.L)/g.pw,c=G.i0+fx*(G.i1-G.i0);
     CH.i0=c-fx*span;CH.i1=CH.i0+span;clampView();draw();return}
   if(G.mode==='cross'){setCross(relX(e));return}
@@ -1057,7 +1124,10 @@ fig.addEventListener('pointermove',e=>{
   if(G.mode==='pend'&&Math.abs(dx)>6){G.mode='pan';clearTimeout(lpT);clearCross()}
   if(G.mode==='pan'){const di=-dx/CH.geo.sw;CH.i0=G.i0+di;CH.i1=G.i1+di;clampView();draw()}
 });
-function endPt(e){PT.delete(e.pointerId);if(PT.size===0){clearTimeout(lpT);if(G&&G.mode==='cross'&&e.pointerType!=='mouse')clearCross();G=null}else if(PT.size===1&&G&&G.mode==='pinch'){const p=[...PT.values()][0];G={mode:'pan',x0:p.x,i0:CH.i0,i1:CH.i1}}}
+function endPt(e){
+  if(G&&G.mode==='drawtap'){const g=G;G=null;if(e.type==='pointerup'&&Math.hypot(relX(e)-g.x0,relY(e)-g.y0)<10)drawTap(g.x0,g.y0);return}
+  if(G&&G.mode==='hdrag'){if(G.moved){saveDraw();renderDrawList()}DSEL=null;G=null;PT.delete(e.pointerId);draw();return}
+  PT.delete(e.pointerId);if(PT.size===0){clearTimeout(lpT);if(G&&G.mode==='cross'&&e.pointerType!=='mouse')clearCross();G=null}else if(PT.size===1&&G&&G.mode==='pinch'){const p=[...PT.values()][0];G={mode:'pan',x0:p.x,i0:CH.i0,i1:CH.i1}}}
 fig.addEventListener('pointerup',endPt);fig.addEventListener('pointercancel',endPt);
 fig.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!PT.size)clearCross()});
 fig.addEventListener('wheel',e=>{if(!CH||!CH.geo)return;e.preventDefault();const g=CH.geo,fx=(relX(e)-g.L)/g.pw,c=CH.i0+fx*(CH.i1-CH.i0),k=Math.exp(e.deltaY*.0015),span=(CH.i1-CH.i0)*k;CH.i0=c-fx*span;CH.i1=CH.i0+span;clampView();draw()},{passive:false});
