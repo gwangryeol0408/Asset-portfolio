@@ -91,8 +91,8 @@ def main():
         lv, avg = ev["lv"], x["v"] / x["q"]
         cur = (quotes.get(tk) or {}).get("last") or ev["px"]
         krw = (quotes.get(tk) or {}).get("cur") == "KRW" or (len(tk) == 6 and tk[0].isdigit())
-        # exit rules from the 2007-2026 exit test: US 4xATR stop + 200-day line, KR 3xATR stop + 50-day line
-        lines = ({"s0": avg - 3 * lv["atr"], "tr": lv["ma50"]} if krw else {"s0": avg - 4 * lv["atr"], "tr": lv["ma200"]})
+        # exit rules from the 2007-2026 exit tests: US 4xATR stop + 200-day line, KR 4xATR stop + 50-day line (pickscale.json)
+        lines = ({"s0": avg - 4 * lv["atr"], "tr": lv["ma50"]} if krw else {"s0": avg - 4 * lv["atr"], "tr": lv["ma200"]})
         st = "tr" if cur < lines["tr"] else "s0" if cur < lines["s0"] else "ok"
         hold[tk] = {"n": x["n"], "st": st, "v": (ev.get("cp") or {}).get("v"), "cur": cur, "lines": lines, "krw": krw}
 

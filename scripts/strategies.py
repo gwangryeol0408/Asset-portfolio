@@ -241,7 +241,8 @@ def composite(ev, q):
 
 
 # High-probability rule found by grid search (train 2022-12..2025-06, checked on 2025-07..2026-11).
-# Exit for both: take profit +5%, stop 3 x ATR(20), give up after 126 sessions.
+# Exit for both: take profit +5%, stop 4 x ATR(20), give up after 126 sessions
+# (staged-stop test, app/data/pickscale.json: 4xATR beat 3xATR and every 2-/3-step stop in both markets and both halves).
 HP_RULES = {
     "us": {"mp": 90, "br": 60, "pull": True, "ext": 20},   # momentum top 10% + RSI(2) pullback in a broad uptrend
     "kr": {"mp": 80, "br": 60, "dd": -10, "trig": True},   # momentum top 20% near 52w high + fresh breakout/pullback
@@ -249,7 +250,7 @@ HP_RULES = {
 # long-run check 2008-2026 (app/data/picklong.json); the 2025-26 test alone showed 78% / 87%
 # KR adds a volume check (5-day avg volume >= 1.3 x the prior 50-day avg): app/data/pickvol.json,
 # 2007-2026 win 75% -> 81%, mean +0.8% -> +1.8%, better in both halves. Volume did not help the US rule.
-HP_STATS = {"us": {"win": 68, "mean": 0.9, "days": 13, "n": 1328}, "kr": {"win": 80, "mean": 1.5, "days": 7, "n": 207}}
+HP_STATS = {"us": {"win": 75, "mean": 1.3, "days": 16, "n": 1259}, "kr": {"win": 86, "mean": 2.1, "days": 10, "n": 208}}
 VOL_RULE = {"kr": 1.3}  # markets where a trend/high-prob entry needs volume confirmation
 
 

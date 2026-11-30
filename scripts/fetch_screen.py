@@ -208,7 +208,7 @@ def scan(items, bars, market="us"):
         if high_prob(ev, q, rg["b200"], market):
             px, atr = ev["px"], ev["lv"]["atr"]
             pick["hp"].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], "px": px, "chg": ev["chg"], "lv": ev["lv"],
-                               "tp": round(px * 1.05, 4), "sl": round(px - 3 * atr, 4), "why": cp["why"] or [],
+                               "tp": round(px * 1.05, 4), "sl": round(px - 4 * atr, 4), "why": cp["why"] or [],
                                "tim": [x for x in ("turtle", "hi52", "sepa", "rsi2") if ev["s"][x]["trig"] == "buy"],
                                "score": cp.get("score", 0), "mp": cp.get("mp"), "vol": ev.get("vol")})
         vo = ev.get("vol") or {}
