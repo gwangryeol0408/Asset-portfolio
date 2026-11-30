@@ -102,6 +102,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .rlist div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.rlist span{min-width:0;flex:1}.rlist b{flex-shrink:0;text-align:right}.rlist span small{display:block;margin:1px 0 0;color:var(--mute);font-weight:400}.rlist small{font-size:12px;margin-left:4px}
 #rptText{min-height:220px;font-family:"Noto Sans KR",sans-serif;font-size:14px}#rptNote{min-height:110px;font-family:"Noto Sans KR",sans-serif}
 .evadd{margin-top:10px}
+.rec .fl input,.rec .fl select{width:100%}.rec h4{margin:16px 0 6px;font-size:14px}.rec .hint{font-size:12px;color:var(--mute);margin:4px 0 10px;line-height:1.5}
+.rlog{margin-top:8px}.rlog div{display:grid;grid-template-columns:52px minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.rlog div:last-child{border-bottom:0}.rlog small{color:var(--mute)}.rlog button{min-height:28px;width:28px;padding:0;border:0;background:transparent;color:var(--mute);font-size:17px}.rlog .old{opacity:.5}
+.mtab{width:100%;border-collapse:collapse;font-size:13px}.mtab th{font-weight:600;color:var(--mute);text-align:right;padding:4px 4px;font-size:12px}.mtab th:first-child{text-align:left}.mtab td{padding:4px}.mtab td:first-child{font-weight:600;white-space:nowrap}.mtab input{width:100%;min-height:36px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
+.msum{font-size:12px;color:var(--mute);margin-top:6px}
+.macc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.macc b{grid-column:1/-1;font-size:13px}.macc label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.macc input{min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:right}
 /* watchlist */
 .wtools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .wsort{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}.wsort input{-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;margin:0;accent-color:var(--ink)}
@@ -606,6 +611,11 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <p class="note" id="moDNote"></p>
   </section>
 
+  <section class="sec2" id="recSec">
+    <div class="bar2"><h2>기록 입력</h2><div class="seg" id="recMode" role="group" aria-label="입력 종류"><button data-r="div">배당·이자</button><button data-r="mon">월말</button></div></div>
+    <div id="recBody"></div>
+  </section>
+
   <section class="sec2" id="rptSec">
     <div class="bar2"><h2>월말 결산</h2></div>
     <div id="rptCard"></div>
@@ -1079,6 +1089,7 @@ const SECS={
   targets:{get:()=>(D&&D.targets)||null,set:v=>{D=D||blank();if(v)D.targets=v},d:1,lab:'목표 비중'},
   goal:{get:()=>{try{return JSON.parse(ls.get('goal'))||{}}catch(e){return {}}},set:v=>{GS=v||{};ls.raw('goal',JSON.stringify(GS))},lab:'목표 시뮬레이션'},
   ind:{get:()=>S,set:v=>{if(v&&v.ma&&v.ichi&&v.env){S=v;ls.raw('mk.ind3',JSON.stringify(S))}},lab:'보조지표'},
+  rec:{get:()=>{const o={...REC};delete o._ym;return o},set:v=>{REC={...(v||{}),_ym:REC._ym};ls.raw('rec',JSON.stringify(REC));try{rebuildMO()}catch(e){}},lab:'기록 입력'},
 };
 const empty=v=>v==null||(Array.isArray(v)?!v.length:typeof v==='object'&&!Object.keys(v).length);
 let SM={},SH={};try{SM=JSON.parse(ls.get('sync.meta'))||{}}catch(e){}try{SH=JSON.parse(ls.get('sync.hash'))||{}}catch(e){}
@@ -1127,7 +1138,7 @@ async function syncNow(){
       if(r.status!==409&&r.status!==422)throw new Error('GitHub '+r.status)}
   }catch(e){ghState(String(e.message||e));if($('#drawMsg'))$('#drawMsg').textContent='동기화 실패 — 🔔에서 확인'}
   finally{syncing=false;if(syncAgain){syncAgain=false;queueSync(500)}}}
-{const raw=ls.set.bind(ls),W=new Set(['pf.data.v1','goal','mk.ind3','mk.draw']);ls.raw=raw;ls.set=(k,v)=>{const ok=raw(k,v);if(W.has(k))queueSync();return ok}}
+{const raw=ls.set.bind(ls),W=new Set(['pf.data.v1','goal','mk.ind3','mk.draw','rec']);ls.raw=raw;ls.set=(k,v)=>{const ok=raw(k,v);if(W.has(k))queueSync();return ok}}
 function ghState(err){const on=!!ghTok(),b=$('#ghBtn');if(!b)return;b.classList.toggle('on',on);b.textContent=on?'🔔 연결됨':'🔔 알림';
   $('#ghMsg').textContent=err?`오류: ${err}`:on?`연결됨 · 이 기기의 변경이 다른 기기와 동기화돼요${ls.get('gh.sync')?' · 마지막 '+new Date(ls.get('gh.sync')).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}`:'';
   $('#ghSave').textContent=on?'다시 연결':'연결'}
@@ -1314,7 +1325,7 @@ let BT=null,HSRC=ls.get('h.src')||'',HI=null,HMODE=ls.get('h.mode')||'amt',HP=+(
 const BN={spx:['S&P 500','#8c9aa6'],ndx:['나스닥100','#c84ae0'],kospi:['코스피','#ffa22a']};
 async function loadHistory(){try{const r=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(r.ok)HI=await r.json()}catch(e){}
   try{const r=await fetch('data/backtest.json?t='+Date.now(),{cache:'no-store'});if(r.ok)BT=await r.json()}catch(e){}
-  try{const r=await fetch('data/monthly.json?t='+Date.now(),{cache:'no-store'});if(r.ok)MO=await r.json()}catch(e){}renderHist();renderMonthly();goldAcct();if(!$('#tab-goal').hidden&&SNAP)renderRisk()}
+  try{const r=await fetch('data/monthly.json?t='+Date.now(),{cache:'no-store'});if(r.ok){MO0=await r.json();MO=JSON.parse(JSON.stringify(MO0));applyRec(MO)}}catch(e){}renderHist();renderMonthly();goldAcct();renderRec();if(!$('#tab-goal').hidden&&SNAP)renderRisk()}
 $('#hSrc').addEventListener('click',e=>{const v=e.target.dataset.s;if(!v)return;HSRC=v;ls.set('h.src',v);renderHist()});
 function renderHist(){
   renderRptCard();
@@ -1408,6 +1419,76 @@ function renderMonthly(){
   $('#moDNote').innerHTML=`<b>${ymLab(d.ym)}</b> ${won(d.div)} · ${y}년 누적 ${won(ytd)}`;
 }
 $('#moAM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MOA=m;ls.set('mo.a',m);renderMonthly()});
+/* ---------- user records (분석 > 기록 입력): dividends/interest as they arrive, account month-ends once a month.
+   Saved on this device and synced (sync.json 'rec'); merged over monthly.json, which holds what Claude transcribed. */
+let REC={};try{REC=JSON.parse(ls.get('rec'))||{}}catch(e){REC={}}
+let MO0=null,RECM=ls.get('rec.m')||'div';
+const brk=a=>a.startsWith('mirae')?'mirae':a;
+const ymAdd=(ym,k)=>{let y=+ym.slice(0,4),m=+ym.slice(5)+k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return `${y}-${String(m).padStart(2,'0')}`};
+const recAccts=()=>Object.entries((MO0&&MO0.accounts)||{}).filter(([k,a])=>!a.est);
+const baseDay=()=>(MO0&&MO0.updated)||'';
+function applyRec(M){
+  const R=REC||{};M.months=M.months||{};M.income=M.income||{};
+  // month-ends: s = previous month-end of the same account, profit = end - start - net deposits
+  for(const ym of Object.keys(R.months||{}).sort())for(const [a,v] of Object.entries(R.months[ym]||{})){
+    if(!(v&&v.e>0))continue;const prevYm=Object.keys(M.months).filter(x=>x<ym&&M.months[x][a]).sort().pop(),s0=prevYm?M.months[prevYm][a].e:0;
+    const flow=+v.flow||0,rl=+v.rl||0,pl=v.e-s0-flow;(M.months[ym]=M.months[ym]||{})[a]={s:s0,e:v.e,ev:pl-rl,rl,fee:+v.fee||0,pl,user:1}}
+  if(M.partialMonth&&R.months&&R.months[M.partialMonth]&&Object.keys(R.months[M.partialMonth]).length)M.partialMonth=null;
+  M.months=Object.fromEntries(Object.entries(M.months).sort());
+  // income: entries after monthly.json's cut-off add on top; an explicit monthly total replaces that broker's month
+  const add={};for(const x of R.div||[]){if(!x.d||!(x.amt>0)||x.d<=baseDay())continue;const ym=x.d.slice(0,7),b=brk(x.acct);((add[ym]=add[ym]||{})[b]=add[ym][b]||{div:0,int:0})[x.kind==='int'?'int':'div']+=x.amt}
+  for(const [ym,bs] of Object.entries(add))for(const [b,v] of Object.entries(bs)){const o=((M.income[ym]=M.income[ym]||{})[b]=M.income[ym][b]||{});o.div=(o.div||0)+v.div;o.int=(o.int||0)+v.int;
+    if(v.div&&M.divExpected&&M.divExpected[ym])delete M.divExpected[ym][b]}
+  for(const [ym,bs] of Object.entries(R.divTot||{}))for(const [b,v] of Object.entries(bs||{})){if(v==null||v==='')continue;((M.income[ym]=M.income[ym]||{})[b]=M.income[ym][b]||{}).div=+v;if(M.divExpected&&M.divExpected[ym])delete M.divExpected[ym][b]}
+  M.income=Object.fromEntries(Object.entries(M.income).sort());
+}
+function rebuildMO(){if(!MO0)return;MO=JSON.parse(JSON.stringify(MO0));applyRec(MO);MOSA=MOSD=null;renderMonthly();goldAcct();renderRec();try{renderRptCard()}catch(e){}}
+const saveRec=()=>{ls.set('rec',JSON.stringify(REC));rebuildMO()};
+const numIn=v=>{const n=parseFloat(String(v||'').replace(/[,\s원₩]/g,''));return isFinite(n)?n:null};
+const today_=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+function renderRec(){
+  const el=$('#recBody');if(!el||!MO0)return;
+  document.querySelectorAll('#recMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===RECM?'true':'false'));
+  const ac=recAccts(),opt=ac.map(([k,a])=>`<option value="${k}">${esc(a.name)}</option>`).join('');
+  if(RECM==='div'){
+    const L=[...(REC.div||[])].sort((a,b)=>a.d<b.d?1:-1),cm=today_().slice(0,7),sumM={};
+    for(const x of L)if(x.d.slice(0,7)===cm&&x.d>baseDay())sumM[brk(x.acct)]=(sumM[brk(x.acct)]||0)+x.amt;
+    el.innerHTML=`<div class="rec"><p class="hint">배당·이자가 <b>입금될 때마다</b> 적어주세요. 증권사 앱 알림이나 거래내역의 <b>세후 입금액(원)</b>을 넣으면 돼요. 달러 배당은 원화로 환산된 금액이나 입금 당일 환율로 계산한 값을 넣어주세요.</p>
+      <div class="fl"><label>입금일<input type="date" id="rdD" value="${today_()}"></label><label>계좌<select id="rdA">${opt}</select></label>
+      <label>구분<select id="rdK"><option value="div">배당</option><option value="int">이자</option></select></label><label>종목(선택)<input id="rdT" placeholder="예: QDTE" maxlength="30"></label>
+      <label class="full">금액(원, 세후)<input id="rdV" inputmode="numeric" placeholder="예: 12,345"></label></div>
+      <p class="btns" style="margin-top:10px"><button class="pri" id="rdAdd">추가</button><span class="note" id="rdMsg"></span></p>
+      <p class="msum">이번 달 입력 합계: ${Object.keys(sumM).length?Object.entries(sumM).map(([b,v])=>`${BRN[b]||b} ${won(v)}`).join(' · '):'없음'}</p>
+      ${L.length?`<div class="rlog">${L.slice(0,30).map(x=>`<div class="${x.d<=baseDay()?'old':''}"><small>${esc(x.d.slice(2).replace(/-/g,'.'))}</small><span>${esc((MO0.accounts[x.acct]||{}).name||x.acct)} · ${x.kind==='int'?'이자':'배당'}${x.tk?' · '+esc(x.tk):''}</span><b class="n">${won(x.amt)}</b><button data-rdel="${x.id}" aria-label="삭제">×</button></div>`).join('')}</div>`:''}
+      ${L.some(x=>x.d<=baseDay())?`<p class="hint">흐리게 보이는 줄은 ${esc(baseDay())} 이전이라 이미 반영된 기간이에요(중복 집계 안 함).</p>`:''}</div>`;
+  }else{
+    const now=today_(),def=now.slice(8)<='15'?ymAdd(now.slice(0,7),-1):now.slice(0,7),opts=[0,-1,-2,-3].map(k=>ymAdd(now.slice(0,7),k));
+    const ym=REC._ym&&opts.includes(REC._ym)?REC._ym:def,mine=((REC.months||{})[ym])||{},base=((MO0.months||{})[ym])||{},cur=((MO.months||{})[ym])||{};
+    const brs=[...new Set(ac.map(([k])=>brk(k)))],dsum={};for(const x of REC.div||[])if(x.d.slice(0,7)===ym&&x.kind!=='int'&&x.d>baseDay())dsum[brk(x.acct)]=(dsum[brk(x.acct)]||0)+x.amt;
+    const fmtv=v=>v==null||v===''?'':Math.round(v).toLocaleString('ko-KR');
+    el.innerHTML=`<div class="rec"><p class="hint">한 달에 한 번, <b>월말(마지막 거래일) 기준</b>으로 계좌마다 두 가지만 적어주세요.<br>· <b>월말 자산</b>: 증권사 앱의 총자산(평가금액 + 예수금)<br>· <b>순입금</b>: 그 달 입금 합계 − 출금 합계 (계좌 간 이체 포함, 없으면 0)<br>월초 자산은 전월 값으로 자동으로 채워지고, 투자손익 = 월말 − 월초 − 순입금으로 계산돼요. 금현물 계좌는 시세로 자동 추정해요.</p>
+      <label style="display:block;margin-bottom:8px">결산 월 <select id="rmY">${opts.map(m=>`<option value="${m}"${m===ym?' selected':''}>${ymLab(m)}</option>`).join('')}</select></label>
+      ${ac.map(([k,a])=>{const m=mine[k]||{},b=base[k];return `<div class="macc" data-a="${k}"><b>${esc(a.name)}</b><label>월말 자산(원)<input data-f="e" inputmode="numeric" value="${fmtv(m.e)}" placeholder="${b?fmtv(b.e):'예: 12,345,678'}"></label><label>순입금(원)<input data-f="flow" inputmode="numeric" value="${fmtv(m.flow)}" placeholder="0"></label></div>`}).join('')}
+      <h4>이 달 배당금 합계 (선택)</h4><p class="hint">배당·이자 탭에 그때그때 적었다면 비워두세요. 월말에 한 번에 넣고 싶을 때만 증권사별 합계를 적으면, 그 값이 우선해요.</p>
+      <table class="mtab"><tbody>${brs.map(b=>`<tr data-b="${b}"><td>${esc(BRN[b]||b)}</td><td><input data-f="dt" inputmode="numeric" value="${fmtv(((REC.divTot||{})[ym]||{})[b])}" placeholder="${dsum[b]?fmtv(dsum[b])+' (입력 합계)':(((MO0.income||{})[ym]||{})[b]||{}).div?fmtv(MO0.income[ym][b].div):''}"></td></tr>`).join('')}</tbody></table>
+      <p class="btns" style="margin-top:12px"><button class="pri" id="rmSave">저장</button><button id="rmClear">이 달 입력 지우기</button><span class="note" id="rmMsg"></span></p>
+      ${Object.keys(cur).length?`<h4>${ymLab(ym)} 반영 결과</h4><div class="rlist">${Object.entries(cur).map(([k,v])=>`<div><span>${esc(((MO0.accounts||{})[k]||{}).name||k)}${v.user?' ✎':v.est?' (추정)':''}</span><b class="n">${man(v.e)}원 <small class="${cls(v.pl||0)}">${sgW(v.pl||0)}</small></b></div>`).join('')}</div><p class="hint">✎ 직접 입력한 값 · 오른쪽은 월말 자산과 그 달 투자손익</p>`:''}</div>`;
+  }
+}
+$('#recMode').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;RECM=r;ls.set('rec.m',r);renderRec()});
+$('#recBody').addEventListener('change',e=>{if(e.target.id==='rmY'){REC._ym=e.target.value;ls.raw('rec',JSON.stringify(REC));renderRec()}});
+$('#recBody').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.id==='rdAdd'){const amt=numIn($('#rdV').value),d=$('#rdD').value;if(!d||!(amt>0)){$('#rdMsg').textContent='날짜와 금액을 넣어주세요';return}
+    (REC.div=REC.div||[]).push({id:Date.now().toString(36),d,acct:$('#rdA').value,kind:$('#rdK').value,tk:$('#rdT').value.trim(),amt});saveRec();$('#rdMsg').textContent=d<=baseDay()?'추가됨 (이미 반영된 기간이라 집계엔 더해지지 않아요)':'추가됨 · 배당금 추이에 반영됐어요';return}
+  const del=t.closest('[data-rdel]');if(del){REC.div=(REC.div||[]).filter(x=>x.id!==del.dataset.rdel);saveRec();return}
+  if(t.id==='rmSave'||t.id==='rmClear'){const ym=$('#rmY').value;REC.months=REC.months||{};REC.divTot=REC.divTot||{};
+    if(t.id==='rmClear'){delete REC.months[ym];delete REC.divTot[ym];saveRec();return}
+    const mo={};document.querySelectorAll('#recBody .macc').forEach(tr=>{const g=f=>numIn(tr.querySelector(`[data-f="${f}"]`).value),e_=g('e'),old=(((REC.months||{})[ym])||{})[tr.dataset.a]||{};if(e_>0)mo[tr.dataset.a]={e:e_,flow:g('flow')||0,rl:old.rl||0}});
+    const dt={};document.querySelectorAll('#recBody tr[data-b]').forEach(tr=>{const v=numIn(tr.querySelector('[data-f="dt"]').value);if(v!=null)dt[tr.dataset.b]=v});
+    if(Object.keys(mo).length)REC.months[ym]=mo;else delete REC.months[ym];if(Object.keys(dt).length)REC.divTot[ym]=dt;else delete REC.divTot[ym];
+    saveRec();const m=$('#rmMsg');if(m)m.textContent=Object.keys(mo).length?'저장됨 · 월별 자산·결산에 반영됐어요':'저장됨';}
+});
 $('#moDM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MOD=m;ls.set('mo.d',m);renderMonthly()});
 new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
