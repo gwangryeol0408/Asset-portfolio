@@ -245,6 +245,8 @@ button.pri{background:var(--green);border-color:var(--green);color:#fff}
 .chips span.w{background:#fff1e0;color:#b45309}details.crit{margin-top:10px}details.crit>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:8px 0;list-style:none}details.crit>summary::before{content:'▸ '}details.crit[open]>summary::before{content:'▾ '}details.sec2.crit>summary{font-size:14px;font-weight:600;color:var(--ink2)}
 .pk4{display:grid!important;grid-template-columns:repeat(4,1fr);width:100%}.pk4 button{padding:0 4px;font-size:13px}
 #coS{flex:1}.bpset{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0 6px}.bpset label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.bpset input{min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:right}.bpset .tot{font-size:15px;font-weight:700;color:var(--ink);min-height:38px;display:flex;align-items:center;justify-content:flex-end}
+.top5 .rk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;margin-right:6px;vertical-align:1px}.why{margin:6px 0 0;font-size:13px;color:var(--ink2)}
+.rrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.rrow small{color:var(--mute);font-size:12px}.rrow .n{text-align:right;white-space:nowrap}
 .bpp{margin-top:8px;border-radius:10px;background:var(--fill);padding:10px 12px;font-size:13px;line-height:1.7}.bpp b{font-size:15px}.bpp .row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.bpp .row span:first-child{color:var(--mute);white-space:nowrap}.bpp .row span:last-child{text-align:right}.bpbtn{margin-top:8px;min-height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--ink);color:var(--bg);font-size:13px}
 .stn{margin:6px 0 2px;font-size:12px;color:var(--ink2);background:var(--fill);border-radius:8px;padding:7px 9px;line-height:1.5}
 .cprow{padding:12px 0;border-bottom:1px solid var(--line)}.cprow:last-child{border-bottom:0}.cprow .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -640,8 +642,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
   <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="today">오늘</button><button data-sub="cand">후보</button><button data-sub="co">기업</button><button data-sub="diag">내 종목</button></nav>
 
   <section class="sec2 psub" data-sub="today">
-    <div class="bar2"><h2>지금 살 종목</h2></div>
-    <div class="bpset" id="bpSet"></div>
+    <div class="bar2"><h2>지금 살 종목 · Claude 추천</h2></div>
     <div id="bpList"></div>
   </section>
   <section class="sec2 psub" data-sub="today" id="chkSec" hidden>
@@ -1589,36 +1590,29 @@ function renderPick(){
    $('#ltInfo').innerHTML=`<div class="hpinfo"><b>기준</b> 최근 4~5년 영업이익 증가(은행·보험은 세전이익) · 현금흐름 흑자 + 배당 연속 증가 · 주식 수 감소(소각) · 자사주 매입 · 주주환원율 3% 이상 중 하나<br><b>점수</b> 이익 성장 25 · 배당 25 · 자사주 20 · 수익성 15 · 재무 15${cv?`<br><b>수집</b> ${LTM==='us'?'미국':'한국'} ${cv[LTM]}/${uv[LTM]}종목 · ${LTM==='kr'&&FUND.dart?`금융감독원 공시(DART) ${FUND.dart}종목 · 새 사업보고서 반영(4월) · 분기마다 재확인`:'Yahoo Finance · 매월 갱신'}`:''}</div>`;
    const pc=v=>v==null?'—':(v*100).toFixed(0)+'%';
    $('#ltList').innerHTML=!FUND?'<p class="note">재무 데이터를 모으는 중이에요.</p>':L2.length?L2.slice(0,80).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my1.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.steady?'t3b':'t2b'}">${x.steady?'꾸준한 성장':'최근 개선'}</span><div class="n" style="margin-top:4px">${x.score}점</div></div></div><div class="chips">${x.chips.map(c=>`<span class="p">${esc(c)}</span>`).join('')}</div><div class="lvs"><div><small>${x.fin?'세전이익':'영업이익'} 연증가</small><span class="lvv"><i>${pc(x.opCagr)}</i></span></div><div><small>주주환원율</small><span class="lvv"><i>${(x.shy*100).toFixed(1)}%</i><small>배당 ${x.dy?(x.dy*100).toFixed(1):'0'}%</small></span></div><div><small>ROE</small><span class="lvv"><i>${pc(x.roe)}</i></span></div></div></div>`).join(''):`<p class="note">${cv&&cv[LTM]<uv[LTM]?'아직 수집 중이에요. 몇 시간 안에 채워져요.':'조건을 통과한 종목이 없어요.'}</p>`;}
-  // 지금 살 종목: only names whose timing is live now, with size from the stop distance
-  {let BP={r:1,cap:10};try{BP={...BP,...(JSON.parse(ls.get('bp'))||{})}}catch(e){}
-   if(!SNAP){try{renderSummary()}catch(e){}}
-   const T=SNAP&&SNAP.T,fx=fxNow()||1400,my4=myTks();
-   $('#bpSet').innerHTML=`<label>총자산<span class="tot">${T?man(T)+'원':'—'}</span></label><label>1회 손실 한도(%)<input id="bpR" inputmode="decimal" value="${BP.r}"></label><label>종목당 최대(%)<input id="bpC" inputmode="decimal" value="${BP.cap}"></label>`;
-   const out=[];
-   for(const[m,title]of[['us','미국'],['kr','한국']]){const sm=SCR&&SCR.m&&SCR.m[m],pk=sm&&sm.pick;if(!pk)continue;const kr=m==='kr',g=sm.gate;
-     const pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2),toW=v=>kr?v:v*fx,q=FUND&&FUND.qual&&FUND.qual[m]||{};
-     if(g&&g.on===false){out.push(`<p class="meta" style="margin:12px 0 4px"><b>${title}</b></p><p class="rgwarn weak">⛔ 신규 매수 중단 구간이라 이 시장은 쉬어요 (${esc(g.rule||'')} 미충족).</p>`);continue}
-     const C=[];
-     for(const x of pk.hp||[])if(x.lv&&x.lv.atr)C.push({x,kind:'hp'});
-     for(const x of pk.buy||[])if(x.tier===3&&x.lv&&x.lv.atr&&!C.some(c=>c.x.t===x.t))C.push({x,kind:'tr'});
-     C.forEach(c=>{c.good=!!q[c.x.t];c.st=c.kind==='tr'?stretch(c.x.px,c.x.lv):null});
-     C.sort((a,b)=>(b.good-a.good)||((a.kind==='hp'?0:1)-(b.kind==='hp'?0:1))||((b.x.score||0)-(a.x.score||0)));
-     if(!C.length){out.push(`<p class="meta" style="margin:12px 0 4px"><b>${title}</b></p><p class="note">오늘은 살 시점이 온 종목이 없어요.</p>`);continue}
-     out.push(`<p class="meta" style="margin:12px 0 2px"><b>${title}</b> ${C.length}종목${C.length>12?' · 상위 12개':''}</p>`+C.slice(0,12).map(c=>{const x=c.x,px=x.px,a=x.lv.atr;
-       const stop=c.kind==='hp'?px-3*a:stopLv(px,x.lv,kr).s0,risk1=px-stop;if(!(risk1>0))return'';
-       let n=T?Math.floor(T*BP.r/100/toW(risk1)):0;const capN=T?Math.floor(T*BP.cap/100/toW(px)):0,capped=n>capN;n=Math.min(n,capN);
-       const half=!!c.st,now=half?Math.floor(n/2):n,amt=toW(now*px),loss=toW(now*risk1);
-       const L=stopLv(px,x.lv,kr),held=my4.has(String(x.t).toUpperCase());
-       return `<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${held?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier t3b">${c.kind==='hp'?'고확률':'진입 신호'}</span><div class="n" style="margin-top:4px">${pf(px)}</div></div></div>
-       <div class="chips">${c.good?'<span class="p">좋은 기업</span>':''}${stretchChip(c.st)}</div>
-       <div class="bpp">${!T?'<div>자산 정보를 불러오는 중이에요.</div>':now<1?`<div>1회 손실 한도로는 1주도 살 수 없어요 (1주 손실 ${man(toW(risk1))}원).</div>`:`
-         <div class="row"><span>${half?'지금(절반)':'지금 수량'}</span><span><b>${now.toLocaleString('ko-KR')}주</b> · ${man(amt)}원 (자산의 ${(amt/T*100).toFixed(1)}%)</span></div>
-         <div class="row"><span>손절가</span><span><b class="down">${pf(stop)}</b> (${((stop/px-1)*100).toFixed(1)}%) · 손절 시 <b class="down">−${man(loss)}원</b></span></div>
-         ${c.kind==='hp'?`<div class="row"><span>익절가</span><span><b class="up">${pf(px*1.05)}</b> (+5%) · 6개월 안에 못 닿으면 정리</span></div>`:`<div class="row"><span>매도선</span><span>${kr?'50일선':'200일선'} ${pf(L.tr)} 종가 이탈 시 매도</span></div>`}
-         ${half?`<div class="row"><span>나머지</span><span>${(n-now).toLocaleString('ko-KR')}주는 50일선 ${pf(x.lv.ma50)} 쪽으로 눌릴 때</span></div>`:''}
-         ${capped?`<div class="meta">종목당 최대 ${BP.cap}% 한도에 맞춰 줄였어요.</div>`:''}
-         <button class="bpbtn" data-bpl="${esc(m)}|${esc(x.t)}|${stop}|${c.kind==='hp'?px*1.05:''}|${esc(x.n)}">손절가${c.kind==='hp'?'·익절가':''} 알림 걸기</button>`}</div></div>`}).join(''))}
-   $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':`<p class="meta" style="margin:2px 0 0">매수 허용 시장의 고확률·진입 신호만 · 수량은 손절 시 손실이 한도에 맞게 · 최근 종가 기준</p>`+out.join('');}
+  // 지금 살 종목: Claude's top 3-5 among names whose timing is live now (gate-on markets only)
+  {const my4=myTks(),C=[],off=[];
+   for(const m of['us','kr']){const sm=SCR&&SCR.m&&SCR.m[m],pk=sm&&sm.pick;if(!pk)continue;
+     if(sm.gate&&sm.gate.on===false){off.push(m==='us'?'미국':'한국');continue}
+     const q=FUND&&FUND.qual&&FUND.qual[m]||{},hs=sm.hpStats||{};
+     for(const x of pk.hp||[])if(x.lv&&x.lv.atr)C.push({x,m,kind:'hp',hs});
+     for(const x of pk.buy||[])if(x.tier===3&&x.lv&&x.lv.atr&&!C.some(c=>c.x.t===x.t))C.push({x,m,kind:'tr'});
+     C.filter(c=>c.m===m).forEach(c=>{const f=(FUND&&FUND.items||{})[c.x.t]||{};c.good=!!q[c.x.t];c.fs=f.score;c.st=c.kind==='tr'?stretch(c.x.px,c.x.lv):null;c.held=my4.has(String(c.x.t).toUpperCase());
+       // my ranking: quality first (survives longer), then the tested high-prob setup, then fresh momentum; stretched and already-held names lose ground
+       c.rank=(c.good?3+(c.fs||50)/50:0)+(c.kind==='hp'?2:0)+Math.min(c.x.score||0,10)/10+(c.st?-1.5:0.5)+(c.held?-2:0)})}
+   C.sort((a,b)=>b.rank-a.rank);
+   const top=[],per={us:0,kr:0};const cap=off.length?5:3;for(const c of C){if(top.length>=5)break;if(per[c.m]>=cap)continue;top.push(c);per[c.m]++}
+   const rest=C.filter(c=>!top.includes(c));
+   const pf=c=>v=>c.m==='kr'?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
+   const plan=c=>{const x=c.x,px=x.px,f=pf(c),stop=c.kind==='hp'?px-3*x.lv.atr:stopLv(px,x.lv,c.m==='kr').s0,L=stopLv(px,x.lv,c.m==='kr');
+     return {stop,f,html:`<div class="bpp"><div class="row"><span>손절가</span><span><b class="down">${f(stop)}</b> (${((stop/px-1)*100).toFixed(1)}%)</span></div>${c.kind==='hp'?`<div class="row"><span>익절가</span><span><b class="up">${f(px*1.05)}</b> (+5%) · 6개월 안에 못 닿으면 정리</span></div>`:`<div class="row"><span>매도선</span><span>${c.m==='kr'?'50일선':'200일선'} ${f(L.tr)} 종가 이탈 시</span></div>`}${c.st?`<div class="row"><span>나눠 사기</span><span>지금 절반 · 나머지는 50일선 ${f(x.lv.ma50)} 쪽 눌림에서</span></div>`:''}
+       <button class="bpbtn" data-bpl="${c.m}|${esc(x.t)}|${stop}|${c.kind==='hp'?px*1.05:''}|${esc(x.n)}">손절가${c.kind==='hp'?'·익절가':''} 알림 걸기</button></div>`}};
+   const why=c=>[c.good?`재무 기준 통과${c.fs!=null?` (${Math.round(c.fs)}점)`:''}`:'',c.kind==='hp'?`상승 추세 속 눌림목${c.hs&&c.hs.win?` · 과거 승률 ${c.hs.win}%`:''}`:'돌파 진입 신호',c.st?'많이 오른 상태라 나눠 사기':'',c.held?'이미 보유 중':''].filter(Boolean).join(' · ');
+   $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':
+     (off.length?`<p class="rgwarn weak">⛔ ${off.join('·')} 신규 매수 중단 구간이라 제외했어요.</p>`:'')+
+     (top.length?top.map((c,i)=>{const x=c.x,P=plan(c);return `<div class="cprow top5"><div class="top"><div><span class="rk">${i+1}</span><b>${esc(x.n)}</b>${c.held?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${c.m==='kr'?'한국':'미국'}</small></div><div class="px"><span class="tier t3b">${c.kind==='hp'?'고확률':'진입 신호'}</span><div class="n" style="margin-top:4px">${P.f(x.px)}</div></div></div><p class="why">${esc(why(c))}</p>${P.html}</div>`}).join(''):'<p class="note">오늘은 살 시점이 온 종목이 없어요. 후보 탭에서 기다리는 종목을 확인해 보세요.</p>')+
+     (rest.length?`<details class="crit"><summary>그 외 ${rest.length}종목</summary>${rest.slice(0,30).map(c=>{const x=c.x,P=plan(c);return `<div class="rrow"><span><b>${esc(x.n)}</b> <small>${c.kind==='hp'?'고확률':'진입'}${c.good?' · 좋은 기업':''}${c.st?' · 많이 오름':''}</small></span><span class="n">${P.f(x.px)} <small class="down">손절 ${P.f(P.stop)}</small></span></div>`}).join('')}</details>`:'')+
+     '<p class="meta" style="margin-top:8px">순위: 재무 좋은 기업 → 검증된 눌림목(고확률) → 신호 강도 · 많이 오른 종목과 이미 보유한 종목은 뒤로 · 두 시장 모두 열려 있으면 시장당 최대 3개 · 최근 종가 기준</p>';}
   // 저가 매수: improving earnings at a low price (fund.json value lists, repriced daily)
   {document.querySelectorAll('#vlM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===VLM?'true':'false'));
    const V=(FUND&&FUND.value&&FUND.value[VLM])||[],my3=myTks(),kr=VLM==='kr',pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2),pd=FUND&&FUND.px&&FUND.px.day;
@@ -1647,8 +1641,6 @@ function renderPick(){
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
     return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div>${diag(t)}</div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
 }
-$('#bpSet').addEventListener('change',e=>{let BP={r:1,cap:10};try{BP={...BP,...(JSON.parse(ls.get('bp'))||{})}}catch(_){}
-  const v=parseFloat(e.target.value);if(e.target.id==='bpR'&&v>0&&v<=10)BP.r=v;if(e.target.id==='bpC'&&v>0&&v<=100)BP.cap=v;ls.set('bp',JSON.stringify(BP));renderPick()});
 $('#bpList').addEventListener('click',e=>{const b=e.target.closest('[data-bpl]');if(!b)return;const[m,t,stop,tp,nm]=b.dataset.bpl.split('|'),k='q:'+t,arr=DRAW[k]=DRAW[k]||[],kr=m==='kr';
   const snap=v=>kr?Math.round(v/(v<5000?5:v<20000?10:v<50000?50:v<200000?100:v<500000?500:1000))*(v<5000?5:v<20000?10:v<50000?50:v<200000?100:v<500000?500:1000):Math.round(v*100)/100;
   const add=(p,lab,col)=>{const i=arr.findIndex(d=>d.k==='h'&&d.lab===lab);const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:'h',p:snap(+p),lab,col,nm,al:true};if(i>=0)arr[i]={...arr[i],p:d.p};else arr.push(d)};
