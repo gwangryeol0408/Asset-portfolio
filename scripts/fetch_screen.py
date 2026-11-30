@@ -1,7 +1,7 @@
 """Market scan: run the rules in strategies.py over S&P 500, Nasdaq-100, KOSPI top 200, KOSDAQ top 150.
 
 Daily bars only change once a day, so the scan re-runs when the previous screen.json is older
-than MAX_AGE_H; otherwise the previous file is carried over. Output: <site>/data/screen.json
+than MAX_AGE_H; a market is rescanned only after its own new close, otherwise carried over. Output: <site>/data/screen.json
 """
 import csv
 import io
@@ -18,7 +18,7 @@ from strategies import STRATEGIES, HP_STATS, VOL_RULE, composite, evaluate, high
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
-MAX_AGE_H = 6
+MAX_AGE_H = 24 * 4  # safety net only: a market is rescanned after each of its own closes
 SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
 NDX_API = "https://api.nasdaq.com/api/quote/list-type/nasdaq100"
 KEEP = 40
@@ -250,6 +250,7 @@ def main():
             prev = json.loads(get(f"{PREV}/screen.json?t={int(time.time())}"))
         except Exception as e:
             print("no previous screen.json:", e)
+    redo = {"us", "kr"}  # markets to rescan
     if prev and prev.get("updated"):
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["updated"])).total_seconds() / 3600
         closed = {}
@@ -258,17 +259,20 @@ def main():
                 closed[mk] = closed_day(mk)
             except Exception as e:
                 print("closed day failed:", e)
-        new_close = [mk for mk, d in closed.items() if d and d > ((prev.get("m", {}).get(mk) or {}).get("closed") or "")]
-        if new_close:
-            print("new close", {mk: closed[mk] for mk in new_close}, "-> rescan")
-        if not new_close and age < MAX_AGE_H and os.environ.get("FORCE_SCREEN") != "1" and all("gate" in v for v in prev.get("m", {}).values()) and prev.get("ver") == SCAN_VER:
-            print(f"screen fresh ({age:.1f}h), carried over")
+        pm = prev.get("m", {})
+        if os.environ.get("FORCE_SCREEN") != "1" and prev.get("ver") == SCAN_VER and age < MAX_AGE_H:
+            # signals are close-based: rescan a market only after its own new close
+            redo = {mk for mk in ("us", "kr") if mk not in pm or "gate" not in pm[mk]
+                    or (closed.get(mk) and closed[mk] > (pm[mk].get("closed") or ""))}
+        if not redo:
+            print(f"screen: no new close ({age:.1f}h old), carried over")
             write(prev)
             return
+        print("screen rescan", sorted(redo), {mk: closed.get(mk) for mk in redo})
     us, kr = universes()
     data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "strategies": STRATEGIES, "m": {}, "ver": SCAN_VER}
     for key, items in (("us", us), ("kr", kr)):
-        if not items:
+        if key not in redo or not items:
             if prev and key in prev.get("m", {}):
                 data["m"][key] = prev["m"][key]
             continue

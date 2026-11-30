@@ -22,8 +22,8 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
 BATCH = int(os.environ.get("FUND_BATCH", "45"))
 BUDGET = float(os.environ.get("FUND_BUDGET", "170"))  # seconds per run
-MAX_AGE = 7 * 86400
-DART_AGE = 30 * 86400
+MAX_AGE = 30 * 86400  # US annual statements: monthly catches each company's new 10-K within weeks
+DART_AGE = 90 * 86400  # KR: refreshed when a new 사업보고서 year is available (after March), else quarterly
 DART_BATCH = int(os.environ.get("DART_BATCH", "40"))  # annual-report data: monthly refresh is plenty
 
 
@@ -228,7 +228,8 @@ def main():
     def is_stale(k):
         it = items.get(k) or {}
         if use_dart and uni[k]["m"] == "kr":
-            return it.get("src") != "dart" or it.get("dv", 0) < 2 or time.time() - it.get("ts", 0) > DART_AGE
+            return (it.get("src") != "dart" or it.get("dv", 0) < 2 or (it.get("fy") or 0) < dart.last_fy()
+                    or time.time() - it.get("ts", 0) > DART_AGE)
         return time.time() - it.get("ts", 0) > MAX_AGE
     stale = sorted([k for k in uni if is_stale(k)],
                    key=lambda k: (items.get(k) or {}).get("ts", 0))

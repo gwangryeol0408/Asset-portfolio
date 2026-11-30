@@ -206,13 +206,21 @@ def group(items, title):
 
 
 def main():
+    sys.path.insert(0, os.path.dirname(__file__))
+    import mkt_hours as MH
     prev = load_prev()
     has_m = bool(prev) and any("m" in x for s in prev.get("us", {}).get("sectors", [])[:1] for x in s["items"][:1])
     kr_ok = bool(prev) and prev.get("kv") == 5 and sum(len(x.get("items", [])) for x in prev.get("kr", {}).get("sectors", [])) > 0
-    if prev and has_m and kr_ok and age_minutes(prev.get("updated", "")) < 50 and not os.environ.get("HEAT_FORCE"):
-        print("heat: reusing previous (fresh enough)")
+    built = (prev or {}).get("built") or {}
+    # each market refreshes every run while it trades, once more after its close, then rests
+    redo = {"us", "kr"}
+    if prev and has_m and kr_ok and not os.environ.get("HEAT_FORCE"):
+        redo = {m for m in ("us", "kr") if m not in prev or MH.needs_refresh(m, built.get(m))}
+    if not redo:
+        print("heat: both markets closed and settled, carried over")
         write(prev)
         return
+    print("heat refresh", sorted(redo))
     meta_fresh = prev and age_minutes(prev.get("meta_updated", "")) < 7 * 24 * 60
     prev_meta = {}
     if meta_fresh:
@@ -220,16 +228,22 @@ def main():
             for s in prev.get(m, {}).get("sectors", []):
                 for x in s["items"]:
                     prev_meta[x["t"]] = {"c": x.get("c"), "s": s["name"]}
-    out = {"updated": NOW.isoformat(timespec="seconds"), "kv": 5,
+    out = {"updated": NOW.isoformat(timespec="seconds"), "kv": 5, "built": dict(built),
            "meta_updated": prev.get("meta_updated") if meta_fresh else NOW.isoformat(timespec="seconds")}
     try:
+        if "us" not in redo:
+            raise KeyError("carried")
         us = fill_meta(us_universe(), False, prev_meta)
         out["us"] = group(changes(us), "S&P 500")
+        out["built"]["us"] = NOW.isoformat(timespec="seconds")
     except Exception as e:
-        print("US heat failed:", e)
+        if str(e) != "'carried'":
+            print("US heat failed:", e)
         if prev and "us" in prev:
             out["us"] = prev["us"]
     try:
+        if "kr" not in redo:
+            raise KeyError("carried")
         try:
             kr, title = kr_universe(), f"코스피 시가총액 상위 {KR_TOP}"
             need_sector = True
@@ -238,8 +252,10 @@ def main():
             kr, title, need_sector = kr_fallback(), "코스피 주요 종목", False
         kr = fill_meta(kr, need_sector, prev_meta)
         out["kr"] = group(changes(kr), title)
+        out["built"]["kr"] = NOW.isoformat(timespec="seconds")
     except Exception as e:
-        print("KR heat failed:", e)
+        if str(e) != "'carried'":
+            print("KR heat failed:", e)
         if prev and "kr" in prev:
             out["kr"] = prev["kr"]
     if "us" not in out and "kr" not in out:

@@ -3,7 +3,7 @@
 FinanceDataReader's KRX listing now comes back with Close / Marcap blank (NaN) but share counts
 (Stocks) still filled, which silently turned "top 200 by market cap" into "first 200 alphabetically".
 So: use Marcap when it is filled; otherwise market cap = Stocks x last close from Yahoo.
-The ranking is cached in <OUT>/data/kr_rank.json (and read back from the previous deploy) for 7 days.
+The ranking is cached in <OUT>/data/kr_rank.json (and read back from the previous deploy) for 30 days.
 Returns [(code, name, cap)] in market-cap order, SPACs and preferred shares removed.
 """
 import json
@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
 CACHE = os.path.join(OUT, "data", "kr_rank.json")
-MAX_AGE_H = 24 * 7
+MAX_AGE_H = 24 * 30  # market-cap ranking: monthly is enough for a top-200/150 universe
 _MEM = {}
 
 
