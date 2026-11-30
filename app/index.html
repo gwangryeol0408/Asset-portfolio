@@ -633,7 +633,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div></header>
 <main class="band"><div class="wrap">
   <div class="gates" id="pkGates"></div>
-  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="both">좋은 기업×타이밍</button><button data-sub="cp">종합 선정</button><button data-sub="lt">장기 보유</button><button data-sub="diag">내 종목 진단</button><button data-sub="strat">전략 설명</button></nav>
+  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="both">좋은 기업×타이밍</button><button data-sub="cp">종합 선정</button><button data-sub="lt">장기 보유</button><button data-sub="val">저가 매수</button><button data-sub="diag">내 종목 진단</button><button data-sub="strat">전략 설명</button></nav>
   <section class="sec2 psub" data-sub="both">
     <div class="bar2"><h2>좋은 기업 × 좋은 타이밍</h2></div>
     <p class="meta" style="margin:0 0 6px">Claude 종합 선정(고확률·추세 후보)과 장기 보유 추천에 함께 든 종목</p>
@@ -656,6 +656,11 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <div id="ltInfo"></div>
     <div class="seg" id="ltF" role="group" aria-label="등급" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin:10px 0 6px"><button data-f="all">전체</button><button data-f="steady">꾸준한 성장</button><button data-f="recent">최근 개선</button></div>
     <div id="ltList"></div>
+  </section>
+  <section class="sec2 psub" data-sub="val">
+    <div class="bar2"><h2>저가 매수</h2><div class="seg" id="vlM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
+    <div id="vlInfo"></div>
+    <div id="vlList"></div>
   </section>
   <section class="sec2 psub" data-sub="diag">
     <div class="bar2"><h2>내 보유 종목 진단</h2></div>
@@ -1501,7 +1506,7 @@ $('#pkNav').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');
 pkSub();
 
 let CPM=ls.get('cp.m')||'us',CPD=ls.get('cp.d')||'hp';
-let FUND=null,LTM=ls.get('lt.m')||'us',LTF=ls.get('lt.f')||'all';
+let FUND=null,LTM=ls.get('lt.m')||'us',LTF=ls.get('lt.f')||'all',VLM=ls.get('vl.m')||'us';
 let SG=null,F13=null,SCR=null,SCM=ls.get('sc.m')||'us',SCS=ls.get('sc.s')||'',SCD=ls.get('sc.d')||'buy',FV=ls.get('f.v')||'top',FM=ls.get('f.m')||'',PKL=0;
 async function loadPick(){if(Date.now()-PKL<3e5&&SG)return renderPick();PKL=Date.now();
   const g=async u=>{try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
@@ -1567,6 +1572,16 @@ function renderPick(){
    $('#ltInfo').innerHTML=`<div class="hpinfo"><b>기준</b> 최근 4~5년 영업이익 증가(은행·보험은 세전이익) · 현금흐름 흑자 + 배당 연속 증가 · 주식 수 감소(소각) · 자사주 매입 · 주주환원율 3% 이상 중 하나<br><b>점수</b> 이익 성장 25 · 배당 25 · 자사주 20 · 수익성 15 · 재무 15${cv?`<br><b>수집</b> ${LTM==='us'?'미국':'한국'} ${cv[LTM]}/${uv[LTM]}종목 · ${LTM==='kr'&&FUND.dart?`금융감독원 공시(DART) ${FUND.dart}종목 · 새 사업보고서 반영(4월) · 분기마다 재확인`:'Yahoo Finance · 매월 갱신'}`:''}</div>`;
    const pc=v=>v==null?'—':(v*100).toFixed(0)+'%';
    $('#ltList').innerHTML=!FUND?'<p class="note">재무 데이터를 모으는 중이에요.</p>':L2.length?L2.slice(0,80).map(x=>`<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my1.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier ${x.steady?'t3b':'t2b'}">${x.steady?'꾸준한 성장':'최근 개선'}</span><div class="n" style="margin-top:4px">${x.score}점</div></div></div><div class="chips">${x.chips.map(c=>`<span class="p">${esc(c)}</span>`).join('')}</div><div class="lvs"><div><small>${x.fin?'세전이익':'영업이익'} 연증가</small><span class="lvv"><i>${pc(x.opCagr)}</i></span></div><div><small>주주환원율</small><span class="lvv"><i>${(x.shy*100).toFixed(1)}%</i><small>배당 ${x.dy?(x.dy*100).toFixed(1):'0'}%</small></span></div><div><small>ROE</small><span class="lvv"><i>${pc(x.roe)}</i></span></div></div></div>`).join(''):`<p class="note">${cv&&cv[LTM]<uv[LTM]?'아직 수집 중이에요. 몇 시간 안에 채워져요.':'조건을 통과한 종목이 없어요.'}</p>`;}
+  // 저가 매수: improving earnings at a low price (fund.json value lists, repriced daily)
+  {document.querySelectorAll('#vlM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===VLM?'true':'false'));
+   const V=(FUND&&FUND.value&&FUND.value[VLM])||[],my3=myTks(),kr=VLM==='kr',pf=v=>kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2),pd=FUND&&FUND.px&&FUND.px.day;
+   const x1=v=>v==null?'—':v.toFixed(1)+'배',pc=v=>v==null?'—':(v*100).toFixed(0)+'%',sg=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(0)+'%';
+   $('#vlInfo').innerHTML=`<div class="hpinfo"><b>기준</b> 흑자 · 최근 1년 영업이익(은행·보험은 세전이익) 5% 이상 증가 · PER이 시장 흑자 기업의 60%보다 낮음 · 52주 고점보다 10% 이상 낮음 · 현금흐름 대체로 흑자<br><b>점수</b> 싼 정도 50 (PER·시총/영업이익·PBR·FCF수익률) · 실적 개선 30 · 가격 위치 20${pd?`<br><b>가격</b> ${esc(pd)} 종가 기준 · 매일 갱신, 재무는 장기 보유와 같은 주기`:''}</div>
+   <p class="stn" style="margin-top:8px">싸게 거래되는 데는 이유가 있을 수 있어요(업황 둔화, 일회성 이익 등). 이 목록은 20년 백테스트로 검증한 다른 목록과 달리 <b>재무 데이터가 4~5년치뿐이라 장기 검증을 못 했어요.</b> 후보로 보고, 200일선 아래 종목은 하락 추세가 멈추는지(추세 후보 전환 등) 확인한 뒤 나눠 사는 걸 권해요.</p>`;
+   $('#vlList').innerHTML=!FUND?'<p class="note">재무 데이터를 모으는 중이에요.</p>':!FUND.value?'<p class="note">다음 갱신부터 채워져요.</p>':V.length?V.slice(0,40).map(x=>{const down=x.ma!=null&&x.ma<0;
+     return `<div class="cprow"><div class="top"><div><b>${esc(x.n)}</b>${my3.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}</small></div><div class="px"><span class="tier t2b">${x.score}점</span><div class="n" style="margin-top:4px">${pf(x.px)}</div></div></div>
+     <div class="chips">${down?'<span class="w">200일선 아래 · 하락 추세</span>':''}${x.chips.map(c=>`<span class="p">${esc(c)}</span>`).join('')}</div>
+     <div class="lvs"><div><small>PER · PBR</small><span class="lvv"><i>${x1(x.per)}</i><small>${x.pbr==null?'—':x.pbr.toFixed(2)+'배'}</small></span></div><div><small>시총/영업이익</small><span class="lvv"><i>${x1(x.pop)}</i><small>ROE ${pc(x.roe)}</small></span></div><div><small>52주 고점 대비</small><span class="lvv"><i class="down">${sg(x.dd)}</i><small>200일선 ${sg(x.ma)}</small></span></div></div></div>`}).join(''):'<p class="note">지금 조건을 모두 통과한 종목이 없어요.</p>';}
   // holdings diagnosis
   const names={};((D&&D.holdings)||[]).forEach(h=>names[h.tk]=h.name);const it=(SG&&SG.items)||{};
   const mine=[...new Set(((D&&D.holdings)||[]).map(h=>h.tk))].filter(t=>it[t]&&it[t].s);
@@ -1582,6 +1597,7 @@ function renderPick(){
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
     return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div>${diag(t)}</div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
 }
+$('#vlM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;VLM=m;ls.set('vl.m',m);renderPick()});
 $('#ltM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;LTM=m;ls.set('lt.m',m);renderPick()});
 $('#ltF').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;LTF=f;ls.set('lt.f',f);renderPick()});
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});

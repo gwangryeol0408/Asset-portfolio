@@ -293,6 +293,8 @@ def fetch(code, name, price=None, mcap=None):
     if mcap and rep:
         m["by"] = sum(rep[-3:]) / len(rep[-3:]) / mcap
     m["mcap"] = mcap
+    m["pxF"], m["fv"] = price, 2
+    m["niL"], m["eqL"], m["fcfL"], m["revL"] = last.get("ni"), eq, (fcf[-1] if fcf else None), last.get("rev")
     for k, v in list(m.items()):
         if isinstance(v, float):
             m[k] = None if math.isnan(v) or math.isinf(v) else round(v, 4)

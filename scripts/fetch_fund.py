@@ -129,6 +129,12 @@ def fetch(sym):
     if mcap and rep:
         m["by"] = sum(rep[-3:]) / len(rep[-3:]) / mcap
     m["mcap"] = mcap
+    # raw latest-year values for valuation (저가 매수), priced daily against the current market cap
+    m["pxF"], m["fv"] = price, 2
+    m["niL"] = ni[-1] if ni else None
+    m["eqL"] = eq[-1] if eq else None
+    m["fcfL"] = fcf[-1] if fcf else None
+    m["revL"] = rev[-1] if rev else None
     for k, v in list(m.items()):
         if isinstance(v, float):
             m[k] = round(v, 4)
@@ -145,6 +151,106 @@ def fetch_kr(code, u):
     except Exception:
         pass
     return dart.fetch(code, u["n"], price, mcap)
+
+
+def price_snapshot(uni, prev):
+    """Daily closes for the whole universe (1 year): last price, 52-week high/low, 200-day average.
+    Valuation moves with price, so the 저가 매수 list is repriced once a day while fundamentals stay monthly."""
+    from datetime import timedelta
+    day = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
+    pv = prev.get("px") or {}
+    if pv.get("day") == day and len(pv.get("v", {})) > len(uni) * 0.8:
+        return pv
+    import yfinance as yf
+    lst, out = [(k, u["y"]) for k, u in uni.items()], {}
+    for i in range(0, len(lst), 200):
+        chunk = lst[i:i + 200]
+        try:
+            df = yf.download([y for _, y in chunk], period="1y", interval="1d", auto_adjust=False, group_by="ticker",
+                             threads=True, progress=False)
+        except Exception as e:
+            print("price snapshot chunk failed:", e)
+            continue
+        for k, y in chunk:
+            try:
+                c = (df[y] if len(chunk) > 1 else df)["Close"].dropna()
+            except Exception:
+                continue
+            if len(c) < 60:
+                continue
+            ma = float(c.iloc[-200:].mean()) if len(c) >= 200 else None
+            out[k] = [round(float(c.iloc[-1]), 4), round(float(c.max()), 4), round(float(c.min()), 4), round(ma, 4) if ma else None]
+    print("price snapshot", day, len(out), "of", len(uni))
+    return {"day": day, "v": out} if len(out) > len(uni) * 0.5 else (pv or {"day": day, "v": out})
+
+
+def value_lists(items, uni, pxs):
+    """저가 매수: earnings improving while the stock is cheap and well off its high.
+    Gate: profitable, operating (pre-tax for banks) profit up >= 5% in the latest year, PER cheaper than 60%
+    of the market's profitable names, >= 10% below the 52-week high, cash flow mostly positive.
+    Score 100: cheapness 50 (PER 15, price/operating profit 15, PBR 10, FCF yield 10), improvement 30
+    (latest-year growth 15, multi-year trend 10, ROE 5), price position 20 (off the high 12, vs 200-day 8)."""
+    cand, allper = {"us": [], "kr": []}, {"us": [], "kr": []}
+    for k, m in items.items():
+        if k not in uni or m.get("err") or m.get("fv", 0) < 2 or not m.get("mcap") or not m.get("pxF"):
+            continue
+        p = pxs.get(k)
+        if not p:
+            continue
+        px, hi, lo, ma = p
+        cap = m["mcap"] * px / m["pxF"]
+        ni, eq, fcf, ops, mk = m.get("niL"), m.get("eqL"), m.get("fcfL"), m.get("op") or [], uni[k]["m"]
+        if not ni or ni <= 0 or cap <= 0:
+            continue
+        per = cap / ni
+        if not 2 <= per <= 80:  # outliers, or statements in another currency than the share price
+            continue
+        allper[mk].append(per)
+        if len(ops) < 2 or ops[-1] <= 0 or ops[-2] <= 0:
+            continue
+        g1 = ops[-1] / ops[-2] - 1
+        cand[mk].append({"t": k, "n": m["n"], "x": m["x"], "fin": m.get("fin"), "per": per,
+                         "pbr": cap / eq if eq and eq > 0 else None, "pop": cap / ops[-1],
+                         "fcfy": fcf / cap if fcf is not None and not m.get("fin") else None,
+                         "dy": (m.get("dy") or 0) * m["pxF"] / px if m.get("dy") else None,
+                         "g1": g1, "opCagr": m.get("opCagr"), "roe": m.get("roe"), "dd": (px / hi - 1) * 100,
+                         "ma": (px / ma - 1) * 100 if ma else None, "px": px, "lo": (px / lo - 1) * 100,
+                         "cashok": m.get("fin") or not m.get("fcfN") or m["fcfPos"] >= m["fcfN"] - 1})
+    out = {}
+    for mk, L in cand.items():
+        mp = sorted(allper[mk])
+        cheaper = lambda v: sum(1 for x in mp if x > v) / len(mp) if mp else 0  # share of the market priced higher
+        rank = lambda key, low=True: (lambda vals: (lambda v: (sum(1 for x in vals if (x > v if low else x < v)) / len(vals)) if v is not None and vals else 0))(
+            [z[key] for z in L if z[key] is not None])
+        rk = {key: rank(key, low) for key, low in (("per", True), ("pop", True), ("pbr", True), ("fcfy", False))}
+        res = []
+        for z in L:
+            z["perRank"] = cheaper(z["per"])
+            ok = z["g1"] >= 0.05 and z["perRank"] >= 0.6 and z["dd"] <= -10 and z["cashok"] and (z["roe"] or 0) > 0
+            if not ok:
+                continue
+            sc = (rk["per"](z["per"]) * 15 + rk["pop"](z["pop"]) * 15 + rk["pbr"](z["pbr"]) * 10
+                  + (rk["fcfy"](z["fcfy"]) * 10 if z["fcfy"] is not None else 5)
+                  + min(z["g1"], 0.3) / 0.3 * 15 + max(0, min(z["opCagr"] or 0, 0.2)) / 0.2 * 10 + max(0, min(z["roe"] or 0, 0.2)) / 0.2 * 5
+                  + min(-z["dd"], 40) / 40 * 12 + (min(max(-(z["ma"] or 0), 0), 20) / 20 * 8))
+            chips = [f"PER {z['per']:.1f}배 (시장 하위 {max(1, round((1 - z['perRank']) * 100))}%)",
+                     f"{'세전이익' if z['fin'] else '영업이익'} 전년 대비 +{z['g1'] * 100:.0f}%"]
+            if z["pbr"] is not None and z["pbr"] < 1:
+                chips.append(f"PBR {z['pbr']:.2f}배")
+            if z["fcfy"] is not None and z["fcfy"] >= 0.06:
+                chips.append(f"FCF수익률 {z['fcfy'] * 100:.0f}%")
+            if z["dy"] and z["dy"] >= 0.03:
+                chips.append(f"배당 {z['dy'] * 100:.1f}%")
+            z.update({"score": round(sc, 1), "chips": chips})
+            for k2 in ("per", "pbr", "pop", "fcfy", "dy", "g1", "opCagr", "roe", "dd", "ma", "lo", "perRank"):
+                if isinstance(z.get(k2), float):
+                    z[k2] = round(z[k2], 4)
+            del z["cashok"]
+            res.append(z)
+        res.sort(key=lambda z: -z["score"])
+        out[mk] = res[:60]
+        print("value", mk, len(res), "qualified of", len(L), "candidates;", [(z["t"], z["n"], z["score"], round(z["per"], 1), round(z["dd"])) for z in res[:8]])
+    return out
 
 
 def score(m):
@@ -228,9 +334,9 @@ def main():
     def is_stale(k):
         it = items.get(k) or {}
         if use_dart and uni[k]["m"] == "kr":
-            return (it.get("src") != "dart" or it.get("dv", 0) < 2 or (it.get("fy") or 0) < dart.last_fy()
+            return (it.get("src") != "dart" or it.get("dv", 0) < 2 or (not it.get("err") and it.get("fv", 0) < 2) or (it.get("fy") or 0) < dart.last_fy()
                     or time.time() - it.get("ts", 0) > DART_AGE)
-        return time.time() - it.get("ts", 0) > MAX_AGE
+        return time.time() - it.get("ts", 0) > MAX_AGE or (not it.get("err") and it.get("fv", 0) < 2)
     stale = sorted([k for k in uni if is_stale(k)],
                    key=lambda k: (items.get(k) or {}).get("ts", 0))
     qu, qk = [k for k in stale if uni[k]["m"] == "us"], [k for k in stale if uni[k]["m"] == "kr"]
@@ -298,10 +404,16 @@ def main():
         lists[mk] = lists[mk][:80]
     cov = {mk: sum(1 for k, v in items.items() if v.get("m") == mk and k in uni and not v.get("err")) for mk in ("us", "kr")}
     tot = {mk: sum(1 for v in uni.values() if v["m"] == mk) for mk in ("us", "kr")}
+    try:
+        pxs = price_snapshot(uni, prev)
+        value = value_lists(items, uni, pxs.get("v", {}))
+    except Exception as e:
+        print("value list failed:", e)
+        pxs, value = prev.get("px") or {}, prev.get("value") or {}
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     with open(os.path.join(OUT, "data", "fund.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "coverage": cov, "universe": tot,
-                   "lists": lists, "qual": qual, "items": items,
+                   "lists": lists, "qual": qual, "items": items, "px": pxs, "value": value,
                    "dart": sum(1 for k, v in items.items() if v.get("m") == "kr" and k in uni and v.get("src") == "dart" and not v.get("err"))}, f, ensure_ascii=False, separators=(",", ":"))
     for mk in lists:
         print("fund top", mk, [(z["t"], z["score"], z["steady"], z["chips"][:3]) for z in lists[mk][:6]])
