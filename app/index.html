@@ -1186,7 +1186,7 @@ $('#drawBar').addEventListener('click',e=>{const b=e.target.closest('[data-dm]')
 function addDraw(d){const k=dKey();(DRAW[k]=DRAW[k]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),...d});saveDraw();renderDrawList();draw()}
 function drawTap(x,y){
   if(!CH||!CH.geo)return;const g=CH.geo;if(y<g.T||y>g.T+g.ph)return;const p=snapP(yP(y)),t=idxT(CH.i0+(x-g.L)/g.sw);
-  if(DM.k==='h'){const last=CH.bars[CH.bars.length-1][4],nm=(sheetItem()||{}).name;addDraw({k:'h',p,lab:p<last?'매도선':'목표가',col:p<last?DCOL[1]:DCOL[0],nm,al:true});setDM(null);if(!ghTok())$('#drawMsg').textContent='오른쪽 🔔 알림에서 연결';return}
+  if(DM.k==='h'){const last=CH.bars[CH.bars.length-1][4],nm=(sheetItem()||{}).name;addDraw({k:'h',p,lab:p<last?'손절선':'목표가',col:p<last?DCOL[1]:DCOL[0],nm,al:true});setDM(null);if(!ghTok())$('#drawMsg').textContent='오른쪽 🔔 알림에서 연결';return}
   if(!DM.p1){DM.p1={t,p};$('#drawMsg').textContent='끝점을 탭하세요';draw();return}
   if(t===DM.p1.t){return}
   const [a,b]=DM.p1.t<t?[DM.p1,{t,p}]:[{t,p},DM.p1];addDraw({k:'t',t1:a.t,p1:a.p,t2:b.t,p2:b.p,lab:b.p>=a.p?'상승 추세':'하락 추세',col:DCOL[2]});setDM(null)}
@@ -1536,15 +1536,16 @@ function myTks(){const s=new Set();((D&&D.holdings)||[]).forEach(h=>s.add(String
    US: stop 4 x ATR, sell on a close below the 200-day line, review after 1 year (return/month 1.42% vs 1.23% for the old 2xATR stop)
    KR: stop 3 x ATR, sell on a close below the 50-day line (return/month 4.25% vs 2.69%) */
 const isKR=t=>/^\d{6}$/.test(t)||/^\d{4}[A-Z0-9]\d$/.test(t);
-/* stops: 3 steps below the entry (or average cost) — sell 1/3 at −5%, 1/3 at −8%, the rest at −12%.
-   Staged-stop test (pickscale.json, 2007-2026): this cut trades losing 10%+ from 13-25% to under 2% in both markets,
-   for a lower average return — chosen on purpose to avoid big losses. The line-based exit (매도선) still applies. */
-const SST=[[.05,'1차','1/3'],[.08,'2차','1/3'],[.12,'3차','전부']];
-function stopLv(entry,lv,kr){if(!entry)return null;const s=SST.map(([p])=>entry*(1-p));return {kr:kr?1:0,s1:s[0],s2:s[1],s0:s[2],tr:lv?(kr?lv.ma50:lv.ma200):null,ex:lv&&kr?lv.ma200:null}}
+/* exits: 3-step stop below the entry (or average cost) — 1/3 at −5%, 1/3 at −8%, the rest at −12% — plus a
+   profit guard: whatever is left is sold once the price falls 20% from its high since buying.
+   pickscale.json (2007-2026): vs the old 50/200-day sell line this raised win rate (US 37→42%, KR 35→40%) and
+   average return, with trades losing 10%+ kept at 1-3%. Max holding: US 1 year, KR 6 months. */
+const SST=[[.05,'1차','1/3'],[.08,'2차','1/3'],[.12,'3차','전부']],GUARD=.20;
+function stopLv(entry,lv,kr,peak){if(!entry)return null;const s=SST.map(([p])=>entry*(1-p)),pk=Math.max(peak||entry,entry);
+  return {kr:kr?1:0,s1:s[0],s2:s[1],s0:s[2],tr:pk*(1-GUARD),pk}}
 function stopCells(cur,L,fmt){const d=v=>(v/cur-1)*100;return [L.s1,L.s2,L.s0].map((v,i)=>`<div><small>${SST[i][1]} 손절 · ${SST[i][2]}</small><span class="lvv${cur<v?' br':''}"><i>${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span></div>`).join('')}
 function lvRow(cur,L,fmt){const d=v=>(v/cur-1)*100,c=v=>v==null?'<span class="lvv"><i>—</i></span>':`<span class="lvv${cur<v?' br':''}"><i>${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span>`;
-  return `<div class="lvs">${stopCells(cur,L,fmt)}`+(L.kr?`<div><small>매도선 (50일선)</small>${c(L.tr)}</div><div><small>참고 · 200일선</small>${c(L.ex)}</div><div><small>최대 보유</small><span class="lvv"><i>6개월</i><small>후 재점검</small></span></div></div>`
-   :`<div><small>매도선 (200일선)</small>${c(L.tr)}</div><div><small>최대 보유</small><span class="lvv"><i>1년</i><small>후 재점검</small></span></div><div></div></div>`)}
+  return `<div class="lvs">${stopCells(cur,L,fmt)}<div><small>이익 보호 · 고점−20%</small>${c(L.tr)}</div><div><small>최대 보유</small><span class="lvv"><i>${L.kr?'6개월':'1년'}</i><small>후 재점검</small></span></div><div></div></div>`}
 /* stretched entries (pickext.json, 2007-2026): signals far above the 50-day line did not do worse on average
    (excluding them cut returns), but their bad cases were deeper: size them smaller instead of skipping them */
 const STRETCH_A=5; // ATRs above the 50-day line, about the top 10% of entry signals in both markets
@@ -1611,7 +1612,7 @@ function renderPick(){
    const rest=C.filter(c=>!top.includes(c));
    const pf=c=>v=>c.m==='kr'?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
    const plan=c=>{const x=c.x,px=x.px,f=pf(c),L=stopLv(px,x.lv,c.m==='kr'),stop=L.s0;
-     return {stop,L,f,html:`<div class="bpp"><div class="row"><span>손절</span><span><b class="down">${f(L.s1)}</b> −5% · 1/3<br><b class="down">${f(L.s2)}</b> −8% · 1/3<br><b class="down">${f(L.s0)}</b> −12% · 전부</span></div>${c.kind==='hp'?`<div class="row"><span>익절가</span><span><b class="up">${f(px*1.05)}</b> (+5%) · 6개월 안에 못 닿으면 정리</span></div>`:`<div class="row"><span>매도선</span><span>${c.m==='kr'?'50일선':'200일선'} ${f(L.tr)} 종가 이탈 시</span></div>`}${c.st?`<div class="row"><span>나눠 사기</span><span>지금 절반 · 나머지는 50일선 ${f(x.lv.ma50)} 쪽 눌림에서</span></div>`:''}
+     return {stop,L,f,html:`<div class="bpp"><div class="row"><span>손절</span><span><b class="down">${f(L.s1)}</b> −5% · 1/3<br><b class="down">${f(L.s2)}</b> −8% · 1/3<br><b class="down">${f(L.s0)}</b> −12% · 전부</span></div>${c.kind==='hp'?`<div class="row"><span>익절가</span><span><b class="up">${f(px*1.05)}</b> (+5%) · 6개월 안에 못 닿으면 정리</span></div>`:`<div class="row"><span>이익 보호</span><span>산 뒤 고점에서 20% 떨어지면 남은 물량 정리 (지금 기준 ${f(L.tr)})</span></div>`}${c.st?`<div class="row"><span>나눠 사기</span><span>지금 절반 · 나머지는 50일선 ${f(x.lv.ma50)} 쪽 눌림에서</span></div>`:''}
        <button class="bpbtn" data-bpl="${c.m}|${esc(x.t)}|${L.s1},${L.s2},${L.s0}|${c.kind==='hp'?px*1.05:''}|${esc(x.n)}">손절선${c.kind==='hp'?'·익절가':''} 알림 걸기</button></div>`}};
    const why=c=>[c.good?`재무 기준 통과${c.fs!=null?` (${Math.round(c.fs)}점)`:''}`:'',c.kind==='hp'?`상승 추세 속 눌림목${c.hs&&c.hs.win?` · 과거 승률 ${c.hs.win}%`:''}`:'돌파 진입 신호',c.st?'많이 오른 상태라 나눠 사기':'',c.held?'이미 보유 중':''].filter(Boolean).join(' · ');
    $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':
@@ -1637,12 +1638,13 @@ function renderPick(){
   const avgOf=t=>{let q=0,v=0;((D&&D.holdings)||[]).forEach(h=>{if(h.tk===t){q+=num(h.qty);v+=num(h.qty)*num(h.avg)}});return q?v/q:null};
   const curOf=t=>{const qq=M&&M.quotes&&M.quotes[t];return qq&&qq.last?qq.last:it[t].px};
   const fmtOf=t=>{const krw=((M&&M.quotes&&M.quotes[t]&&M.quotes[t].cur)||((D&&D.prices&&D.prices[t])||{}).cur)==='KRW'||/^\d{6}$/.test(t);return v=>krw?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2)};
-  const diag=t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t)),cur=curOf(t);if(!L)return '';const f=fmtOf(t);
+  const pkOf=t=>{const e=it[t];return e&&e.px&&e.dd52!=null?e.px/(1+e.dd52/100):null};
+  const diag=t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t),Math.max(pkOf(t)||0,curOf(t)||0)),cur=curOf(t);if(!L)return '';const f=fmtOf(t);
     
-    const msg=cur<L.s0?['bad','3차 손절선(−12%) 아래 — 전부 정리']:L.tr&&cur<L.tr?['bad',L.kr?'50일선 아래 — 매도선 이탈, 정리 검토':'200일선 아래 — 매도선 이탈, 정리 검토']:cur<L.s2?['bad','2차 손절선(−8%) 아래 — 2/3까지 정리']:cur<L.s1?['bad','1차 손절선(−5%) 아래 — 1/3 정리']:['ok',`손절·매도선 위 · 가장 가까운 선까지 ${Math.min(...[L.s1,L.tr].filter(v=>v!=null).map(v=>(cur/v-1)*100)).toFixed(1)}%`];
-    return lvRow(cur,L,f)+`<div class="alert ${msg[0]}">${msg[1]}</div><div class="meta" style="margin-top:2px">평균단가 ${f(avgOf(t))} 기준 손절선 · 현재가 ${f(cur)}</div>`};
-  {const bad=mine.map(t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t)),cur=curOf(t);if(!L||cur==null)return null;
-      const m=cur<L.s0?'3차 손절선(−12%) 아래 — 전부 정리':L.tr&&cur<L.tr?(L.kr?'50일선 아래 — 매도선 이탈, 정리 검토':'200일선 아래 — 매도선 이탈, 정리 검토'):cur<L.s2?'2차 손절선(−8%)아래 — 2/3까지 정리':cur<L.s1?'1차 손절선(−5%) 아래 — 1/3 정리':null;return m&&{t,m}}).filter(Boolean);
+    const msg=cur<L.s0?['bad','3차 손절선(−12%) 아래 — 전부 정리']:cur<L.tr?['bad','고점 대비 −20% — 이익 보호선 이탈, 남은 물량 정리']:cur<L.s2?['bad','2차 손절선(−8%) 아래 — 2/3까지 정리']:cur<L.s1?['bad','1차 손절선(−5%) 아래 — 1/3 정리']:['ok',`손절·이익 보호선 위 · 가장 가까운 선까지 ${Math.min(...[L.s1,L.tr].filter(v=>v!=null).map(v=>(cur/v-1)*100)).toFixed(1)}%`];
+    return lvRow(cur,L,f)+`<div class="alert ${msg[0]}">${msg[1]}</div><div class="meta" style="margin-top:2px">평균단가 ${f(avgOf(t))} 기준 손절선 · 이익 보호는 52주 고점 기준 · 현재가 ${f(cur)}</div>`};
+  {const bad=mine.map(t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t),Math.max(pkOf(t)||0,curOf(t)||0)),cur=curOf(t);if(!L||cur==null)return null;
+      const m=cur<L.s0?'3차 손절선(−12%) 아래 — 전부 정리':cur<L.tr?'고점 대비 −20% — 이익 보호선 이탈, 남은 물량 정리':cur<L.s2?'2차 손절선(−8%)아래 — 2/3까지 정리':cur<L.s1?'1차 손절선(−5%) 아래 — 1/3 정리':null;return m&&{t,m}}).filter(Boolean);
    const ck=$('#chkSec');if(ck){ck.dataset.has=bad.length?'1':'';$('#chkList').innerHTML=bad.map(x=>`<div class="mys"><div class="top"><b>${esc(names[x.t]||x.t)}</b></div><div class="alert bad">${x.m}</div></div>`).join('')+'<p class="meta" style="margin-top:6px">자세한 손절선은 “내 종목”에서 확인</p>';ck.hidden=PKS!=='today'||!bad.length}}
   $('#myStr').innerHTML=mine.length?mine.map(t=>{const s=it[t].s,nb=Object.values(s).filter(r=>r.st==='buy').length,ns=Object.values(s).filter(r=>r.st==='sell').length,fresh=Object.entries(s).filter(([k,r])=>r.trig);
     return `<div class="mys" data-tk="${esc(t)}"><div class="top"><b>${esc(names[t]||t)}${(()=>{const c=it[t].cp;if(!c)return'';const V={buy:[c.tier===3?'추가 매수 후보':'매수 조건 충족','up'],hold:['추세 양호 · 보유','up'],weak:['하락 추세 · 축소 검토','down'],sell:['회피 조건 충족','down'],mixed:['방향 혼조','']}[c.v]||['',''];return `<span class="verd ${V[1]}">${V[0]}</span>`})()}</b><span><span class="up">매수 ${nb}</span> · <span class="down">매도 ${ns}</span> / ${ST.length}</span></div>${fresh.length?`<div class="meta" style="margin-top:4px">${fresh.map(([k,r])=>`<b class="${r.trig==='buy'?'up':'down'}">${esc(SN[k]||k)} ${r.trig==='buy'?'매수':'매도'}</b> ${agoT(r.ago)}`).join(' · ')}</div>`:''}<div class="dots">${ST.map(x=>{const r=s[x.id]||{};return `<span class="${r.st==='buy'?'b':r.st==='sell'?'s':''}${r.trig?' nw':''}" title="${esc(r.info||'')}">${esc(x.name)}</span>`}).join('')}</div>${diag(t)}</div>`}).join(''):`<p class="note">${SG?'보유 종목 데이터가 아직 없어요.':'데이터를 준비 중이에요. 다음 갱신 때 채워져요.'}</p>`;
