@@ -29,11 +29,13 @@ import fetch_screen as FS  # noqa: E402
 H = {"us": 252, "kr": G.MAXH}
 VARIANTS = {
     "현재 (불타기 없음 · +15%/+30% 익절)": {"adds": [], "tps": [15, 30]},
-    "A · +10%에서 절반 추가 → 본전 손절 · +30% 익절": {"adds": [("pct", 10, .5)], "tps": [30]},
-    "B · 신고가마다 절반·1/4 추가 → 본전 손절 · +30% 익절": {"adds": [("hi20", 5, .5), ("hi20", 15, .25)], "tps": [30]},
-    "A2 · +10%에서 절반 추가 → 본전 손절 · +15%/+30% 익절": {"adds": [("pct", 10, .5)], "tps": [15, 30]},
-    "B2 · 신고가마다 절반·1/4 추가 → 본전 손절 · +15%/+30% 익절": {"adds": [("hi20", 5, .5), ("hi20", 15, .25)], "tps": [15, 30]},
-    "A3 · +10%에서 절반 추가 → 본전 손절 · 익절 없이 고점 −20%": {"adds": [("pct", 10, .5)], "tps": []},
+    "A · +10% 절반 추가 → 평균단가 손절 · +30% 익절": {"adds": [("pct", 10, .5)], "tps": [30], "be": "avg"},
+    "C · +10% 절반 추가 → 첫 매수가 손절 · +30% 익절": {"adds": [("pct", 10, .5)], "tps": [30], "be": "first"},
+    "C2 · +10% 절반 추가 → 첫 매수가 손절 · +15%/+30% 익절": {"adds": [("pct", 10, .5)], "tps": [15, 30], "be": "first"},
+    "C3 · +10% 절반 추가 → 첫 매수가 손절 · 익절 없이 고점 −20%": {"adds": [("pct", 10, .5)], "tps": [], "be": "first"},
+    "D · +10% 절반 추가 → 3단계 손절 그대로 · +15%/+30% 익절": {"adds": [("pct", 10, .5)], "tps": [15, 30], "be": "none"},
+    "E · 신고가마다 절반·1/4 추가 → 첫 매수가 손절 · +15%/+30% 익절": {"adds": [("hi20", 5, .5), ("hi20", 15, .25)], "tps": [15, 30], "be": "first"},
+    "F · +15% 절반 추가 → 첫 매수가 손절 · +30% 익절": {"adds": [("pct", 15, .5)], "tps": [30], "be": "first"},
 }
 STOP_PCT = [5, 8, 12]
 STOP_FRAC = [1 / 3, 1 / 2, 1.0]  # share of what is still held: a third of the original each time, then the rest
@@ -61,10 +63,10 @@ def simulate_pyr(b, i, rule):
     be, peak = False, e
     for j in range(i + 1, i + h + 1):
         o, hi, lo, c = b[j][1], b[j][2], b[j][3], b[j][4]
-        if be:  # break-even stop on the whole position
-            avg = st["cost"] / st["qty"]
-            if lo <= avg:
-                sell(1.0, min(avg, o))
+        if be:  # after an add: one stop for the whole position, at the average cost or at the first buy price
+            lv = st["cost"] / st["qty"] if v.get("be", "avg") == "avg" else e
+            if lo <= lv:
+                sell(1.0, min(lv, o))
                 return done(j)
         else:
             while ns < 3 and lo <= e * (1 - STOP_PCT[ns] / 100):
@@ -85,7 +87,7 @@ def simulate_pyr(b, i, rule):
             st["qty"] += u
             st["cost"] += u * px
             st["inv"] += u * px
-            be = True
+            be = v.get("be", "avg") != "none"
         while tps and hi >= e * (1 + tps[0] / 100):
             pct = tps.pop(0)
             sell(TP_FRAC[min(nt, 1)], max(e * (1 + pct / 100), o))
