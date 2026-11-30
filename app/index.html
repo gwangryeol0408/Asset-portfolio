@@ -1540,12 +1540,13 @@ const isKR=t=>/^\d{6}$/.test(t)||/^\d{4}[A-Z0-9]\d$/.test(t);
    profit guard: whatever is left is sold once the price falls 20% from its high since buying.
    pickscale.json (2007-2026): vs the old 50/200-day sell line this raised win rate (US 37→42%, KR 35→40%) and
    average return, with trades losing 10%+ kept at 1-3%. Max holding: US 1 year, KR 6 months. */
-const SST=[[.05,'1차','1/3'],[.08,'2차','1/3'],[.12,'3차','전부']],GUARD=.20;
+const SST=[[.05,'1차','1/3'],[.08,'2차','1/3'],[.12,'3차','전부']],GUARD=.20,TPT=[.15,.30]; // entry signals: 1/3 at +15%, 1/3 at +30% (pickscale_tptrend.json)
 function stopLv(entry,lv,kr,peak){if(!entry)return null;const s=SST.map(([p])=>entry*(1-p)),pk=Math.max(peak||entry,entry);
-  return {kr:kr?1:0,s1:s[0],s2:s[1],s0:s[2],tr:pk*(1-GUARD),pk}}
+  return {kr:kr?1:0,s1:s[0],s2:s[1],s0:s[2],tr:pk*(1-GUARD),pk,t1:entry*(1+TPT[0]),t2:entry*(1+TPT[1])}}
 function stopCells(cur,L,fmt){const d=v=>(v/cur-1)*100;return [L.s1,L.s2,L.s0].map((v,i)=>`<div><small>${SST[i][1]} 손절 · ${SST[i][2]}</small><span class="lvv${cur<v?' br':''}"><i>${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span></div>`).join('')}
 function lvRow(cur,L,fmt){const d=v=>(v/cur-1)*100,c=v=>v==null?'<span class="lvv"><i>—</i></span>':`<span class="lvv${cur<v?' br':''}"><i>${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span>`;
-  return `<div class="lvs">${stopCells(cur,L,fmt)}<div><small>이익 보호 · 고점−20%</small>${c(L.tr)}</div><div><small>최대 보유</small><span class="lvv"><i>${L.kr?'6개월':'1년'}</i><small>후 재점검</small></span></div><div></div></div>`}
+  const u=v=>`<span class="lvv${cur>=v?' hit':''}"><i class="up">${fmt(v)}</i><small>${d(v)>=0?'+':''}${d(v).toFixed(1)}%</small></span>`;
+  return `<div class="lvs">${stopCells(cur,L,fmt)}<div><small>1차 익절 · 1/3</small>${u(L.t1)}</div><div><small>2차 익절 · 1/3</small>${u(L.t2)}</div><div><small>나머지 · 고점−20%</small>${c(L.tr)}</div></div>`}
 /* stretched entries (pickext.json, 2007-2026): signals far above the 50-day line did not do worse on average
    (excluding them cut returns), but their bad cases were deeper: size them smaller instead of skipping them */
 const STRETCH_A=5; // ATRs above the 50-day line, about the top 10% of entry signals in both markets
@@ -1612,8 +1613,8 @@ function renderPick(){
    const rest=C.filter(c=>!top.includes(c));
    const pf=c=>v=>c.m==='kr'?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2);
    const plan=c=>{const x=c.x,px=x.px,f=pf(c),L=stopLv(px,x.lv,c.m==='kr'),stop=L.s0;
-     return {stop,L,f,html:`<div class="bpp"><div class="row"><span>손절</span><span><b class="down">${f(L.s1)}</b> −5% · 1/3<br><b class="down">${f(L.s2)}</b> −8% · 1/3<br><b class="down">${f(L.s0)}</b> −12% · 전부</span></div>${c.kind==='hp'?`<div class="row"><span>익절</span><span><b class="up">${f(px*1.05)}</b> +5% · 1/3<br><b class="up">${f(px*1.1)}</b> +10% · 1/3<br>나머지는 고점에서 20% 떨어질 때 (최대 6개월)</span></div>`:`<div class="row"><span>이익 보호</span><span>산 뒤 고점에서 20% 떨어지면 남은 물량 정리 (지금 기준 ${f(L.tr)})</span></div>`}${c.st?`<div class="row"><span>나눠 사기</span><span>지금 절반 · 나머지는 50일선 ${f(x.lv.ma50)} 쪽 눌림에서</span></div>`:''}
-       <button class="bpbtn" data-bpl="${c.m}|${esc(x.t)}|${L.s1},${L.s2},${L.s0}|${c.kind==='hp'?px*1.05+','+px*1.1:''}|${esc(x.n)}">손절선${c.kind==='hp'?'·익절가':''} 알림 걸기</button></div>`}};
+     return {stop,L,f,html:`<div class="bpp"><div class="row"><span>손절</span><span><b class="down">${f(L.s1)}</b> −5% · 1/3<br><b class="down">${f(L.s2)}</b> −8% · 1/3<br><b class="down">${f(L.s0)}</b> −12% · 전부</span></div>${c.kind==='hp'?`<div class="row"><span>익절</span><span><b class="up">${f(px*1.05)}</b> +5% · 1/3<br><b class="up">${f(px*1.1)}</b> +10% · 1/3<br>나머지는 고점에서 20% 떨어질 때 (최대 6개월)</span></div>`:`<div class="row"><span>익절</span><span><b class="up">${f(L.t1)}</b> +15% · 1/3<br><b class="up">${f(L.t2)}</b> +30% · 1/3<br>나머지는 고점에서 20% 떨어질 때 (최대 ${c.m==='kr'?'6개월':'1년'})</span></div>`}${c.st?`<div class="row"><span>나눠 사기</span><span>지금 절반 · 나머지는 50일선 ${f(x.lv.ma50)} 쪽 눌림에서</span></div>`:''}
+       <button class="bpbtn" data-bpl="${c.m}|${esc(x.t)}|${L.s1},${L.s2},${L.s0}|${c.kind==='hp'?px*1.05+','+px*1.1:L.t1+','+L.t2}|${esc(x.n)}">손절선·익절가 알림 걸기</button></div>`}};
    const why=c=>[c.good?`재무 기준 통과${c.fs!=null?` (${Math.round(c.fs)}점)`:''}`:'',c.kind==='hp'?`상승 추세 속 눌림목${c.hs&&c.hs.win?` · 과거 승률 ${c.hs.win}%`:''}`:'돌파 진입 신호',c.st?'많이 오른 상태라 나눠 사기':'',c.held?'이미 보유 중':''].filter(Boolean).join(' · ');
    $('#bpList').innerHTML=!SCR?'<p class="note">데이터를 불러오는 중이에요.</p>':
      (off.length?`<p class="rgwarn weak">⛔ ${off.join('·')} 신규 매수 중단 구간이라 제외했어요.</p>`:'')+
@@ -1641,7 +1642,7 @@ function renderPick(){
   const pkOf=t=>{const e=it[t];return e&&e.px&&e.dd52!=null?e.px/(1+e.dd52/100):null};
   const diag=t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t),Math.max(pkOf(t)||0,curOf(t)||0)),cur=curOf(t);if(!L)return '';const f=fmtOf(t);
     
-    const msg=cur<L.s0?['bad','3차 손절선(−12%) 아래 — 전부 정리']:cur<L.tr?['bad','고점 대비 −20% — 이익 보호선 이탈, 남은 물량 정리']:cur<L.s2?['bad','2차 손절선(−8%) 아래 — 2/3까지 정리']:cur<L.s1?['bad','1차 손절선(−5%) 아래 — 1/3 정리']:['ok',`손절·이익 보호선 위 · 가장 가까운 선까지 ${Math.min(...[L.s1,L.tr].filter(v=>v!=null).map(v=>(cur/v-1)*100)).toFixed(1)}%`];
+    const msg=cur<L.s0?['bad','3차 손절선(−12%) 아래 — 전부 정리']:cur<L.tr?['bad','고점 대비 −20% — 이익 보호선 이탈, 남은 물량 정리']:cur<L.s2?['bad','2차 손절선(−8%) 아래 — 2/3까지 정리']:cur<L.s1?['bad','1차 손절선(−5%) 아래 — 1/3 정리']:cur>=L.t2?['ok','2차 익절 구간(+30%) — 1/3 정리, 나머지는 고점 −20%까지 보유']:cur>=L.t1?['ok','1차 익절 구간(+15%) — 1/3 정리']:['ok',`손절·이익 보호선 위 · 가장 가까운 선까지 ${Math.min(...[L.s1,L.tr].filter(v=>v!=null).map(v=>(cur/v-1)*100)).toFixed(1)}%`];
     return lvRow(cur,L,f)+`<div class="alert ${msg[0]}">${msg[1]}</div><div class="meta" style="margin-top:2px">평균단가 ${f(avgOf(t))} 기준 손절선 · 이익 보호는 52주 고점 기준 · 현재가 ${f(cur)}</div>`};
   {const bad=mine.map(t=>{const L=stopLv(avgOf(t),it[t].lv,isKR(t),Math.max(pkOf(t)||0,curOf(t)||0)),cur=curOf(t);if(!L||cur==null)return null;
       const m=cur<L.s0?'3차 손절선(−12%) 아래 — 전부 정리':cur<L.tr?'고점 대비 −20% — 이익 보호선 이탈, 남은 물량 정리':cur<L.s2?'2차 손절선(−8%)아래 — 2/3까지 정리':cur<L.s1?'1차 손절선(−5%) 아래 — 1/3 정리':null;return m&&{t,m}}).filter(Boolean);

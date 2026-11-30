@@ -243,7 +243,8 @@ def composite(ev, q):
 # High-probability rule found by grid search (train 2022-12..2025-06, checked on 2025-07..2026-11).
 # Exit for both: sell 1/3 at +5%, 1/3 at +10%, the rest 20% below the high (pickscale_tp.json: 2-4x the average
 # return of selling everything at +5%, same big-loss rate); 3-step stop −5/−8/−12% (1/3 each); max 126 sessions.
-# Trend entries use the same 3-step stop plus a profit guard (sell the rest 20% below the high since buying).
+# Trend entries: same 3-step stop; 1/3 at +15%, 1/3 at +30%, the rest 20% below the high since buying
+# (pickscale_tptrend.json: win rate 43→58% US, 39→56% KR for a lower average return).
 # Staged-stop test (app/data/pickscale.json): a 4xATR stop returned more, but the 3-step stop cuts trades losing
 # 10%+ to ~1% — chosen to avoid big losses. HP_STATS below are for the 3-step stop.
 HP_RULES = {

@@ -98,7 +98,8 @@ def main():
         lines = {"s1": avg * 0.95, "s2": avg * 0.92, "s0": avg * 0.88, "tr": peak * 0.8}
         st = ("s0" if cur < lines["s0"] else "tr" if cur < lines["tr"] else "s2" if cur < lines["s2"]
               else "s1" if cur < lines["s1"] else "ok")
-        hold[tk] = {"n": x["n"], "st": st, "v": (ev.get("cp") or {}).get("v"), "cur": cur, "lines": lines, "krw": krw}
+        up = 2 if cur >= avg * 1.30 else 1 if cur >= avg * 1.15 else 0  # take-profit steps (+15% / +30%, 1/3 each)
+        hold[tk] = {"n": x["n"], "st": st, "up": up, "avg": avg, "v": (ev.get("cp") or {}).get("v"), "cur": cur, "lines": lines, "krw": krw}
 
     prev = prev_state()
     today = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
@@ -144,7 +145,8 @@ def main():
     state = {"ln": new_ln, "lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"), "cp": (prev or {}).get("cp") or {},
              "picks": sorted(picks), "hp": sorted(hps), "gate": {m: g.get("on") for m, g in gates.items()}, "regime": {m: r.get("label") for m, r in regs.items()},
              "tg_ok": bool((prev or {}).get("tg_ok")),
-             "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]])} for k, v in hold.items()}}
+             "hold": {k: {"st": v["st"], "v": v["v"], "day": today, "mx": max(mx.get(k, 0), RANK[v["st"]]),
+                          "up": max(v["up"], (ph.get(k) or {}).get("up", 0)) if v["up"] else 0} for k, v in hold.items()}}
     os.makedirs(d, exist_ok=True)
     with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
@@ -175,6 +177,9 @@ def main():
         if RANK[h["st"]] > mx.get(t, 0) and RANK[h["st"]] > RANK.get(old.get("st", "ok"), 0):
             ln = h["lines"][h["st"]]
             msgs.append(f"🔵 <b>{LINE[h['st']]} 이탈</b> {h['n']} ({t}) — {ACT[h['st']]}\n현재 {money(h['cur'], h['krw'])} · 기준 {money(ln, h['krw'])}")
+        if h["up"] > (old.get("up") or 0) and "up" in old:  # first time over +15% / +30% since it last dipped below
+            pct = 30 if h["up"] == 2 else 15
+            msgs.append(f"🔴 <b>{h['up']}차 익절 구간 (+{pct}%)</b> {h['n']} ({t}) — 1/3 정리\n현재 {money(h['cur'], h['krw'])} · 평균단가 {money(h['avg'], h['krw'])}")
         if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
             icon = "🟢" if h["v"] == "buy" else "🔵"
             msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
