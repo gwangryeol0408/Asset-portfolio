@@ -258,7 +258,7 @@ td .memo{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overf
 .tag.auto{background:transparent;border:1px solid var(--line)}
 .drawbar{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap}.drawbar button{flex:none}.drawbar button{min-height:34px;padding:0 12px;border-radius:17px;font-size:13px;background:var(--fill);border:0;color:var(--ink2)}.drawbar button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.drawbar span{font-size:12px;color:var(--mute);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fig.drawing{cursor:crosshair}
-.ghbtn{margin-left:auto;min-height:34px!important;width:34px;padding:0!important;font-size:15px!important;opacity:.45}.ghbtn.on{opacity:1}
+.ghbtn{margin-left:auto;padding:0 12px!important;background:var(--fill)!important;color:var(--ink2)!important}.ghbtn.on{background:#e8f7ee!important;color:#14804a!important}
 .ghbox{margin-top:8px;padding:12px;border-radius:12px;background:var(--fill);font-size:13px}.ghbox p{margin:6px 0}.ghbox ol{margin:6px 0;padding-left:18px;color:var(--ink2)}.ghbox li{margin:2px 0}
 .ghrow{display:flex;gap:6px}.ghrow input{flex:1;min-width:0;min-height:38px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}.ghrow button{min-height:38px}
 .dl .bell{font-size:15px;opacity:.3}.dl .bell.on{opacity:1}
@@ -435,7 +435,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
     <p class="sh-px n" id="shPx"></p>
     <p class="sh-ch n" id="shCh"></p>
     <div class="shbar"><div class="seg" id="shSeg" role="group" aria-label="봉 단위"><button data-r="d">일</button><button data-r="w">주</button><button data-r="m">월</button><button data-r="y">년</button></div><button class="setbtn" id="setBtn" aria-label="보조지표 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span id="setBtnTxt"></span></button></div>
-    <div class="drawbar" id="drawBar"><button data-dm="h" aria-pressed="false">― 가격선</button><button data-dm="t" aria-pressed="false">╱ 추세선</button><span id="drawMsg"></span><button id="ghBtn" class="ghbtn" title="텔레그램 알림 연결">🔔</button></div>
+    <div class="drawbar" id="drawBar"><button data-dm="h" aria-pressed="false">― 가격선</button><button data-dm="t" aria-pressed="false">╱ 추세선</button><span id="drawMsg"></span><button id="ghBtn" class="ghbtn" title="텔레그램 알림 연결">🔔 알림</button></div>
     <div class="ghbox" id="ghBox" hidden>
       <b>가격선 텔레그램 알림 연결</b>
       <p>그린 가격선을 GitHub에 저장해야 15분마다 가격을 확인해 알림을 보낼 수 있어요. 이 기기에서 한 번만 연결하면 돼요.</p>
@@ -1085,7 +1085,7 @@ async function syncLines(){
     const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'chart lines',content:btoa(bin),sha,branch:'main'})});
     if(!r.ok)throw new Error('GitHub '+r.status);ls.set('gh.sync',new Date().toISOString());$('#drawMsg').textContent='알림용 저장됨';ghState()}
   catch(e){$('#drawMsg').textContent='알림 동기화 실패 — 🔔에서 연결 확인';ghState(String(e.message||e))}}
-function ghState(err){const on=!!ghTok();$('#ghBtn').classList.toggle('on',on);
+function ghState(err){const on=!!ghTok();$('#ghBtn').classList.toggle('on',on);$('#ghBtn').textContent=on?'🔔 연결됨':'🔔 알림';
   $('#ghMsg').textContent=err?`오류: ${err}`:on?`연결됨${ls.get('gh.sync')?' · 마지막 동기화 '+new Date(ls.get('gh.sync')).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}`:'';
   $('#ghSave').textContent=on?'다시 연결':'연결'}
 function openGh(){$('#ghBox').hidden=false;ghState()}
@@ -1118,7 +1118,7 @@ $('#drawBar').addEventListener('click',e=>{const b=e.target.closest('[data-dm]')
 function addDraw(d){const k=dKey();(DRAW[k]=DRAW[k]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),...d});saveDraw();renderDrawList();draw()}
 function drawTap(x,y){
   if(!CH||!CH.geo)return;const g=CH.geo;if(y<g.T||y>g.T+g.ph)return;const p=snapP(yP(y)),t=idxT(CH.i0+(x-g.L)/g.sw);
-  if(DM.k==='h'){const last=CH.bars[CH.bars.length-1][4],nm=(sheetItem()||{}).name;addDraw({k:'h',p,lab:p<last?'매도선':'목표가',col:p<last?DCOL[1]:DCOL[0],nm,al:true});setDM(null);if(!ghTok())$('#drawMsg').textContent='🔔를 눌러 알림 연결';return}
+  if(DM.k==='h'){const last=CH.bars[CH.bars.length-1][4],nm=(sheetItem()||{}).name;addDraw({k:'h',p,lab:p<last?'매도선':'목표가',col:p<last?DCOL[1]:DCOL[0],nm,al:true});setDM(null);if(!ghTok())$('#drawMsg').textContent='오른쪽 🔔 알림에서 연결';return}
   if(!DM.p1){DM.p1={t,p};$('#drawMsg').textContent='끝점을 탭하세요';draw();return}
   if(t===DM.p1.t){return}
   const [a,b]=DM.p1.t<t?[DM.p1,{t,p}]:[{t,p},DM.p1];addDraw({k:'t',t1:a.t,p1:a.p,t2:b.t,p2:b.p,lab:b.p>=a.p?'상승 추세':'하락 추세',col:DCOL[2]});setDM(null)}
