@@ -1,20 +1,28 @@
-"""KOSPI / KOSDAQ names ranked by market cap, with fallbacks.
+"""KOSPI / KOSDAQ names ranked by market cap.
 
-FinanceDataReader's listing has started returning blank (NaN) market caps, which silently turned
-"top 200 by market cap" into "first 200 alphabetically". Order of sources:
-  1. FDR Marcap, if mostly filled
-  2. FDR Close x Stocks
-  3. Naver Finance market-cap ranking pages
-Returns [(code, name, cap_or_None)] in market-cap order, SPACs and preferred shares removed.
+FinanceDataReader's KRX listing now comes back with Close / Marcap blank (NaN) but share counts
+(Stocks) still filled, which silently turned "top 200 by market cap" into "first 200 alphabetically".
+So: use Marcap when it is filled; otherwise market cap = Stocks x last close from Yahoo.
+The ranking is cached in <OUT>/data/kr_rank.json (and read back from the previous deploy) for 7 days.
+Returns [(code, name, cap)] in market-cap order, SPACs and preferred shares removed.
 """
+import json
 import math
-import re
+import os
+import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
+
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "site"
+PREV = os.environ.get("PREV_URL", "").rstrip("/")
+CACHE = os.path.join(OUT, "data", "kr_rank.json")
+MAX_AGE_H = 24 * 7
+_MEM = {}
 
 
 def _skip(code, name):
-    return len(code) != 6 or not code.isdigit() or "스팩" in name or name.endswith("우") or "우B" in name or name.endswith("우(전환)")
+    return len(code) != 6 or not code.isdigit() or "스팩" in name or name.endswith("우") or "우B" in name or "우(전환)" in name
 
 
 def _fin(v):
@@ -25,54 +33,100 @@ def _fin(v):
         return None
 
 
-def _from_fdr(market):
+def _age_h(iso):
+    try:
+        return (datetime.now(timezone.utc) - datetime.fromisoformat(iso)).total_seconds() / 3600
+    except Exception:
+        return 1e9
+
+
+def _load_cache():
+    for src in ("local", "prev"):
+        try:
+            if src == "local":
+                with open(CACHE, encoding="utf-8") as f:
+                    d = json.load(f)
+            elif PREV:
+                d = json.loads(urllib.request.urlopen(f"{PREV}/kr_rank.json?t={int(time.time())}", timeout=20).read())
+            else:
+                continue
+            if _age_h(d.get("updated", "")) < MAX_AGE_H and all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
+                if src == "prev":
+                    _save(d)
+                return d
+        except Exception:
+            pass
+    return None
+
+
+def _save(d):
+    try:
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        with open(CACHE, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        print("kr_rank save failed:", e)
+
+
+def _yahoo_close(syms):
+    import yfinance as yf
+    px = {}
+    for i in range(0, len(syms), 250):
+        chunk = syms[i:i + 250]
+        try:
+            df = yf.download(chunk, period="10d", interval="1d", group_by="ticker", auto_adjust=False,
+                             threads=True, progress=False)
+        except Exception as e:
+            print("yahoo close chunk failed:", e)
+            continue
+        for s in chunk:
+            try:
+                c = (df[s] if len(chunk) > 1 else df)["Close"].dropna()
+                if len(c):
+                    px[s] = float(c.iloc[-1])
+            except Exception:
+                pass
+    return px
+
+
+def _build():
     import FinanceDataReader as fdr
-    df = fdr.StockListing(market)
-    rows = []
-    for _, r in df.iterrows():
-        code, name = str(r.get("Code", "")).strip(), str(r.get("Name", "")).strip()
-        cap = _fin(r.get("Marcap"))
-        if cap is None:
-            c, s = _fin(r.get("Close")), _fin(r.get("Stocks"))
-            cap = c * s if c and s else None
-        rows.append((code, name, cap))
-    good = sum(1 for x in rows if x[2])
-    if good < len(rows) * 0.8:
-        raise RuntimeError(f"FDR {market}: only {good}/{len(rows)} market caps")
-    rows.sort(key=lambda x: -(x[2] or 0))
-    return rows
-
-
-def _from_naver(market, need):
-    sosok = 0 if market == "KOSPI" else 1
-    rows, seen = [], set()
-    for page in range(1, 40):
-        url = f"https://finance.naver.com/sise/sise_market_sum.naver?sosok={sosok}&page={page}"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        html = urllib.request.urlopen(req, timeout=20).read().decode("euc-kr", "ignore")
-        got = 0
-        for code, name in re.findall(r'href="/item/main\.naver\?code=(\d{6})"\s+class="tltle">([^<]+)</a>', html):
-            if code not in seen:
-                seen.add(code)
-                rows.append((code, name.strip(), None))
-                got += 1
-        if not got:
-            break
-        if sum(1 for c, n, _ in rows if not _skip(c, n)) >= need:
-            break
-        time.sleep(0.3)
-    if len(rows) < need:
-        raise RuntimeError(f"naver {market}: only {len(rows)} rows")
-    return rows
+    out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    for market, suf in (("KOSPI", ".KS"), ("KOSDAQ", ".KQ")):
+        df = fdr.StockListing(market)
+        rows = []
+        for _, r in df.iterrows():
+            code, name = str(r.get("Code", "")).strip(), str(r.get("Name", "")).strip()
+            if not _skip(code, name):
+                rows.append([code, name, _fin(r.get("Marcap")), _fin(r.get("Stocks"))])
+        if sum(1 for x in rows if x[2]) < len(rows) * 0.8:
+            px = _yahoo_close([x[0] + suf for x in rows if x[3]])
+            for x in rows:
+                p = px.get(x[0] + suf)
+                x[2] = x[3] * p if x[3] and p else None
+            src = "shares x yahoo close"
+        else:
+            src = "KRX marcap"
+        rows = [x[:3] for x in rows if x[2]]
+        rows.sort(key=lambda x: -x[2])
+        print(f"kr_rank {market}: {len(rows)} ranked via {src}; top {[x[1] for x in rows[:5]]}")
+        out[market] = rows
+    return out
 
 
 def ranked(market, top):
     """Top `top` common stocks of KOSPI or KOSDAQ by market cap."""
-    for name, fn in (("fdr", lambda: _from_fdr(market)), ("naver", lambda: _from_naver(market, top))):
-        try:
-            rows = [x for x in fn() if not _skip(x[0], x[1])][:top]
-            print(f"kr list {market}: {len(rows)} via {name}; first {[n for _, n, _ in rows[:3]]}")
-            return rows
-        except Exception as e:
-            print(f"kr list {market} via {name} failed:", e)
-    return []
+    if "d" not in _MEM:
+        d = _load_cache()
+        if not d:
+            try:
+                d = _build()
+                if all(len(d.get(m, [])) > 100 for m in ("KOSPI", "KOSDAQ")):
+                    _save(d)
+            except Exception as e:
+                print("kr_rank build failed:", e)
+                d = {}
+        _MEM["d"] = d
+    rows = [tuple(x) for x in _MEM["d"].get(market, [])[:top]]
+    print(f"kr list {market}: {len(rows)}; first {[n for _, n, _ in rows[:3]]}")
+    return rows
