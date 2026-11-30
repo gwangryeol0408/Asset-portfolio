@@ -251,7 +251,7 @@ def load_watchlist():
     for g in load_groups():
         out += [t.get("tk", "") for t in g.get("tickers", [])]
     try:  # tickers with a price line drawn in the app (Telegram line alerts need their quote)
-        with open("app/data/lines.json", encoding="utf-8") as f:
+        with open("app/data/sync.json", encoding="utf-8") as f:
             out += [x.get("tk", "") for x in json.load(f).get("lines", []) if x.get("kind") == "q"]
     except (FileNotFoundError, ValueError):
         pass

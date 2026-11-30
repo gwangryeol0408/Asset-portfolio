@@ -107,7 +107,7 @@ def main():
     picks = {t: p for t, p in picks.items() if p["m"] not in off}
     hps = {t: p for t, p in hps.items() if p["m"] not in off}
     # price lines drawn in the app (app/data/lines.json): alert when the price crosses a line
-    plines = load("app/data/lines.json").get("lines", [])
+    plines = load("app/data/sync.json").get("lines", [])
     pln, ln_msgs, now_iso = (prev or {}).get("ln") or {}, [], datetime.now(timezone.utc).isoformat(timespec="seconds")
     new_ln = {}
     for x in plines:
