@@ -219,6 +219,9 @@ def main():
             print("DART unavailable, Korean names stay on Yahoo:", e)
             use_dart = False
 
+    print(f"fund setup {time.time() - t0:.0f}s")
+    t0 = time.time()  # the time budget covers fetching only, not the setup above (DART code list, universes)
+
     def is_stale(k):
         it = items.get(k) or {}
         if use_dart and uni[k]["m"] == "kr":
