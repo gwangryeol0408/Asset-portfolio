@@ -7,6 +7,10 @@ on:
         description: variant names joined by |
         required: false
         default: ''
+      mode:
+        description: tp for take-profit variants
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -24,6 +28,7 @@ jobs:
       - run: python scripts/backtest_scale.py
         env:
           SCALE_ONLY: ${{ github.event.inputs.only }}
+          SCALE_MODE: ${{ github.event.inputs.mode }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"

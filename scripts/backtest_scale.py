@@ -48,6 +48,18 @@ LEGS = {  # name: [(fraction, level), ...]  (fractions of the original position;
     "3단계 · −5% / −8% / −12% · 매도선 없음": [(1 / 3, "p5"), (1 / 3, "p8"), (1 / 3, "p12")],
     "3단계 · −5% / −8% / −12% · 매도선 없음 · 고점 대비 −20% 정리": [(1 / 3, "p5"), (1 / 3, "p8"), (1 / 3, "p12")],
 }
+STOP3 = [(1 / 3, "p5"), (1 / 3, "p8"), (1 / 3, "p12")]
+TP_VARIANTS = {  # high-prob exits, all with the 3-step stop; dd = sell the rest 20% (or 10%) below the high
+    "+5% 전부 (현재)": {"tp": 5},
+    "+5% 절반 → 나머지 고점 −20%": {"tps": [(.5, 5)], "dd": 20},
+    "+5% 1/3 → +10% 1/3 → 나머지 고점 −20%": {"tps": [(1 / 3, 5), (1 / 3, 10)], "dd": 20},
+    "+8% 전부": {"tp": 8},
+    "+10% 전부": {"tp": 10},
+    "+5% 절반 → 나머지 고점 −10%": {"tps": [(.5, 5)], "dd": 10},
+    "+5% 1/3 → +10% 1/3 → 나머지 고점 −10%": {"tps": [(1 / 3, 5), (1 / 3, 10)], "dd": 10},
+    "익절 없이 고점 −20%만": {"dd": 20},
+}
+MODE = os.environ.get("SCALE_MODE", "")
 ONLY = os.environ.get("SCALE_ONLY")  # comma list of variant names to run (quick checks)
 if ONLY:
     LEGS = {k: v for k, v in LEGS.items() if k in ONLY.split("|") or k == "단일 · 현재 방식"}
@@ -77,6 +89,7 @@ def simulate_staged(b, cs, i, atr, rule):
         return None
     stops = sorted([(level(e, atr, spec, base), fr) for fr, spec in legs], key=lambda z: -z[0])
     tp = e * (1 + base["tp"] / 100) if base.get("tp") else None
+    tps = sorted(base.get("tps") or [], key=lambda z: z[1])
     left, pnl, peak = 1.0, 0.0, e
     end = i + h
     for j in range(i + 1, end + 1):
@@ -85,6 +98,14 @@ def simulate_staged(b, cs, i, atr, rule):
             lv, fr = stops.pop(0)
             fr = min(fr, left) if stops else left
             pnl += fr * (min(lv, o) / e - 1)
+            left -= fr
+            if left <= 1e-9:
+                return pnl * 100, j - i
+        while tps and hi >= e * (1 + tps[0][1] / 100):
+            fr, pct = tps.pop(0)
+            lv_ = e * (1 + pct / 100)
+            fr = min(fr, left)
+            pnl += fr * (max(lv_, o) / e - 1)
             left -= fr
             if left <= 1e-9:
                 return pnl * 100, j - i
@@ -114,7 +135,11 @@ def main():
             if "고점 대비" in name:
                 b["dd"] = 20
             return b
-        G.EXITS = [(f"{en}|{name}", {"base": base_for(en, name), "legs": legs}) for en in ("trend", "hp") for name, legs in LEGS.items()]
+        ENS = ("hp",) if MODE == "tp" else ("trend", "hp")
+        if MODE == "tp":
+            G.EXITS = [(f"hp|{name}", {"base": {"h": G.MAXH, **v}, "legs": STOP3}) for name, v in TP_VARIANTS.items()]
+        else:
+            G.EXITS = [(f"{en}|{name}", {"base": base_for(en, name), "legs": legs}) for en in ENS for name, legs in LEGS.items()]
         px = RG.series(RG.IDX[key])
         fl = RG.features(px)
         fk = sorted(fl)
@@ -132,12 +157,12 @@ def main():
         volok = (V["rv5"] >= 1.3) if key == "kr" else np.ones(len(Fl), bool)
         names = [n for n, _ in G.EXITS]
         res = {}
-        for en in ("trend", "hp"):
+        for en in ENS:
             cfg = BV.ENTRIES[key][en][0]
             with np.errstate(invalid="ignore"):
                 m0 = G.mask_for(F, cfg) & gate & volok
             rows = {}
-            for name in LEGS:
+            for name in (TP_VARIANTS if MODE == "tp" else LEGS):
                 ei = names.index(f"{en}|{name}")
                 r = BV.row(O, m0, ei, dt, years)
                 if not r:
@@ -153,7 +178,7 @@ def main():
                       {h: (z and (z["win"], z["mean"])) for h, z in r["halves"].items()})
             res[en] = rows
         out[key] = res
-    with open("app/data/pickscale.json" if not ONLY else "app/data/pickscale_line.json", "w", encoding="utf-8") as f:
+    with open("app/data/pickscale_tp.json" if MODE == "tp" else "app/data/pickscale.json" if not ONLY else "app/data/pickscale_line.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
 
