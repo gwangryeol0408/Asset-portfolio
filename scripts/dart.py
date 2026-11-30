@@ -51,8 +51,29 @@ def _json(path, **params):
     return d.get("list") or [] if st == "000" else []
 
 
-def corp_codes():
-    """stock code (6 digits) -> DART corp_code."""
+def corp_codes(cache_dir=None, prev_url=""):
+    """stock code (6 digits) -> DART corp_code. The full list is a slow ~30 MB download, so it is cached
+    as data/dart_corp.json (carried over from the previous deploy) and refreshed weekly."""
+    if not _CORP and cache_dir:
+        path = os.path.join(cache_dir, "dart_corp.json")
+        for src in ("local", "prev"):
+            try:
+                if src == "local":
+                    with open(path, encoding="utf-8") as f:
+                        d = json.load(f)
+                elif prev_url:
+                    with urllib.request.urlopen(f"{prev_url}/dart_corp.json?t={int(time.time())}", timeout=20) as r:
+                        d = json.load(r)
+                else:
+                    continue
+                if time.time() - d.get("ts", 0) < 7 * 86400 and len(d.get("map", {})) > 1000:
+                    _CORP.update(d["map"])
+                    if src == "prev":
+                        with open(path, "w", encoding="utf-8") as f:
+                            json.dump(d, f)
+                    break
+            except Exception:
+                pass
     if not _CORP:
         z = zipfile.ZipFile(io.BytesIO(_get("corpCode.xml")))
         import xml.etree.ElementTree as ET
@@ -62,6 +83,13 @@ def corp_codes():
             if len(sc) == 6:
                 _CORP[sc] = el.findtext("corp_code").strip()
         print("dart corp codes:", len(_CORP))
+        if cache_dir:
+            try:
+                os.makedirs(cache_dir, exist_ok=True)
+                with open(os.path.join(cache_dir, "dart_corp.json"), "w", encoding="utf-8") as f:
+                    json.dump({"ts": int(time.time()), "map": _CORP}, f)
+            except Exception as e:
+                print("dart corp cache write failed:", e)
     return _CORP
 
 

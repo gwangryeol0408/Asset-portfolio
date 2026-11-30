@@ -23,7 +23,8 @@ PREV = os.environ.get("PREV_URL", "").rstrip("/")
 BATCH = int(os.environ.get("FUND_BATCH", "45"))
 BUDGET = float(os.environ.get("FUND_BUDGET", "170"))  # seconds per run
 MAX_AGE = 7 * 86400
-DART_AGE = 30 * 86400  # annual-report data: monthly refresh is plenty
+DART_AGE = 30 * 86400
+DART_BATCH = int(os.environ.get("DART_BATCH", "40"))  # annual-report data: monthly refresh is plenty
 
 
 def num(x):
@@ -214,7 +215,9 @@ def main():
     use_dart = bool(dart.KEY)
     if use_dart:
         try:
-            dart.corp_codes()
+            ts = time.time()
+            dart.corp_codes(os.path.join(OUT, "data"), PREV)
+            print(f"dart codes {time.time() - ts:.0f}s")
         except Exception as e:
             print("DART unavailable, Korean names stay on Yahoo:", e)
             use_dart = False
@@ -232,26 +235,51 @@ def main():
     qu, qk = [k for k in stale if uni[k]["m"] == "us"], [k for k in stale if uni[k]["m"] == "kr"]
     todo = [x for pair in __import__("itertools").zip_longest(qk, qu) for x in pair if x]
     done = 0
+
+    def store(k, m):
+        items[k] = {**m, "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
+
+    def failed(k, e):
+        print("fund failed", k, str(e)[:120])
+        items[k] = {"ts": int(time.time()), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"], "err": 1,
+                    **({"src": "dart", "dv": 2} if use_dart and uni[k]["m"] == "kr" else {})}
+
+    # Korean names via DART: slow per call from GitHub's runners, so several companies run in parallel
+    if use_dart and qk:
+        from concurrent.futures import ThreadPoolExecutor, wait
+        ex = ThreadPoolExecutor(5)
+        futs = {ex.submit(fetch_kr, k, uni[k]): k for k in qk[:DART_BATCH]}
+        fin_, _ = wait(futs, timeout=BUDGET * 0.6)
+        for f in fin_:
+            k = futs[f]
+            try:
+                store(k, f.result())
+                done += 1
+            except dart.DartLimit as e:
+                print("fund:", e)
+                use_dart = False
+            except Exception as e:
+                failed(k, e)
+        ex.shutdown(wait=False, cancel_futures=True)
+        print(f"fund dart {len(fin_)}/{len(futs)} in {time.time() - t0:.0f}s")
+        todo = [k for k in qu]
     for k in todo[:BATCH]:
         if time.time() - t0 > BUDGET:
             break
         try:
             if use_dart and uni[k]["m"] == "kr":
-                items[k] = {**fetch_kr(k, uni[k]), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
+                store(k, fetch_kr(k, uni[k]))
             else:
-                items[k] = {**fetch(uni[k]["y"]), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"]}
+                store(k, fetch(uni[k]["y"]))
             done += 1
         except dart.DartLimit as e:
             print("fund:", e)
             use_dart = False
-            continue
         except Exception as e:
             msg = str(e)
-            print("fund failed", k, msg[:120])
+            failed(k, e)
             if "Rate" in msg or "Too Many" in msg:
                 break
-            items[k] = {"ts": int(time.time()), "n": uni[k]["n"], "x": uni[k]["x"], "m": uni[k]["m"], "err": 1,
-                        **({"src": "dart", "dv": 2} if use_dart and uni[k]["m"] == "kr" else {})}
     lists = {"us": [], "kr": []}
     for k, m in items.items():
         if k not in uni or m.get("err"):
