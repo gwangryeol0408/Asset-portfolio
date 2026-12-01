@@ -1284,7 +1284,7 @@ function accrue(c){
   const rateAt=d=>{let r=rs.length?num(rs[0].rate):0;for(const x of rs)if(dn(x.from)<=d)r=num(x.rate);return r};
   const s=dn(c.asOf),t=dn(today()),m=dn(c.maturity),k=c.tax===false?1:0.846,amt=num(c.amount),cmp=c.comp!=='simple';
   let bal=amt;
-  if(s!=null&&rs.length)for(let d=s,n=0;d<t&&n<3700;d++,n++){if(m!=null&&d>=m)break;bal+=(cmp?bal:amt)*rateAt(d)/36500*k}
+  if(s!=null&&rs.length)for(let d=s,n=0;d<t&&n<3700;d++,n++){if(m!=null&&d>=m)break;if(c.biz){const w=(d+4)%7;if(w===0||w===6)continue}if(c.min&&bal<num(c.min))continue;bal+=(cmp?bal:amt)*rateAt(d)/36500*k}
   const matured=m!=null&&t>=m;
   return {bal,acc:bal-amt,rate:rs.length?rateAt(t):null,daily:matured||!rs.length?0:(cmp?bal:amt)*rateAt(t)/36500*k,matured,noRate:!rs.length};
 }
@@ -1703,7 +1703,7 @@ function renderAI(){if($('#tab-ai').hidden)return;const P=AIP||D||{},cfg=P.ai,el
         cur>=L.t2?['ok',`2차 익절 구간 — 1/3 매도, 나머지는 고점 −${g*100}%까지`]:cur>=L.t1?['ok','1차 익절 구간 — 1/3 매도']:hp&&ses>=30&&cur<avg*1.03?['bad','30거래일 지나도 +3% 미만 — 남은 물량 매도']:
         ['',`보유 유지 · 1차 손절선까지 ${((cur/L.s1-1)*100).toFixed(1)}% · 1차 익절까지 ${((L.t1/cur-1)*100).toFixed(1)}%`];
       return {h,a,q,cur,qty,avg,val:cur*qty,cost:avg*qty,L,g,tp,ses,m,hp}});
-  const cash=(P.cash||[]).filter(c=>c.ai).reduce((s,c)=>s+(c.cur==='USD'?num(c.amount):num(c.amount)/fx),0);
+  const CA=(P.cash||[]).filter(c=>c.ai).map(c=>({c,a:accrue(c)})),cash=CA.reduce((s,x)=>s+(x.c.cur==='USD'?x.a.bal:x.a.bal/fx),0),intU=CA.reduce((s,x)=>s+(x.c.cur==='USD'?x.a.acc:x.a.acc/fx),0),rpR=(CA.find(x=>x.c.cur==='USD'&&x.a.rate)||{}).a;
   const valU=H.reduce((s,x)=>s+x.val,0),costU=H.reduce((s,x)=>s+x.cost,0),totU=valU+cash,totW=totU*fx;
   const cap=num(cfg.capital)+(cfg.flows||[]).reduce((s,f)=>s+num(f.krw),0),capU=num(cfg.capitalUsd)+(cfg.flows||[]).reduce((s,f)=>s+num(f.usd),0);
   const T=aiTrades(cfg),unr=valU-costU,pnl=totW-cap,ret=cap?pnl/cap*100:0,retU=capU?(totU/capU-1)*100:null;
@@ -1717,12 +1717,12 @@ function renderAI(){if($('#tab-ai').hidden)return;const P=AIP||D||{},cfg=P.ai,el
     k('원금','₩'+Math.round(cap).toLocaleString('ko-KR'),'',capU?'≈ $'+capU.toLocaleString('en-US',{maximumFractionDigits:0}):'')+
     k('평가 금액','₩'+Math.round(totW).toLocaleString('ko-KR'),'',usd(totU))+
     k('총 수익률',pc(ret),cl(ret),retU!=null?`달러 기준 ${pc(retU)}`:'')+
-    k('총 손익',sw(pnl),cl(pnl),'환율 변동 포함')+
+    k('총 손익',sw(pnl),cl(pnl),`환율 변동 포함${cfg.fxIn?` · 환전 ${cfg.fxIn} → 지금 ${fx.toFixed(1)}`:''}`)+
     k('평가 손익 (보유 중)',su(unr),cl(unr),costU?pc(unr/costU*100):'')+
     k('실현 손익 (판 것)',su(T.real),cl(T.real),'≈ '+sw(T.real*fx))+
     k('누적 손실금',su(T.loss),T.loss<0?'down':'',`손실 매도 ${T.l}건`)+
     k('승 / 패',`${T.w} / ${T.l}`,'',T.w+T.l?`승률 ${Math.round(T.w/(T.w+T.l)*100)}%`:'매도 기록 없음')+
-    k('현금',usd(cash),'',totU?`비중 ${Math.round(cash/totU*100)}%`:'')+
+    k('현금 (RP)',usd(cash),'',(rpR?`연 ${rpR.rate}% · 누적 이자 ${su(intU)} · 하루 약 $${rpR.daily.toFixed(2)}`:'')+(totU?` · 비중 ${Math.round(cash/totU*100)}%`:''))+
     k('S&P 500 같은 기간',spx==null?'—':pc(spx),spx==null?'':cl(spx),spx==null?'':`나 ${pc(ret)} · 차이 ${pc(ret-spx)}`)+
     `</div>${pend?'<p class="note">⏳ 계획가로 임시 등록된 종목이 있어요. 체결가를 알려주시면 정확해져요.</p>':''}</section>`;
   h+=`<section class="sec2"><h2>보유 종목 ${H.length}</h2>`+(H.length?H.sort((a,b)=>b.val-a.val).map(x=>{const pl=x.val-x.cost,plp=(x.cur/x.avg-1)*100,ch=x.q&&x.q.prev?(x.q.last/x.q.prev-1)*100:null;
