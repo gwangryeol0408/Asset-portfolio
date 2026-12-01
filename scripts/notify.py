@@ -62,6 +62,10 @@ def money(v, krw):
 
 
 AI_TP = {"tr": (15, 30), "hp": (5, 10)}
+
+
+def fq(v):
+    return f"{v:.4f}".rstrip("0").rstrip(".")
 AI_MAXH = {("tr", "us"): 252, ("tr", "kr"): 126, ("hp", "us"): 126, ("hp", "kr"): 126}
 STRETCH_A = 5
 
@@ -110,10 +114,11 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
             continue
         pk = max(o.get("pk") or avg, cur, avg)
         g = 0.20 if kind == "tr" or m == "kr" else 0.25
-        L = {"s1": avg * 0.95, "s2": avg * 0.92, "s0": avg * 0.88, "tr": pk * (1 - g)}
-        dn = ("s0" if cur < L["s0"] else "tr" if cur < L["tr"] else "s2" if cur < L["s2"] else "s1" if cur < L["s1"] else "ok")
+        whole = q0 < 2.999  # 1-2 shares cannot be split in thirds: one stop at -8%, no partial take-profit
+        L = {"s0": avg * 0.92, "tr": pk * (1 - g)} if whole else {"s1": avg * 0.95, "s2": avg * 0.92, "s0": avg * 0.88, "tr": pk * (1 - g)}
+        dn = ("s0" if cur < L["s0"] else "tr" if cur < L["tr"] else "s2" if cur < L.get("s2", 0) else "s1" if cur < L.get("s1", 0) else "ok")
         t1, t2 = AI_TP[kind]
-        up = 2 if cur >= avg * (1 + t2 / 100) else 1 if cur >= avg * (1 + t1 / 100) else 0
+        up = 0 if whole else 2 if cur >= avg * (1 + t2 / 100) else 1 if cur >= avg * (1 + t1 / 100) else 0
         ses = sessions_since(a.get("buy") or today, today)
         rec = {"key": key, "pk": pk, "dn": max(o.get("dn", 0), RANK[dn]), "up": max(o.get("up", 0), up),
                "ts": o.get("ts", False), "mx": o.get("mx", False)}
@@ -123,24 +128,24 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         if prev is not None and RANK[dn] > o.get("dn", 0):
             share = {"s1": q0 / 3, "s2": q0 / 3}.get(dn, qty)
             what = {"s1": "1/3", "s2": "1/3 더", "s0": "남은 물량 전부", "tr": "남은 물량 전부"}[dn]
-            lab = {"s1": "1차 손절선(−5%)", "s2": "2차 손절선(−8%)", "s0": "3차 손절선(−12%)", "tr": f"이익 보호선(고점 −{int(g * 100)}%)"}[dn]
-            msgs.append(f"🤖 <b>AI 계좌 · 매도</b>\n{nm}\n\n{lab} {fm(L[dn])} 이탈\n→ <b>{min(share, qty):.4f}주 ({what})</b> 매도\n\n"
+            lab = {"s1": "1차 손절선(−5%)", "s2": "2차 손절선(−8%)", "s0": "손절선(−8%)" if whole else "3차 손절선(−12%)", "tr": f"이익 보호선(고점 −{int(g * 100)}%)"}[dn]
+            msgs.append(f"🤖 <b>AI 계좌 · 매도</b>\n{nm}\n\n{lab} {fm(L[dn])} 이탈\n→ <b>{fq(min(share, qty))}주 ({what})</b> 매도\n\n"
                         f"현재 {fm(cur)}\n평균 {fm(avg)}{tag}")
         if prev is not None and up > o.get("up", 0):
             pct = t2 if up == 2 else t1
-            msgs.append(f"🤖 <b>AI 계좌 · 익절</b>\n{nm}\n\n{up}차 익절가 +{pct}% {fm(avg * (1 + pct / 100))} 도달\n→ <b>{min(q0 / 3, qty):.4f}주 (1/3)</b> 매도\n\n"
+            msgs.append(f"🤖 <b>AI 계좌 · 익절</b>\n{nm}\n\n{up}차 익절가 +{pct}% {fm(avg * (1 + pct / 100))} 도달\n→ <b>{fq(min(q0 / 3, qty))}주 (1/3)</b> 매도\n\n"
                         f"현재 {fm(cur)}\n나머지는 고점 −{int(g * 100)}% 또는 손절선까지 보유{tag}")
         if kind == "hp" and not rec["ts"] and ses >= 30 and cur < avg * 1.03:
             rec["ts"] = True
             if prev is not None:
-                msgs.append(f"🤖 <b>AI 계좌 · 시간 손절</b>\n{nm}\n\n30거래일이 지나도 +3% 미만\n→ <b>남은 {qty:.4f}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
+                msgs.append(f"🤖 <b>AI 계좌 · 시간 손절</b>\n{nm}\n\n30거래일이 지나도 +3% 미만\n→ <b>남은 {fq(qty)}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
         if not rec["mx"] and ses >= AI_MAXH[(kind, m)]:
             rec["mx"] = True
             if prev is not None:
-                msgs.append(f"🤖 <b>AI 계좌 · 보유 기간 만료</b>\n{nm}\n\n최대 보유 기간이 끝났어요\n→ <b>남은 {qty:.4f}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
+                msgs.append(f"🤖 <b>AI 계좌 · 보유 기간 만료</b>\n{nm}\n\n최대 보유 기간이 끝났어요\n→ <b>남은 {fq(qty)}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
         new[tk] = rec
         downs = [v for k_, v in L.items() if v < cur]
-        nxt_up = avg * (1 + (t1 if up == 0 else t2) / 100) if up < 2 else None
+        nxt_up = None if whole else avg * (1 + (t1 if up == 0 else t2) / 100) if up < 2 else None
         brief.append({"n": h.get("name", tk), "tk": tk, "ret": (cur / avg - 1) * 100, "pl": (cur - avg) * qty,
                       "dn": (max(downs) / cur - 1) * 100 if downs else None, "up": (nxt_up / cur - 1) * 100 if nxt_up else None,
                       "warn": dn != "ok" or (kind == "hp" and ses >= 30 and cur < avg * 1.03), "tp": up > 0, "pend": a.get("pending"), "ses": ses})
@@ -201,15 +206,22 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         for i, c in enumerate(C[:free]):
             x, px = c["x"], c["x"]["px"]
             amt = slot / 2 if c["st"] else slot
+            n_sh = int(amt // px) or (1 if px <= amt * 1.5 else 0)  # whole shares only (Meritz fractional orders are KRW-only)
+            if not n_sh:
+                lines.append(f"\n<b>{i + 1}. {x['n']} ({x['t']})</b>\n1주 ${px:,.2f}가 종목당 금액보다 너무 커서 건너뛰어요.")
+                continue
+            whole = n_sh < 3
             t1, t2 = AI_TP[c["kind"]]
             g = 20 if c["kind"] == "tr" or m == "kr" else 25
             tail = "고점 −20%에서 정리" if c["kind"] == "tr" else f"고점 −{g}%에서 정리\n   30거래일 뒤 +3% 미만이면 정리"
             tags = " · ".join(t_ for t_ in ("고확률" if c["kind"] == "hp" else "진입 신호", "많이 올라 절반만" if c["st"] else "", "좋은 기업" if x["t"] in q else "") if t_)
             lines.append(f"\n<b>{i + 1}. {x['n']} ({x['t']})</b>\n{tags}\n"
-                         f"• 금액: <b>${amt:,.0f}</b> (약 {amt / px:.2f}주, 종가 ${px:,.2f})\n"
-                         f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
-                         f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
-                         f"• 나머지: {tail}")
+                         f"• 수량: <b>{n_sh}주</b> (약 ${n_sh * px:,.0f}, 종가 ${px:,.2f})\n"
+                         + (f"• 손절: ${px * .92:,.2f} (−8%)에서 전부\n• 익절: 나눠 팔지 않고 {tail.split(chr(10))[0]}" + (f"\n   30거래일 뒤 +3% 미만이면 정리" if c["kind"] == "hp" else "")
+                            if whole else
+                            f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
+                            f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
+                            f"• 나머지: {tail}"))
         if len(lines) > 1:
             lines.append("\n📌 오늘 밤 장 시작 30분 뒤(00:00 무렵) 순서대로 지정가 주문\n현금이 모자라면 아래 순위부터 건너뛰세요.\n체결되면 캡처를 보내 주세요.")
             msgs.append("\n".join(lines))
@@ -229,7 +241,9 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
             for b in sorted(brief, key=lambda b: -b["ret"]):
                 mark = "⚠️" if b["warn"] else "🔴" if b["tp"] else "·"
                 far = []
-                if b["dn"] is not None:
+                if b["warn"]:
+                    far.append("손절선 아래 — 매도 지시 확인")
+                elif b["dn"] is not None:
                     far.append(f"손절선까지 {b['dn']:.1f}%".replace('-', '−'))
                 if b["up"] is not None:
                     far.append(f"익절까지 +{b['up']:.1f}%")

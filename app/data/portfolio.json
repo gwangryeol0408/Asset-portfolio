@@ -1,5 +1,5 @@
 {
- "rev": "2026-12-01T19:30:00+09:00",
+ "rev": "2026-12-02T00:15:00+09:00",
  "note": "보유 내역(Claude가 관리). 계좌번호 등 민감정보는 넣지 않음.",
  "fx": 1342.7,
  "fxAuto": true,
@@ -220,70 +220,107 @@
   "markets": [
    "us"
   ],
-  "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문·현금 관리. pending=체결가 미확인(계획가). 2026-12-01 ₩2,999,990 → $2,263.29 환전. trades: {d,tk,name,kind,side,qty,px,fee,why}",
-  "trades": [],
+  "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문·현금 관리. 미국 주식은 1주 단위(메리츠 소수점은 원화만). 3주 미만 보유는 단순 규칙(−8% 전부 손절, 나눠 익절 없음, 고점 −20%/−25% 전부). 2026-12-01 ₩2,999,990 → $2,263.29 환전. 12/2 00:09 잔고: 주식 $1,204.69, 외화 예수금 $1,058.02.",
+  "trades": [
+   {
+    "d": "2026-12-01",
+    "tk": "AIZ",
+    "name": "Assurant",
+    "kind": "tr",
+    "side": "buy",
+    "qty": 1,
+    "px": 323.97,
+    "why": "진입 신호"
+   },
+   {
+    "d": "2026-12-01",
+    "tk": "WAB",
+    "name": "Wabtec",
+    "kind": "tr",
+    "side": "buy",
+    "qty": 1,
+    "px": 294.48,
+    "why": "진입 신호"
+   },
+   {
+    "d": "2026-12-01",
+    "tk": "GRMN",
+    "name": "Garmin",
+    "kind": "tr",
+    "side": "buy",
+    "qty": 1,
+    "px": 287.13,
+    "why": "진입 신호"
+   },
+   {
+    "d": "2026-12-01",
+    "tk": "TRGP",
+    "name": "Targa Resources",
+    "kind": "tr",
+    "side": "buy",
+    "qty": 1,
+    "px": 299.69,
+    "why": "진입 신호"
+   }
+  ],
   "capitalUsd": 2263.29,
   "flows": [],
   "sizing": "새 종목 = 추정 총액 ÷ maxPos (총액 = capitalUsd + 입출금(flows usd) + 실현 손익 + 보유 평가 손익)",
   "positions": [
    {
     "acct": "메리츠증권",
-    "avg": 324.03,
+    "avg": 323.97,
     "cls": "stock",
     "name": "Assurant",
-    "qty": 1.165802,
+    "qty": 1,
     "reg": "US",
     "tk": "AIZ",
     "ai": {
      "kind": "tr",
      "buy": "2026-12-01",
-     "q0": 1.165802,
-     "pending": true
+     "q0": 1
     }
    },
    {
     "acct": "메리츠증권",
-    "avg": 293.12,
+    "avg": 294.48,
     "cls": "stock",
     "name": "Wabtec",
-    "qty": 1.288721,
+    "qty": 1,
     "reg": "US",
     "tk": "WAB",
     "ai": {
      "kind": "tr",
      "buy": "2026-12-01",
-     "q0": 1.288721,
-     "pending": true
+     "q0": 1
     }
    },
    {
     "acct": "메리츠증권",
-    "avg": 287.02,
+    "avg": 287.13,
     "cls": "stock",
     "name": "Garmin",
-    "qty": 1.31611,
+    "qty": 1,
     "reg": "US",
     "tk": "GRMN",
     "ai": {
      "kind": "tr",
      "buy": "2026-12-01",
-     "q0": 1.31611,
-     "pending": true
+     "q0": 1
     }
    },
    {
     "acct": "메리츠증권",
-    "avg": 289.83,
+    "avg": 299.69,
     "cls": "stock",
     "name": "Targa Resources",
-    "qty": 1.30335,
+    "qty": 1,
     "reg": "US",
     "tk": "TRGP",
     "ai": {
      "kind": "tr",
      "buy": "2026-12-01",
-     "q0": 1.30335,
-     "pending": true
+     "q0": 1
     }
    }
   ]
