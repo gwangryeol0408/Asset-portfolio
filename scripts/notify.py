@@ -118,25 +118,26 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         rec = {"key": key, "pk": pk, "dn": max(o.get("dn", 0), RANK[dn]), "up": max(o.get("up", 0), up),
                "ts": o.get("ts", False), "mx": o.get("mx", False)}
         fm = lambda v: money(v, krw)
-        tag = " (계획가 기준 · 체결가 알려 주세요)" if a.get("pending") else ""
-        head = f"🤖 <b>AI 계좌 매도</b> · {h.get('name', tk)} ({tk})"
+        tag = "\n\n⏳ 계획가 기준이에요. 체결가를 알려 주세요." if a.get("pending") else ""
+        nm = f"<b>{h.get('name', tk)}</b> ({tk})"
         if prev is not None and RANK[dn] > o.get("dn", 0):
             share = {"s1": q0 / 3, "s2": q0 / 3}.get(dn, qty)
             what = {"s1": "1/3", "s2": "1/3 더", "s0": "남은 물량 전부", "tr": "남은 물량 전부"}[dn]
             lab = {"s1": "1차 손절선(−5%)", "s2": "2차 손절선(−8%)", "s0": "3차 손절선(−12%)", "tr": f"이익 보호선(고점 −{int(g * 100)}%)"}[dn]
-            msgs.append(f"{head}\n{lab} {fm(L[dn])} 이탈 → <b>{min(share, qty):.4f}주 ({what})</b> 매도\n현재 {fm(cur)} · 평균 {fm(avg)}{tag}")
+            msgs.append(f"🤖 <b>AI 계좌 · 매도</b>\n{nm}\n\n{lab} {fm(L[dn])} 이탈\n→ <b>{min(share, qty):.4f}주 ({what})</b> 매도\n\n"
+                        f"현재 {fm(cur)}\n평균 {fm(avg)}{tag}")
         if prev is not None and up > o.get("up", 0):
             pct = t2 if up == 2 else t1
-            msgs.append(f"{head}\n{up}차 익절 +{pct}% {fm(avg * (1 + pct / 100))} 도달 → <b>{min(q0 / 3, qty):.4f}주 (1/3)</b> 매도\n"
-                        f"현재 {fm(cur)} · 나머지는 고점 −{int(g * 100)}% 또는 손절선까지 보유{tag}")
+            msgs.append(f"🤖 <b>AI 계좌 · 익절</b>\n{nm}\n\n{up}차 익절가 +{pct}% {fm(avg * (1 + pct / 100))} 도달\n→ <b>{min(q0 / 3, qty):.4f}주 (1/3)</b> 매도\n\n"
+                        f"현재 {fm(cur)}\n나머지는 고점 −{int(g * 100)}% 또는 손절선까지 보유{tag}")
         if kind == "hp" and not rec["ts"] and ses >= 30 and cur < avg * 1.03:
             rec["ts"] = True
             if prev is not None:
-                msgs.append(f"{head}\n30거래일 지나도 +3% 미만 → <b>남은 {qty:.4f}주 전부</b> 매도 (시간 손절)\n현재 {fm(cur)} · 평균 {fm(avg)}")
+                msgs.append(f"🤖 <b>AI 계좌 · 시간 손절</b>\n{nm}\n\n30거래일이 지나도 +3% 미만\n→ <b>남은 {qty:.4f}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
         if not rec["mx"] and ses >= AI_MAXH[(kind, m)]:
             rec["mx"] = True
             if prev is not None:
-                msgs.append(f"{head}\n최대 보유 기간이 끝났어요 → <b>남은 {qty:.4f}주 전부</b> 매도\n현재 {fm(cur)} · 평균 {fm(avg)}")
+                msgs.append(f"🤖 <b>AI 계좌 · 보유 기간 만료</b>\n{nm}\n\n최대 보유 기간이 끝났어요\n→ <b>남은 {qty:.4f}주 전부</b> 매도\n\n현재 {fm(cur)}\n평균 {fm(avg)}")
         new[tk] = rec
         downs = [v for k_, v in L.items() if v < cur]
         nxt_up = avg * (1 + (t1 if up == 0 else t2) / 100) if up < 2 else None
@@ -195,20 +196,22 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         C.sort(key=lambda c: -c["rank"])
         if not C:
             continue
-        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}\n"
-                 f"추정 총액 ${equity:,.0f} ÷ {int(cfg.get('maxPos') or 6)} = 종목당 ${slot:,.0f}"]
+        lines = [f"🤖 <b>AI 계좌 · 매수</b>\n{'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}\n"
+                 f"종목당 ${slot:,.0f} (추정 총액 ${equity:,.0f} ÷ {int(cfg.get('maxPos') or 6)})"]
         for i, c in enumerate(C[:free]):
             x, px = c["x"], c["x"]["px"]
             amt = slot / 2 if c["st"] else slot
             t1, t2 = AI_TP[c["kind"]]
             g = 20 if c["kind"] == "tr" or m == "kr" else 25
-            tail = "나머지 고점 −20%" if c["kind"] == "tr" else f"나머지 고점 −{g}% · 30거래일 뒤 +3% 미만이면 정리"
-            lines.append(f"{i + 1}. <b>{x['n']} ({x['t']})</b> {'고확률' if c['kind'] == 'hp' else '진입 신호'}"
-                         f"{' · 많이 올라 절반만' if c['st'] else ''}{' · 좋은 기업' if x['t'] in q else ''}\n"
-                         f"   <b>${amt:,.0f}</b> (약 {amt / px:.2f}주 · 종가 ${px:,.2f})\n"
-                         f"   손절 ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f} · 익절 ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f} · {tail}")
+            tail = "고점 −20%에서 정리" if c["kind"] == "tr" else f"고점 −{g}%에서 정리\n   30거래일 뒤 +3% 미만이면 정리"
+            tags = " · ".join(t_ for t_ in ("고확률" if c["kind"] == "hp" else "진입 신호", "많이 올라 절반만" if c["st"] else "", "좋은 기업" if x["t"] in q else "") if t_)
+            lines.append(f"\n<b>{i + 1}. {x['n']} ({x['t']})</b>\n{tags}\n"
+                         f"• 금액: <b>${amt:,.0f}</b> (약 {amt / px:.2f}주, 종가 ${px:,.2f})\n"
+                         f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
+                         f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
+                         f"• 나머지: {tail}")
         if len(lines) > 1:
-            lines.append("오늘 밤 장 시작(23:30) 뒤 순서대로 주문 · 현금이 모자라면 아래 순위부터 건너뛰기\n체결되면 캡처를 보내 주세요.")
+            lines.append("\n📌 오늘 밤 장 시작 30분 뒤(00:00 무렵) 순서대로 지정가 주문\n현금이 모자라면 아래 순위부터 건너뛰세요.\n체결되면 캡처를 보내 주세요.")
             msgs.append("\n".join(lines))
     # morning brief: once a day after 07:00 KST on mornings that follow a US session (Tue-Sat)
     kst = datetime.now(timezone.utc) + timedelta(hours=9)
@@ -216,12 +219,13 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
     if prev is not None and kst.hour >= 7 and kst.weekday() in (1, 2, 3, 4, 5) and sent != today:
         sent = today
         g = (gates.get("us") or {}).get("on")
-        L_ = [f"☀️ <b>AI 계좌 아침 요약</b> · {kst.month}/{kst.day}"]
+        L_ = [f"☀️ <b>AI 계좌 아침 요약</b> · {kst.month}/{kst.day}", ""]
         if brief:
             pl_ = sum(b["pl"] for b in brief)
             cost_ = sum(b["pl"] / (b["ret"] / 100) for b in brief if b["ret"])
-            L_.append(f"보유 {len(brief)}종목 · 평가 손익 {'+' if pl_ >= 0 else '−'}${abs(pl_):,.2f}"
+            L_.append(f"📈 보유 {len(brief)}종목 · 평가 손익 {'+' if pl_ >= 0 else '−'}${abs(pl_):,.2f}"
                       + (f" ({pl_ / cost_ * 100:+.1f}%)" if cost_ else ""))
+            L_.append("")
             for b in sorted(brief, key=lambda b: -b["ret"]):
                 mark = "⚠️" if b["warn"] else "🔴" if b["tp"] else "·"
                 far = []
@@ -229,12 +233,13 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                     far.append(f"손절선까지 {b['dn']:.1f}%".replace('-', '−'))
                 if b["up"] is not None:
                     far.append(f"익절까지 +{b['up']:.1f}%")
-                L_.append(f"{mark} {b['n']} ({b['tk']}) {b['ret']:+.1f}% · {' / '.join(far)}" + (" · 계획가" if b["pend"] else ""))
+                L_.append(f"{mark} <b>{b['n']}</b> ({b['tk']}) {b['ret']:+.1f}%" + (" · 계획가" if b["pend"] else "") + f"\n    └ {' · '.join(far)}")
         else:
             L_.append("보유 종목 없음")
         todo = [b for b in brief if b["warn"] or b["tp"]]
-        L_.append("오늘 할 일: " + ("매도 지시 확인 — " + ", ".join(b["tk"] for b in todo) if todo else "없음 · 규칙대로 보유"))
-        L_.append(f"미국 신규 매수: {'허용' if g else '중단' if g is False else '확인 중'} · 다음 종목 ${slot:,.0f}"
+        L_.append("")
+        L_.append(("⚠️ " if todo else "✅ ") + "오늘 할 일: " + ("매도 지시 확인 — " + ", ".join(b["tk"] for b in todo) if todo else "없음 · 규칙대로 보유"))
+        L_.append(f"🇺🇸 신규 매수: {'허용' if g else '중단' if g is False else '확인 중'} · 다음 종목 ${slot:,.0f}"
                   + (f" · 빈자리 {int(cfg.get('maxPos') or 6) - len(held)}" if len(held) < int(cfg.get('maxPos') or 6) else " · 자리 없음"))
         msgs.append("\n".join(L_))
     state["ai"] = {"pos": new, "closed": done, "brief": sent}
@@ -320,8 +325,8 @@ def main():
             if not x.get("name") or x.get("name") == x["tk"]:  # older lines carry only the code
                 x["name"] = (lots.get(x["tk"]) or {}).get("n") or (items.get(x["tk"]) or {}).get("n") or x["tk"]
             fm = (lambda v: money(v, krw)) if x.get("kind") == "q" else (lambda v: f"{v:,.2f}")
-            ln_msgs.append(f"{'🔺' if side > 0 else '🔻'} <b>{x.get('name') or x['tk']}</b> {lab} {fm(lvl)} "
-                           f"{'돌파' if side > 0 else '이탈'}\n현재 {fm(px)} ({gap:+.1f}%)")
+            ln_msgs.append(f"{'🔺' if side > 0 else '🔻'} <b>{x.get('name') or x['tk']}</b>\n{lab} {'돌파' if side > 0 else '이탈'}\n\n"
+                           f"선 {fm(lvl)}\n현재 {fm(px)} ({gap:+.1f}%)")
             rec["at"] = now_iso
         new_ln[x["id"]] = rec
     state = {"ln": new_ln, "lt": (prev or {}).get("lt"), "ltMonth": (prev or {}).get("ltMonth"), "cp": (prev or {}).get("cp") or {},
@@ -346,7 +351,7 @@ def main():
         if old is not None and now is not None and old != now:
             mk_ = "미국" if m == "us" else "한국"
             msgs.append(("🟢 <b>" + mk_ + " 신규 매수 허용</b>" if now else "⛔ <b>" + mk_ + " 신규 매수 중단</b>")
-                        + f"\n{g.get('rule')} {'충족' if now else '미충족'} · 보유 종목은 손절선을 지켜 주세요")
+                        + f"\n\n기준: {g.get('rule')} {'충족' if now else '미충족'}\n보유 종목은 손절선을 계속 지켜 주세요.")
     RG = {"strong": "강세", "neutral": "중립", "weak": "약세"}
     for m, r in regs.items():
         old, now = (prev.get("regime") or {}).get(m), r.get("label")
@@ -358,13 +363,13 @@ def main():
         old = ph.get(t, {})
         if RANK[h["st"]] > mx.get(t, 0) and RANK[h["st"]] > RANK.get(old.get("st", "ok"), 0):
             ln = h["lines"][h["st"]]
-            msgs.append(f"🔵 <b>{LINE[h['st']]} 이탈</b> {h['n']} ({t}) — {ACT[h['st']]}\n현재 {money(h['cur'], h['krw'])} · 기준 {money(ln, h['krw'])}")
+            msgs.append(f"🔵 <b>{LINE[h['st']]} 이탈</b>\n<b>{h['n']}</b> ({t})\n\n→ {ACT[h['st']]}\n\n현재 {money(h['cur'], h['krw'])}\n기준 {money(ln, h['krw'])}")
         if h["up"] > (old.get("up") or 0) and "up" in old:  # first time over +15% / +30% since it last dipped below
             pct = 30 if h["up"] == 2 else 15
-            msgs.append(f"🔴 <b>{h['up']}차 익절 구간 (+{pct}%)</b> {h['n']} ({t}) — 1/3 정리\n현재 {money(h['cur'], h['krw'])} · 평균단가 {money(h['avg'], h['krw'])}")
+            msgs.append(f"🔴 <b>{h['up']}차 익절 구간 (+{pct}%)</b>\n<b>{h['n']}</b> ({t})\n\n→ 1/3 정리\n\n현재 {money(h['cur'], h['krw'])}\n평균단가 {money(h['avg'], h['krw'])}")
         if old.get("v") and h["v"] != old.get("v") and h["v"] in ("buy", "weak", "sell"):
             icon = "🟢" if h["v"] == "buy" else "🔵"
-            msgs.append(f"{icon} <b>판정 변경</b> {h['n']} ({t})\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
+            msgs.append(f"{icon} <b>판정 변경</b>\n<b>{h['n']}</b> ({t})\n\n{VERD.get(old['v'], old['v'])} → {VERD.get(h['v'], h['v'])}")
     # Claude composite: once per market close, list names that entered or left (high-prob + trend candidates)
     for m, title in (("us", "미국"), ("kr", "한국")):
         sm = scr.get("m", {}).get(m) or {}
@@ -382,26 +387,26 @@ def main():
         if not old.get("closed"):
             continue  # first snapshot: store only
         g = gates.get(m) or {}
-        lines = [f"📊 <b>{title} Claude 종합 선정</b> · {day[5:].replace('-', '/')} 종가" + (" · ⛔ 신규 매수 중단 중" if g.get("on") is False else "")]
+        lines = [f"📊 <b>{title} Claude 종합 선정</b>\n{day[5:].replace('-', '/')} 종가 기준" + (" · ⛔ 신규 매수 중단 중" if g.get("on") is False else "")]
         if m == "kr" and scr.get("ver") and old.get("ver") != scr.get("ver"):
-            lines.append("🔧 기준 변경: 거래량 확인(5일 평균 1.3배) 추가 · 종목 목록을 시가총액 상위로 바로잡음 — 오늘 변화는 기준 변경 영향일 수 있어요")
+            lines.append("\n🔧 기준 변경: 거래량 확인(5일 평균 1.3배) 추가, 종목 목록을 시가총액 상위로 바로잡음\n오늘 변화는 기준 변경 영향일 수 있어요.")
         for key, lab in (("both", "좋은 기업×타이밍"), ("hp", "고확률"), ("tr", "추세 후보")):
             if key not in cur:
                 continue
             if key not in old:
                 continue  # first day with this list: no baseline yet
             a_, o_ = cur[key], old.get(key) or {}
-            add = [f"{a_[t]}({t})" for t in a_ if t not in o_]
-            out = [f"{o_[t]}({t})" for t in o_ if t not in a_]
+            add = [f"{a_[t]} ({t})" for t in a_ if t not in o_]
+            out = [f"{o_[t]} ({t})" for t in o_ if t not in a_]
             if add:
-                lines.append(f"🟢 {lab} 편입 {len(add)}: " + ", ".join(add[:10]) + (" …" if len(add) > 10 else ""))
+                lines.append(f"\n🟢 <b>{lab} 편입 {len(add)}</b>\n" + "\n".join("• " + z for z in add[:10]) + (f"\n• … 외 {len(add) - 10}" if len(add) > 10 else ""))
             if out:
-                lines.append(f"🔵 {lab} 제외 {len(out)}: " + ", ".join(out[:10]) + (" …" if len(out) > 10 else ""))
+                lines.append(f"\n🔵 <b>{lab} 제외 {len(out)}</b>\n" + "\n".join("• " + z for z in out[:10]) + (f"\n• … 외 {len(out) - 10}" if len(out) > 10 else ""))
         summary = (f"좋은 기업×타이밍 {len(cur['both'])} · " if "both" in cur else "") + f"고확률 {len(cur['hp'])} · 추세 후보 {len(cur['tr'])}"
         if len(lines) == 1:
-            lines.append("변경 없음 · " + summary)
+            lines.append("\n변경 없음\n" + summary)
         else:
-            lines.append("현재 " + summary)
+            lines.append("\n현재: " + summary)
         msgs.append("\n".join(lines))
     with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
@@ -420,12 +425,12 @@ def main():
                 if add or out:
                     lines = [f"📘 <b>장기 보유 추천 · {title} 월간 변경</b>"]
                     if add:
-                        lines.append("새로 편입: " + ", ".join(add[:15]) + (f" 외 {len(add) - 15}" if len(add) > 15 else ""))
+                        lines.append(f"\n🟢 <b>새로 편입 {len(add)}</b>\n" + "\n".join("• " + z for z in add[:15]) + (f"\n• … 외 {len(add) - 15}" if len(add) > 15 else ""))
                     if out:
-                        lines.append("기준 미달로 제외: " + ", ".join(out[:15]) + (f" 외 {len(out) - 15}" if len(out) > 15 else ""))
+                        lines.append(f"\n🔵 <b>기준 미달로 제외 {len(out)}</b>\n" + "\n".join("• " + z for z in out[:15]) + (f"\n• … 외 {len(out) - 15}" if len(out) > 15 else ""))
                     msgs.append("\n".join(lines))
             if not any(m.startswith("📘") for m in msgs):
-                msgs.append(f"📘 <b>장기 보유 추천 월간 점검</b>\n변경 없음 · 미국 {len(qual.get('us', {}))}종목 · 한국 {len(qual.get('kr', {}))}종목")
+                msgs.append(f"📘 <b>장기 보유 추천 월간 점검</b>\n\n변경 없음\n미국 {len(qual.get('us', {}))}종목 · 한국 {len(qual.get('kr', {}))}종목")
         state["lt"], state["ltMonth"] = qual, month
         with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False)
@@ -438,11 +443,11 @@ def main():
     # Telegram caps one message at 4,096 characters: pack alerts into chunks under that, ~1 s apart
     chunk = ""
     for m_ in msgs:
-        if chunk and len(chunk) + len(m_) + 2 > 3900:
+        if chunk and len(chunk) + len(m_) + 16 > 3900:
             send(chunk)
             time.sleep(1.1)
             chunk = ""
-        chunk = (chunk + "\n\n" + m_) if chunk else m_[:3900]
+        chunk = (chunk + "\n\n━━━━━━━━━━\n\n" + m_) if chunk else m_[:3900]
     if chunk:
         send(chunk)
     print("alerts", len(msgs))
