@@ -2,6 +2,11 @@ name: research backtest
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: grid for combinations
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -17,6 +22,8 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet "yfinance>=0.2.54" finance-datareader
       - run: python scripts/backtest_research.py
+        env:
+          RESEARCH_MODE: ${{ github.event.inputs.mode }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"

@@ -35,14 +35,27 @@ VARIANTS = {
     "A+B · +10% 본전 + 40일 +5% 미만 정리": {"be": [(10, 0)], "ts": (40, 5)},
 }
 
+if os.environ.get("RESEARCH_MODE") == "grid":  # combinations of time stop x trailing x take-profit levels
+    TSS = {"없음": None, "30일 0%": (30, 0), "40일 0%": (40, 0), "40일 +5%": (40, 5), "60일 +5%": (60, 5), "30일 +3%": (30, 3)}
+    VARIANTS = {}
+    for tpn in ("기본", "높게"):
+        for dd in (15, 20, 25):
+            for tsn, ts in TSS.items():
+                VARIANTS[f"익절 {tpn} · 고점 −{dd}% · 시간 {tsn}"] = {"tpn": tpn, "dd": dd, "ts": ts}
+    TP_HI = {"trend": [(1 / 3, 20), (1 / 3, 40)], "hp": [(1 / 3, 5), (1 / 3, 15)]}
+OUT = "app/data/research_2026-12" + ("b" if os.environ.get("RESEARCH_MODE") == "grid" else "") + ".json"
+
 
 def simulate(b, cs, i, atr, rule):
     v, en, h = rule["v"], rule["en"], rule["h"]
+    if v.get("tpn") == "높게":
+        v = {**v, "tps": TP_HI[en]}
     e = b[i][4]
     if i + h > len(b) - 1:
         return None
     stops = sorted([(e * (1 - p / 100), fr) for fr, p in STOP3], key=lambda z: -z[0])
-    tps = sorted(TPS[en], key=lambda z: z[1])
+    tps = sorted(v.get("tps") or TPS[en], key=lambda z: z[1])
+    ddp = 1 - v.get("dd", 20) / 100
     tp1 = tps[0][1]
     be = list(v.get("be") or [])
     ts = v.get("ts")
@@ -64,7 +77,7 @@ def simulate(b, cs, i, atr, rule):
             if left <= 1e-9:
                 return pnl * 100, j - i
         peak = max(peak, hi)
-        if c < peak * 0.8:
+        if c < peak * ddp:
             return (pnl + left * (c / e - 1)) * 100, j - i
         if ts and j - i == ts[0] and c / e - 1 < ts[1] / 100:
             return (pnl + left * (c / e - 1)) * 100, j - i
@@ -125,8 +138,18 @@ def main():
                       "big", r["bigLoss"], "avgL", r["avgLoss"], "avgW", r["avgWin"],
                       {hh: (z and (z["win"], z["mean"], z["perMonth"])) for hh, z in r["halves"].items()}, flush=True)
             res[en] = rows
+            base = rows.get("익절 기본 · 고점 −20% · 시간 없음") or rows.get("현재 규칙")
+            good = []
+            for name, r in rows.items():
+                if r is base:
+                    continue
+                ok = all((r["halves"][hh] or {}).get("perMonth", -9) >= (base["halves"][hh] or {}).get("perMonth", 9) + 0.05 for hh in base["halves"])
+                if ok and r["mean"] >= base["mean"] - 0.2 and r["bigLoss"] <= base["bigLoss"]:
+                    good.append((r["perMonth"], name))
+            good.sort(reverse=True)
+            print("BEST", key, en, good[:5], flush=True)
         out[key] = res
-    with open("app/data/research_2026-12.json", "w", encoding="utf-8") as f:
+    with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
 
