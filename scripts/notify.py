@@ -88,7 +88,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
     quotes = mk.get("quotes", {})
     today = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
     old = (prev or {}).get("ai") or {}
-    ost, new, msgs = old.get("pos") or {}, {}, []
+    ost, new, msgs, brief = old.get("pos") or {}, {}, [], []
     fx = float(pf.get("fx") or 0) or float((mk.get("fx") or {}).get("last") or 0) or 1350.0
     held = {}
     for h in pf.get("holdings", []):
@@ -138,6 +138,11 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
             if prev is not None:
                 msgs.append(f"{head}\n최대 보유 기간이 끝났어요 → <b>남은 {qty:.4f}주 전부</b> 매도\n현재 {fm(cur)} · 평균 {fm(avg)}")
         new[tk] = rec
+        downs = [v for k_, v in L.items() if v < cur]
+        nxt_up = avg * (1 + (t1 if up == 0 else t2) / 100) if up < 2 else None
+        brief.append({"n": h.get("name", tk), "tk": tk, "ret": (cur / avg - 1) * 100, "pl": (cur - avg) * qty,
+                      "dn": (max(downs) / cur - 1) * 100 if downs else None, "up": (nxt_up / cur - 1) * 100 if nxt_up else None,
+                      "warn": dn != "ok" or (kind == "hp" and ses >= 30 and cur < avg * 1.03), "tp": up > 0, "pend": a.get("pending"), "ses": ses})
     # buy instructions: once per market close, for markets the account trades and whose switch is on
     done = dict(old.get("closed") or {})
     # position size: estimated account value / max positions, recomputed at every buy (compounds gains, shrinks after losses)
@@ -205,7 +210,34 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         if len(lines) > 1:
             lines.append("오늘 밤 장 시작(23:30) 뒤 순서대로 주문 · 현금이 모자라면 아래 순위부터 건너뛰기\n체결되면 캡처를 보내 주세요.")
             msgs.append("\n".join(lines))
-    state["ai"] = {"pos": new, "closed": done}
+    # morning brief: once a day after 07:00 KST on mornings that follow a US session (Tue-Sat)
+    kst = datetime.now(timezone.utc) + timedelta(hours=9)
+    sent = old.get("brief")
+    if prev is not None and kst.hour >= 7 and kst.weekday() in (1, 2, 3, 4, 5) and sent != today:
+        sent = today
+        g = (gates.get("us") or {}).get("on")
+        L_ = [f"☀️ <b>AI 계좌 아침 요약</b> · {kst.month}/{kst.day}"]
+        if brief:
+            pl_ = sum(b["pl"] for b in brief)
+            cost_ = sum(b["pl"] / (b["ret"] / 100) for b in brief if b["ret"])
+            L_.append(f"보유 {len(brief)}종목 · 평가 손익 {'+' if pl_ >= 0 else '−'}${abs(pl_):,.2f}"
+                      + (f" ({pl_ / cost_ * 100:+.1f}%)" if cost_ else ""))
+            for b in sorted(brief, key=lambda b: -b["ret"]):
+                mark = "⚠️" if b["warn"] else "🔴" if b["tp"] else "·"
+                far = []
+                if b["dn"] is not None:
+                    far.append(f"손절선까지 {b['dn']:.1f}%".replace('-', '−'))
+                if b["up"] is not None:
+                    far.append(f"익절까지 +{b['up']:.1f}%")
+                L_.append(f"{mark} {b['n']} ({b['tk']}) {b['ret']:+.1f}% · {' / '.join(far)}" + (" · 계획가" if b["pend"] else ""))
+        else:
+            L_.append("보유 종목 없음")
+        todo = [b for b in brief if b["warn"] or b["tp"]]
+        L_.append("오늘 할 일: " + ("매도 지시 확인 — " + ", ".join(b["tk"] for b in todo) if todo else "없음 · 규칙대로 보유"))
+        L_.append(f"미국 신규 매수: {'허용' if g else '중단' if g is False else '확인 중'} · 다음 종목 ${slot:,.0f}"
+                  + (f" · 빈자리 {int(cfg.get('maxPos') or 6) - len(held)}" if len(held) < int(cfg.get('maxPos') or 6) else " · 자리 없음"))
+        msgs.append("\n".join(L_))
+    state["ai"] = {"pos": new, "closed": done, "brief": sent}
     return msgs
 
 
