@@ -140,7 +140,23 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         new[tk] = rec
     # buy instructions: once per market close, for markets the account trades and whose switch is on
     done = dict(old.get("closed") or {})
-    slot = float(cfg.get("slotKrw") or 500000) / fx
+    # position size: estimated account value / max positions, recomputed at every buy (compounds gains, shrinks after losses)
+    real, book = 0.0, {}
+    for t in sorted(cfg.get("trades") or [], key=lambda t: t.get("d", "")):
+        b_ = book.setdefault(t["tk"], [0.0, 0.0])
+        q_, x_, fee_ = float(t.get("qty") or 0), float(t.get("px") or 0), float(t.get("fee") or 0)
+        if t.get("side") == "buy":
+            b_[0] += q_; b_[1] += q_ * x_ + fee_
+        else:
+            avg_ = b_[1] / b_[0] if b_[0] else x_
+            real += (x_ - avg_) * q_ - fee_
+            b_[1] -= avg_ * q_; b_[0] = max(0.0, b_[0] - q_)
+    unreal = 0.0
+    for tk, h in held.items():
+        cur_ = (quotes.get(tk) or {}).get("last") or (items.get(tk) or {}).get("px") or float(h["avg"])
+        unreal += (cur_ - float(h["avg"])) * float(h["qty"])
+    equity = float(cfg.get("capitalUsd") or 0) + sum(float(f.get("usd") or 0) for f in cfg.get("flows") or []) + real + unreal
+    slot = equity / int(cfg.get("maxPos") or 6) if equity > 0 else 500000 / fx
     for m in cfg.get("markets") or ["us"]:
         sm = scr.get("m", {}).get(m) or {}
         day, pk = sm.get("closed"), sm.get("pick") or {}
@@ -174,7 +190,8 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         C.sort(key=lambda c: -c["rank"])
         if not C:
             continue
-        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}"]
+        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}\n"
+                 f"추정 총액 ${equity:,.0f} ÷ {int(cfg.get('maxPos') or 6)} = 종목당 ${slot:,.0f}"]
         for i, c in enumerate(C[:free]):
             x, px = c["x"], c["x"]["px"]
             amt = slot / 2 if c["st"] else slot

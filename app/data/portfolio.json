@@ -276,12 +276,14 @@
   "name": "AI 실전 계좌",
   "start": "2026-12-01",
   "capital": 3000000,
-  "slotKrw": 500000,
   "maxPos": 6,
   "markets": [
    "us"
   ],
   "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문·현금 관리. pending=체결가 미확인(계획가). 2026-12-01 ₩2,999,990 → $2,263.29 환전. trades: {d,tk,name,kind,side,qty,px,fee,why}",
-  "trades": []
+  "trades": [],
+  "capitalUsd": 2263.29,
+  "flows": [],
+  "sizing": "새 종목 = 추정 총액 ÷ maxPos (총액 = capitalUsd + 입출금(flows usd) + 실현 손익 + 보유 평가 손익)"
  }
 }
