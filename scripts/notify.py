@@ -61,6 +61,142 @@ def money(v, krw):
     return f"₩{round(v):,}" if krw else f"${v:,.2f}"
 
 
+AI_TP = {"tr": (15, 30), "hp": (5, 10)}
+AI_MAXH = {("tr", "us"): 252, ("tr", "kr"): 126, ("hp", "us"): 126, ("hp", "kr"): 126}
+STRETCH_A = 5
+
+
+def sessions_since(day, today):
+    import numpy as np
+    try:
+        return int(np.busday_count(day, today))
+    except Exception:
+        return 0
+
+
+def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
+    """AI account (portfolio.json 'ai'): sell instructions for its holdings, buy instructions once per market close.
+
+    Exits per entry type (pickscale_tptrend.json, research_2026-12b.json):
+      trend: 3-step stop -5/-8/-12% (1/3 each), 1/3 at +15%, 1/3 at +30%, the rest 20% below the high since buying
+      high-prob: same stop, 1/3 at +5%, 1/3 at +10%, the rest 25% (US) / 20% (KR) below the high,
+                 and sell what is left if it is not up 3% after 30 sessions
+    """
+    cfg = pf.get("ai")
+    if not cfg:
+        return []
+    quotes = mk.get("quotes", {})
+    today = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
+    old = (prev or {}).get("ai") or {}
+    ost, new, msgs = old.get("pos") or {}, {}, []
+    fx = float(pf.get("fx") or 0) or float((mk.get("fx") or {}).get("last") or 0) or 1350.0
+    held = {}
+    for h in pf.get("holdings", []):
+        if h.get("ai") and float(h.get("qty") or 0) > 0:
+            held[h["tk"]] = h
+    for tk, h in held.items():
+        a, meta = h["ai"], h
+        avg, qty = float(h["avg"]), float(h["qty"])
+        q0 = float(a.get("q0") or qty)
+        kind = a.get("kind", "tr")
+        m = "kr" if (len(tk) == 6 and tk[0].isdigit()) else "us"
+        krw = m == "kr"
+        cur = (quotes.get(tk) or {}).get("last") or (items.get(tk) or {}).get("px")
+        key = f"{a.get('buy')}|{avg}"
+        o = ost.get(tk) if (ost.get(tk) or {}).get("key") == key else {}
+        if not cur:
+            if o:
+                new[tk] = o
+            continue
+        pk = max(o.get("pk") or avg, cur, avg)
+        g = 0.20 if kind == "tr" or m == "kr" else 0.25
+        L = {"s1": avg * 0.95, "s2": avg * 0.92, "s0": avg * 0.88, "tr": pk * (1 - g)}
+        dn = ("s0" if cur < L["s0"] else "tr" if cur < L["tr"] else "s2" if cur < L["s2"] else "s1" if cur < L["s1"] else "ok")
+        t1, t2 = AI_TP[kind]
+        up = 2 if cur >= avg * (1 + t2 / 100) else 1 if cur >= avg * (1 + t1 / 100) else 0
+        ses = sessions_since(a.get("buy") or today, today)
+        rec = {"key": key, "pk": pk, "dn": max(o.get("dn", 0), RANK[dn]), "up": max(o.get("up", 0), up),
+               "ts": o.get("ts", False), "mx": o.get("mx", False)}
+        fm = lambda v: money(v, krw)
+        tag = " (계획가 기준 · 체결가 알려 주세요)" if a.get("pending") else ""
+        head = f"🤖 <b>AI 계좌 매도</b> · {h.get('name', tk)} ({tk})"
+        if prev is not None and RANK[dn] > o.get("dn", 0):
+            share = {"s1": q0 / 3, "s2": q0 / 3}.get(dn, qty)
+            what = {"s1": "1/3", "s2": "1/3 더", "s0": "남은 물량 전부", "tr": "남은 물량 전부"}[dn]
+            lab = {"s1": "1차 손절선(−5%)", "s2": "2차 손절선(−8%)", "s0": "3차 손절선(−12%)", "tr": f"이익 보호선(고점 −{int(g * 100)}%)"}[dn]
+            msgs.append(f"{head}\n{lab} {fm(L[dn])} 이탈 → <b>{min(share, qty):.4f}주 ({what})</b> 매도\n현재 {fm(cur)} · 평균 {fm(avg)}{tag}")
+        if prev is not None and up > o.get("up", 0):
+            pct = t2 if up == 2 else t1
+            msgs.append(f"{head}\n{up}차 익절 +{pct}% {fm(avg * (1 + pct / 100))} 도달 → <b>{min(q0 / 3, qty):.4f}주 (1/3)</b> 매도\n"
+                        f"현재 {fm(cur)} · 나머지는 고점 −{int(g * 100)}% 또는 손절선까지 보유{tag}")
+        if kind == "hp" and not rec["ts"] and ses >= 30 and cur < avg * 1.03:
+            rec["ts"] = True
+            if prev is not None:
+                msgs.append(f"{head}\n30거래일 지나도 +3% 미만 → <b>남은 {qty:.4f}주 전부</b> 매도 (시간 손절)\n현재 {fm(cur)} · 평균 {fm(avg)}")
+        if not rec["mx"] and ses >= AI_MAXH[(kind, m)]:
+            rec["mx"] = True
+            if prev is not None:
+                msgs.append(f"{head}\n최대 보유 기간이 끝났어요 → <b>남은 {qty:.4f}주 전부</b> 매도\n현재 {fm(cur)} · 평균 {fm(avg)}")
+        new[tk] = rec
+    # buy instructions: once per market close, for markets the account trades and whose switch is on
+    done = dict(old.get("closed") or {})
+    cash = sum(float(c.get("amount") or 0) for c in pf.get("cash", []) if c.get("ai") and c.get("cur") == "USD")
+    slot = float(cfg.get("slotKrw") or 500000) / fx
+    for m in cfg.get("markets") or ["us"]:
+        sm = scr.get("m", {}).get(m) or {}
+        day, pk = sm.get("closed"), sm.get("pick") or {}
+        if not day or done.get(m) == day:
+            continue
+        first = m not in done  # first sighting: remember the close only (no instruction from an old close)
+        done[m] = day
+        if first:
+            continue
+        if prev is None or (gates.get(m) or {}).get("on") is False:
+            continue
+        free = min(int(cfg.get("maxPos") or 6) - len(held), int(cash // (slot * 0.9)))
+        if free <= 0:
+            continue
+        q = (fund.get("qual") or {}).get(m) or {}
+        fi = fund.get("items") or {}
+        C = []
+        for x in pk.get("hp", []):
+            if (x.get("lv") or {}).get("atr"):
+                C.append({"x": x, "kind": "hp"})
+        for x in pk.get("buy", []):
+            if x.get("tier") == 3 and (x.get("lv") or {}).get("atr") and not any(c["x"]["t"] == x["t"] for c in C):
+                C.append({"x": x, "kind": "tr"})
+        for c in C:
+            x, lv = c["x"], c["x"]["lv"]
+            fs = (fi.get(x["t"]) or {}).get("score")
+            c["st"] = c["kind"] == "tr" and lv.get("ma50") and (x["px"] - lv["ma50"]) / lv["atr"] >= STRETCH_A
+            c["rank"] = ((3 + (fs or 50) / 50) if x["t"] in q else 0) + (2 if c["kind"] == "hp" else 0) \
+                + min(x.get("score") or 0, 10) / 10 + (-1.5 if c["st"] else 0.5)
+        C = [c for c in C if c["x"]["t"] not in held]
+        C.sort(key=lambda c: -c["rank"])
+        if not C:
+            continue
+        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준\n현금 ${cash:,.0f} · 빈자리 {free}"]
+        left = cash
+        for i, c in enumerate(C[:free]):
+            x, px = c["x"], c["x"]["px"]
+            amt = min(slot / 2 if c["st"] else slot, left)
+            if amt < slot * 0.4:
+                break
+            left -= amt
+            t1, t2 = AI_TP[c["kind"]]
+            g = 20 if c["kind"] == "tr" or m == "kr" else 25
+            tail = "나머지 고점 −20%" if c["kind"] == "tr" else f"나머지 고점 −{g}% · 30거래일 뒤 +3% 미만이면 정리"
+            lines.append(f"{i + 1}. <b>{x['n']} ({x['t']})</b> {'고확률' if c['kind'] == 'hp' else '진입 신호'}"
+                         f"{' · 많이 올라 절반만' if c['st'] else ''}{' · 좋은 기업' if x['t'] in q else ''}\n"
+                         f"   <b>${amt:,.0f}</b> (약 {amt / px:.2f}주 · 종가 ${px:,.2f})\n"
+                         f"   손절 ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f} · 익절 ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f} · {tail}")
+        if len(lines) > 1:
+            lines.append("오늘 밤 장 시작(23:30) 뒤 주문 · 체결되면 캡처를 보내 주세요.")
+            msgs.append("\n".join(lines))
+    state["ai"] = {"pos": new, "closed": done}
+    return msgs
+
+
 def main():
     d = os.path.join(OUT, "data")
     sig, scr, mk, pf = load(f"{d}/signals.json"), load(f"{d}/screen.json"), load(f"{d}/market.json"), load("app/data/portfolio.json")
@@ -80,6 +216,8 @@ def main():
 
     lots = {}
     for h in pf.get("holdings", []):
+        if h.get("ai"):
+            continue  # the AI account has its own rules and messages (ai_alerts)
         q, a = float(h.get("qty") or 0), float(h.get("avg") or 0)
         x = lots.setdefault(h["tk"], {"n": h.get("name", h["tk"]), "q": 0.0, "v": 0.0})
         x["q"] += q
@@ -247,6 +385,12 @@ def main():
         state["lt"], state["ltMonth"] = qual, month
         with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False)
+    try:
+        msgs += ai_alerts(pf, scr, mk, items, fund, prev, state, gates)
+    except Exception as e:  # never let the AI account block the other alerts
+        print("ai alerts failed:", e)
+    with open(f"{d}/alert_state.json", "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False)
     # Telegram caps one message at 4,096 characters: pack alerts into chunks under that, ~1 s apart
     chunk = ""
     for m_ in msgs:

@@ -254,7 +254,10 @@ HP_RULES = {
 # long-run check 2008-2026 (app/data/picklong.json); the 2025-26 test alone showed 78% / 87%
 # KR adds a volume check (5-day avg volume >= 1.3 x the prior 50-day avg): app/data/pickvol.json,
 # 2007-2026 win 75% -> 81%, mean +0.8% -> +1.8%, better in both halves. Volume did not help the US rule.
-HP_STATS = {"us": {"win": 53, "mean": 2.1, "days": 60, "n": 1279}, "kr": {"win": 56, "mean": 2.9, "days": 27, "n": 209}}
+# 2026-12 exit update (app/data/research_2026-12b.json): the rest is sold 25% (US) / 20% (KR) below the high and
+# anything not up 3% after 30 sessions is sold; better per month in both halves with fewer 10%+ losses.
+HP_STATS = {"us": {"win": 52, "mean": 1.9, "days": 50, "n": 1259}, "kr": {"win": 48, "mean": 2.4, "days": 22, "n": 195}}
+HP_EXIT = {"us": {"dd": 25, "ts": (30, 3)}, "kr": {"dd": 20, "ts": (30, 3)}}
 VOL_RULE = {"kr": 1.3}  # markets where a trend/high-prob entry needs volume confirmation
 
 

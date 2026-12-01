@@ -1,5 +1,5 @@
 {
- "rev": "2026-11-30T23:42:00+09:00",
+ "rev": "2026-12-01T15:20:00+09:00",
  "note": "보유 내역(Claude가 관리). 계좌번호 등 민감정보는 넣지 않음.",
  "fx": 1342.7,
  "fxAuto": true,
@@ -22,6 +22,20 @@
    ],
    "tax": true,
    "sub": "CMA"
+  },
+  {
+   "acct": "메리츠증권",
+   "amount": 755.53,
+   "asOf": "2026-12-01",
+   "comp": "daily",
+   "cur": "USD",
+   "kind": "RP",
+   "maturity": "",
+   "name": "슈퍼365 달러 예수금(RP)",
+   "rates": [],
+   "tax": true,
+   "sub": "예수금",
+   "ai": true
   }
  ],
  "holdings": [
@@ -149,6 +163,66 @@
    "reg": "US",
    "tk": "360750",
    "sub": "ISA"
+  },
+  {
+   "acct": "메리츠증권",
+   "avg": 324.03,
+   "cls": "stock",
+   "name": "Assurant",
+   "qty": 1.165787,
+   "reg": "US",
+   "tk": "AIZ",
+   "ai": {
+    "kind": "tr",
+    "buy": "2026-12-01",
+    "q0": 1.165787,
+    "pending": true
+   }
+  },
+  {
+   "acct": "메리츠증권",
+   "avg": 293.12,
+   "cls": "stock",
+   "name": "Wabtec",
+   "qty": 1.288721,
+   "reg": "US",
+   "tk": "WAB",
+   "ai": {
+    "kind": "tr",
+    "buy": "2026-12-01",
+    "q0": 1.288721,
+    "pending": true
+   }
+  },
+  {
+   "acct": "메리츠증권",
+   "avg": 287.02,
+   "cls": "stock",
+   "name": "Garmin",
+   "qty": 1.31611,
+   "reg": "US",
+   "tk": "GRMN",
+   "ai": {
+    "kind": "tr",
+    "buy": "2026-12-01",
+    "q0": 1.31611,
+    "pending": true
+   }
+  },
+  {
+   "acct": "메리츠증권",
+   "avg": 289.83,
+   "cls": "stock",
+   "name": "Targa Resources",
+   "qty": 1.30335,
+   "reg": "US",
+   "tk": "TRGP",
+   "ai": {
+    "kind": "tr",
+    "buy": "2026-12-01",
+    "q0": 1.30335,
+    "pending": true
+   }
   }
  ],
  "prices": {
@@ -210,5 +284,17 @@
   },
   "reg": {}
  },
- "targetsNote": "전체 기준 주식 60 · 현금 20 · 금 10 · 비트코인 10"
+ "targetsNote": "전체 기준 주식 60 · 현금 20 · 금 10 · 비트코인 10",
+ "ai": {
+  "acct": "메리츠증권",
+  "name": "AI 실전 계좌",
+  "start": "2026-12-01",
+  "capital": 3000000,
+  "slotKrw": 500000,
+  "maxPos": 6,
+  "markets": [
+   "us"
+  ],
+  "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문. pending=체결가 미확인(계획가)."
+ }
 }
