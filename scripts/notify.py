@@ -251,6 +251,10 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         else:
             L_.append("보유 종목 없음")
         todo = [b for b in brief if b["warn"] or b["tp"]]
+        soon = [h["tk"] for h in held.values() if ((h.get("ai") or {}).get("stopOrder") or {}).get("until", "9999") <= (kst + timedelta(days=7)).date().isoformat()]
+        if soon:
+            L_.append("")
+            L_.append("🔁 메리츠 손절 감시주문 만료 임박: " + ", ".join(soon) + " — 다시 걸어 주세요")
         L_.append("")
         L_.append(("⚠️ " if todo else "✅ ") + "오늘 할 일: " + ("매도 지시 확인 — " + ", ".join(b["tk"] for b in todo) if todo else "없음 · 규칙대로 보유"))
         L_.append(f"🇺🇸 신규 매수: {'허용' if g else '중단' if g is False else '확인 중'} · 다음 종목 ${slot:,.0f}"
