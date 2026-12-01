@@ -160,6 +160,13 @@ td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;vertica
 td small{display:block;color:var(--mute);font-size:13px}
 .tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin:2px 4px 0 0}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.aik{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:720px){.aik{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.aik small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.aip .row2{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:14px}.aip .row2 span{color:var(--ink2)}
+.aip .msg{margin:8px 0 0;font-size:13px;padding:7px 9px;border-radius:8px;background:var(--panel)}.aip .msg.bad{color:var(--down)}
+.aitr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.aitr:last-child{border-bottom:0}.aitr small{color:var(--mute);font-size:12px}
+.aiside{font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:6px;align-self:center}.aiside.b{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}.aiside.s{background:color-mix(in srgb,var(--down) 15%,transparent);color:var(--down)}
+
 .cash{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .card{border:1px solid var(--line);border-radius:10px;padding:14px}
 .card h3{margin:0;font-size:15px}.card .sub{font-size:13px;color:var(--mute)}
@@ -714,13 +721,22 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
   </section>
 </div></main>
 </section>
+<section class="tab" id="tab-ai" hidden>
+<header class="hero band"><div class="wrap">
+  <div class="hero-top"><h1>AI 실전 투자</h1><button class="editbtn" id="aiReload">새로고침</button></div>
+  <p class="total n" id="aiTotal">—</p>
+  <p class="pl n" id="aiPl"></p>
+  <div class="meta" id="aiMeta"></div>
+</div></header>
+<main class="band"><div class="wrap" id="aiBody"><p class="note">불러오는 중이에요.</p></div></main>
+</section>
 <nav class="tabbar" aria-label="탭">
   <a href="#market" data-tab="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg>시세</a>
   <a href="#watch" data-tab="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>관심</a>
   <a href="#portfolio" data-tab="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/><path d="M3 12h18"/></svg>내 자산</a>
   <a href="#analysis" data-tab="analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>분석</a>
   <a href="#pick" data-tab="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>추천</a>
-  <a href="#goal" data-tab="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>목표</a>
+  <a href="#ai" data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M9.5 13h0M14.5 13h0"/><path d="M9.5 16.5h5"/></svg>AI 투자</a>
 </nav>
 
 <script>
@@ -733,11 +749,12 @@ const KST='Asia/Seoul';
 
 /* ---------- tabs ---------- */
 function showTab(){
-  const t=({'#portfolio':'portfolio','#watch':'watch','#analysis':'analysis','#pick':'pick','#goal':'goal'})[location.hash]||'market';
-  ['market','watch','portfolio','analysis','pick','goal'].forEach(k=>$('#tab-'+k).hidden=t!==k);window.scrollTo(0,0);
+  const t=({'#portfolio':'portfolio','#watch':'watch','#analysis':'analysis','#pick':'pick','#goal':'goal','#ai':'ai'})[location.hash]||'market';
+  ['market','watch','portfolio','analysis','pick','goal','ai'].forEach(k=>$('#tab-'+k).hidden=t!==k);window.scrollTo(0,0);
   document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===t?'page':'false'));
   if(t==='portfolio'||t==='analysis')renderSummary();
   if(t==='pick')loadPick();
+  if(t==='ai')loadAI();
   if(t==='goal'){renderSummary();requestAnimationFrame(()=>{renderGoal();renderRisk()})}
   if(t==='analysis')requestAnimationFrame(()=>{renderHist();renderMonthly()});
 }
@@ -892,7 +909,7 @@ async function loadMarket(){
   loadHeat();
   try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);M=await r.json();ls.set('mk.cache',JSON.stringify(M))}
   catch(e){if(!M){try{M=JSON.parse(ls.get('mk.cache'))}catch(_){}}}
-  renderMarket();if(!$('#tab-portfolio').hidden||!$('#tab-goal').hidden)renderSummary();
+  renderMarket();if(!$('#tab-portfolio').hidden||!$('#tab-goal').hidden)renderSummary();if(!$('#tab-ai').hidden)renderAI();
 }
 $('#rangeSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;R=r;ls.set('mk.range',r);renderMarket()});
 $('#groups').addEventListener('click',e=>{const b=e.target.closest('.mc');if(b)openSheet('i',b.dataset.id)});
@@ -1662,6 +1679,63 @@ $('#ltF').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;L
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});
 
 $('#myStr').addEventListener('click',e=>{const r=e.target.closest('[data-tk]');if(r)openSheet('q',r.dataset.tk)});
+
+/* AI 실전 투자: the Claude-directed account (portfolio.json 'ai'), valued live from the market quotes */
+let AIP=null,AIS=null,AISPX=null;
+async function loadAI(){renderAI();
+  const get=async u=>{try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
+  const [p,s,x]=await Promise.all([get('data/portfolio.json'),get('data/alert_state.json'),AISPX?Promise.resolve(AISPX):get('data/h/spx.json')]);
+  if(p)AIP=p;if(s)AIS=s;if(x)AISPX=x;renderAI()}
+function aiTrades(cfg){const pos={},log=[];let real=0,loss=0,gain=0,w=0,l=0;
+  for(const t of (cfg.trades||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)){const p=pos[t.tk]||(pos[t.tk]={q:0,c:0}),q=num(t.qty),x=num(t.px),fee=num(t.fee);
+    if(t.side==='buy'){p.c+=q*x+fee;p.q+=q;log.push({...t})}
+    else{const avg=p.q?p.c/p.q:x,pl=(x-avg)*q-fee;p.c-=avg*q;p.q=Math.max(0,p.q-q);real+=pl;if(pl<0){loss+=pl;l++}else{gain+=pl;w++}log.push({...t,pl,plp:avg?(x/avg-1)*100:0})}}
+  return {real,loss,gain,w,l,log:log.reverse()}}
+function renderAI(){if($('#tab-ai').hidden)return;const P=AIP||D||{},cfg=P.ai,el=$('#aiBody');
+  if(!cfg){el.innerHTML='<p class="note">AI 계좌 정보를 불러오는 중이에요.</p>';return}
+  const fx=fxNow()||num(P.fx),usd=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const sgn=v=>v>0?'+':v<0?'−':'',cl=v=>v>0?'up':v<0?'down':'',pc=v=>sgn(v)+Math.abs(v).toFixed(2)+'%',sw=v=>sgn(v)+'₩'+Math.round(Math.abs(v)).toLocaleString('ko-KR'),su=v=>sgn(v)+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),days=d=>{let n=0;const a=new Date(d+'T00:00:00Z'),b=new Date(today+'T00:00:00Z');for(let x=new Date(a);x<b;x.setUTCDate(x.getUTCDate()+1)){const w=x.getUTCDay();if(w&&w<6)n++}return n};
+  const pkS=(AIS&&AIS.ai&&AIS.ai.pos)||{};
+  const H=(P.holdings||[]).filter(h=>h.ai&&num(h.qty)>0).map(h=>{const q=autoQ(h.tk),avg=num(h.avg),cur=q?q.last:avg,qty=num(h.qty),a=h.ai,kr=/^\d{6}$/.test(h.tk),hp=a.kind==='hp',
+      g=hp&&!kr?.25:.2,tp=hp?[5,10]:[15,30],pk=Math.max((pkS[h.tk]||{}).pk||0,cur,avg),L={s1:avg*.95,s2:avg*.92,s0:avg*.88,t1:avg*(1+tp[0]/100),t2:avg*(1+tp[1]/100),tr:pk*(1-g)},ses=days(a.buy||today);
+      const m=cur<L.s0?['bad','3차 손절선 아래 — 남은 물량 전부 매도']:cur<L.tr?['bad',`이익 보호선(고점 −${g*100}%) 아래 — 남은 물량 매도`]:cur<L.s2?['bad','2차 손절선 아래 — 1/3 더 매도']:cur<L.s1?['bad','1차 손절선 아래 — 1/3 매도']:
+        cur>=L.t2?['ok',`2차 익절 구간 — 1/3 매도, 나머지는 고점 −${g*100}%까지`]:cur>=L.t1?['ok','1차 익절 구간 — 1/3 매도']:hp&&ses>=30&&cur<avg*1.03?['bad','30거래일 지나도 +3% 미만 — 남은 물량 매도']:
+        ['',`보유 유지 · 1차 손절선까지 ${((cur/L.s1-1)*100).toFixed(1)}% · 1차 익절까지 ${((L.t1/cur-1)*100).toFixed(1)}%`];
+      return {h,a,q,cur,qty,avg,val:cur*qty,cost:avg*qty,L,g,tp,ses,m,hp}});
+  const cash=(P.cash||[]).filter(c=>c.ai).reduce((s,c)=>s+(c.cur==='USD'?num(c.amount):num(c.amount)/fx),0);
+  const valU=H.reduce((s,x)=>s+x.val,0),costU=H.reduce((s,x)=>s+x.cost,0),totU=valU+cash,totW=totU*fx;
+  const cap=num(cfg.capital)+(cfg.flows||[]).reduce((s,f)=>s+num(f.krw),0),capU=num(cfg.capitalUsd)+(cfg.flows||[]).reduce((s,f)=>s+num(f.usd),0);
+  const T=aiTrades(cfg),unr=valU-costU,pnl=totW-cap,ret=cap?pnl/cap*100:0,retU=capU?(totU/capU-1)*100:null;
+  let spx=null;{const it=M&&M.items&&M.items.spx,b=(AISPX&&AISPX.d1)||[];const base=b.filter(x=>new Date(x[0]*1e3).toISOString().slice(0,10)<cfg.start).pop();if(it&&it.last&&base)spx=(it.last/base[4]-1)*100}
+  const pend=H.some(x=>x.a.pending);
+  $('#aiTotal').textContent='₩'+Math.round(totW).toLocaleString('ko-KR');
+  $('#aiPl').innerHTML=`<span class="${cl(pnl)}">${sw(pnl)} (${pc(ret)})</span> <small style="color:var(--mute)">원금 대비</small>`;
+  $('#aiMeta').innerHTML=`<span>${esc(cfg.start)} 시작 · ${esc(cfg.acct)}</span><span>환율 ${fx?fx.toFixed(1):'—'}</span>${M&&M.updated?`<span>시세 ${new Date(M.updated).toLocaleTimeString('ko-KR',{timeZone:KST,hour:'2-digit',minute:'2-digit'})}</span>`:''}`;
+  const k=(a,b,c='',sm='')=>`<div><span>${a}</span><b class="n ${c}">${b}</b>${sm?`<small>${sm}</small>`:''}</div>`;
+  let h=`<section class="sec2" style="margin-top:0"><h2>수익 요약</h2><div class="kpis aik">`+
+    k('원금','₩'+Math.round(cap).toLocaleString('ko-KR'),'',capU?'≈ $'+capU.toLocaleString('en-US',{maximumFractionDigits:0}):'')+
+    k('평가 금액','₩'+Math.round(totW).toLocaleString('ko-KR'),'',usd(totU))+
+    k('총 수익률',pc(ret),cl(ret),retU!=null?`달러 기준 ${pc(retU)}`:'')+
+    k('총 손익',sw(pnl),cl(pnl),'환율 변동 포함')+
+    k('평가 손익 (보유 중)',su(unr),cl(unr),costU?pc(unr/costU*100):'')+
+    k('실현 손익 (판 것)',su(T.real),cl(T.real),'≈ '+sw(T.real*fx))+
+    k('누적 손실금',su(T.loss),T.loss<0?'down':'',`손실 매도 ${T.l}건`)+
+    k('승 / 패',`${T.w} / ${T.l}`,'',T.w+T.l?`승률 ${Math.round(T.w/(T.w+T.l)*100)}%`:'매도 기록 없음')+
+    k('현금',usd(cash),'',totU?`비중 ${Math.round(cash/totU*100)}%`:'')+
+    k('S&P 500 같은 기간',spx==null?'—':pc(spx),spx==null?'':cl(spx),spx==null?'':`나 ${pc(ret)} · 차이 ${pc(ret-spx)}`)+
+    `</div>${pend?'<p class="note">⏳ 계획가로 임시 등록된 종목이 있어요. 체결가를 알려주시면 정확해져요.</p>':''}</section>`;
+  h+=`<section class="sec2"><h2>보유 종목 ${H.length}</h2>`+(H.length?H.sort((a,b)=>b.val-a.val).map(x=>{const pl=x.val-x.cost,plp=(x.cur/x.avg-1)*100,ch=x.q&&x.q.prev?(x.q.last/x.q.prev-1)*100:null;
+    return `<div class="cprow aip"><div class="top" data-chart="${esc(x.h.tk)}" role="button" tabindex="0"><div><b>${esc(x.h.name)}</b>${x.a.pending?'<span style="font-size:10.5px;font-weight:700;color:var(--green);margin-left:6px">계획가</span>':''}<small>${esc(x.h.tk)} · ${esc(x.a.buy||'')} 매수 · ${x.ses}거래일째</small></div><div class="px"><span class="tier ${x.hp?'t3b':'t2b'}">${x.hp?'고확률':'추세'}</span><div class="n" style="margin-top:4px">${usd(x.cur)}${ch!=null?` <span class="${cl(ch)}">${sgn(ch)}${Math.abs(ch).toFixed(1)}%</span>`:''}</div></div></div>
+      <div class="row2"><span>${x.qty.toFixed(4)}주 · 평균 ${usd(x.avg)}</span><b class="n">${usd(x.val)}</b></div>
+      <div class="row2"><span>손익</span><b class="n ${cl(pl)}">${su(pl)} (${pc(plp)}) · ${sw(pl*fx)}</b></div>
+      <div class="lvs"><div><small>손절 −5/−8/−12%</small><span class="lvv"><i class="down">${usd(x.L.s1)}</i><small>${usd(x.L.s2)} · ${usd(x.L.s0)}</small></span></div><div><small>익절 +${x.tp[0]}/+${x.tp[1]}%</small><span class="lvv"><i class="up">${usd(x.L.t1)}</i><small>${usd(x.L.t2)}</small></span></div><div><small>이익 보호 −${x.g*100}%</small><span class="lvv"><i>${usd(x.L.tr)}</i><small>${x.hp?'30일 +3% 미만 정리':'최대 1년'}</small></span></div></div>
+      <p class="msg ${x.m[0]}">${esc(x.m[1])}</p></div>`}).join(''):'<p class="note">보유 종목이 없어요. 텔레그램 매수 지시를 기다려 주세요.</p>')+`</section>`;
+  h+=`<section class="sec2"><h2>매매 기록</h2>`+(T.log.length?T.log.map(t=>`<div class="aitr"><span class="aiside ${t.side==='buy'?'b':'s'}">${t.side==='buy'?'매수':'매도'}</span><div><b>${esc(t.name||t.tk)}</b> <small>${esc(t.tk)} · ${esc(t.d)}${t.why?' · '+esc(t.why):''}</small><br><small>${num(t.qty).toFixed(4)}주 × ${usd(num(t.px))} = ${usd(num(t.qty)*num(t.px))}</small></div><div class="n" style="text-align:right">${t.pl!=null?`<b class="${cl(t.pl)}">${su(t.pl)}</b><br><small class="${cl(t.pl)}">${pc(t.plp)}</small>`:''}</div></div>`).join(''):'<p class="note">아직 체결 기록이 없어요. 매수·매도 캡처를 보내주시면 Claude가 기록해요.</p>')+`</section>`;
+  h+=`<section class="sec2"><h2>운영 규칙</h2><p class="note" style="margin-top:0">Claude가 텔레그램으로 매수·매도 시점을 알리고, 주문은 직접 해요. 종목당 50만원(많이 오른 종목은 절반) · 최대 ${cfg.maxPos||6}종목 · 손절 −5/−8/−12%에서 1/3씩 · 추세는 +15/+30% 익절, 나머지는 고점 −20% · 고확률은 +5/+10% 익절, 나머지는 고점 −25%, 30거래일 뒤 +3% 미만이면 정리 · 물타기·불타기 없음</p></section>`;
+  el.innerHTML=h}
+$('#aiReload').addEventListener('click',()=>{loadMarket();loadAI()});
+$('#aiBody').addEventListener('click',e=>{const b=e.target.closest('[data-chart]');if(b)openSheet('q',b.dataset.chart)});
 
 /* goal simulation (Monte Carlo) + portfolio risk */
 const GA={stock:[7,16],cash:[2.7,0.5],gold:[5,15],btc:[15,60]};

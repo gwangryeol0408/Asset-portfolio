@@ -295,6 +295,9 @@
   "markets": [
    "us"
   ],
-  "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문. pending=체결가 미확인(계획가)."
+  "note": "Claude가 매수·매도 시점을 알리고 사용자가 주문. pending=체결가 미확인(계획가). capitalUsd·현금은 환전 체결 확인 전 추정치. trades: {d,tk,name,side,qty,px,fee}",
+  "capitalUsd": 2266.53,
+  "trades": [],
+  "flows": []
  }
 }
