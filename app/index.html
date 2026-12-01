@@ -1709,7 +1709,7 @@ function renderAI(){if($('#tab-ai').hidden)return;const P=AIP||D||{},cfg=P.ai,el
   const sp=(AISPX&&AISPX.d1)||[],spAt=d=>{let c=null;for(const x of sp){if(new Date(x[0]*1e3).toISOString().slice(0,10)<=d)c=x[4];else break}return c};
   const ex=D_.map(t=>{const a=spAt(t.d0),b=spAt(t.d1);return a&&b?t.ret-(b/a-1)*100:null}).filter(v=>v!=null),exAvg=avg(ex);
   // open positions from the holdings (they carry the live quantity and average)
-  const H=(P.holdings||[]).filter(h=>h.ai&&num(h.qty)>0).map(h=>{const q=autoQ(h.tk),avg_=num(h.avg),cur=q?q.last:avg_,qty=num(h.qty),hp=(h.ai||{}).kind==='hp',ret=(cur/avg_-1)*100,tp=hp?[5,10]:[15,30];
+  const H=((cfg.positions)||[]).filter(h=>num(h.qty)>0).map(h=>{const q=autoQ(h.tk),avg_=num(h.avg),cur=q?q.last:avg_,qty=num(h.qty),hp=(h.ai||{}).kind==='hp',ret=(cur/avg_-1)*100,tp=hp?[5,10]:[15,30];
     const st=cur<avg_*.88?'3차 손절선 아래':cur<avg_*.92?'2차 손절선 아래':cur<avg_*.95?'1차 손절선 아래':ret>=tp[1]?`2차 익절(+${tp[1]}%) 구간`:ret>=tp[0]?`1차 익절(+${tp[0]}%) 구간`:'규칙대로 보유';
     return {h,cur,qty,avg:avg_,ret,pl:(cur-avg_)*qty,hp,st,ses:bd(h.ai.buy||today,today)}});
   const unr=sum(H.map(x=>x.pl)),cost=sum(H.map(x=>x.avg*x.qty)),mp=cfg.maxPos||6,eq=num(cfg.capitalUsd)+sum((cfg.flows||[]).map(f=>num(f.usd)))+real+unr,slot=eq/mp;

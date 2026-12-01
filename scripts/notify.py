@@ -91,8 +91,8 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
     ost, new, msgs, brief = old.get("pos") or {}, {}, [], []
     fx = float(pf.get("fx") or 0) or float((mk.get("fx") or {}).get("last") or 0) or 1350.0
     held = {}
-    for h in pf.get("holdings", []):
-        if h.get("ai") and float(h.get("qty") or 0) > 0:
+    for h in cfg.get("positions") or []:  # kept apart from the regular holdings
+        if float(h.get("qty") or 0) > 0:
             held[h["tk"]] = h
     for tk, h in held.items():
         a, meta = h["ai"], h

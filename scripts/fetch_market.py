@@ -245,7 +245,8 @@ def load_watchlist():
     out = []
     try:
         with open("app/data/portfolio.json", encoding="utf-8") as f:
-            out += [h.get("tk", "") for h in json.load(f).get("holdings", [])]
+            pf_ = json.load(f)
+            out += [h.get("tk", "") for h in pf_.get("holdings", []) + ((pf_.get("ai") or {}).get("positions") or [])]
     except (FileNotFoundError, ValueError):
         pass
     for g in load_groups():
