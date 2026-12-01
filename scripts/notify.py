@@ -140,7 +140,6 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         new[tk] = rec
     # buy instructions: once per market close, for markets the account trades and whose switch is on
     done = dict(old.get("closed") or {})
-    cash = sum(float(c.get("amount") or 0) for c in pf.get("cash", []) if c.get("ai") and c.get("cur") == "USD")
     slot = float(cfg.get("slotKrw") or 500000) / fx
     for m in cfg.get("markets") or ["us"]:
         sm = scr.get("m", {}).get(m) or {}
@@ -153,7 +152,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
             continue
         if prev is None or (gates.get(m) or {}).get("on") is False:
             continue
-        free = min(int(cfg.get("maxPos") or 6) - len(held), int(cash // (slot * 0.9)))
+        free = int(cfg.get("maxPos") or 6) - len(held)  # cash is the user's to manage: size by open slots only
         if free <= 0:
             continue
         q = (fund.get("qual") or {}).get(m) or {}
@@ -175,14 +174,10 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         C.sort(key=lambda c: -c["rank"])
         if not C:
             continue
-        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준\n현금 ${cash:,.0f} · 빈자리 {free}"]
-        left = cash
+        lines = [f"🤖 <b>AI 계좌 매수</b> · {'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}"]
         for i, c in enumerate(C[:free]):
             x, px = c["x"], c["x"]["px"]
-            amt = min(slot / 2 if c["st"] else slot, left)
-            if amt < slot * 0.4:
-                break
-            left -= amt
+            amt = slot / 2 if c["st"] else slot
             t1, t2 = AI_TP[c["kind"]]
             g = 20 if c["kind"] == "tr" or m == "kr" else 25
             tail = "나머지 고점 −20%" if c["kind"] == "tr" else f"나머지 고점 −{g}% · 30거래일 뒤 +3% 미만이면 정리"
@@ -191,7 +186,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                          f"   <b>${amt:,.0f}</b> (약 {amt / px:.2f}주 · 종가 ${px:,.2f})\n"
                          f"   손절 ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f} · 익절 ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f} · {tail}")
         if len(lines) > 1:
-            lines.append("오늘 밤 장 시작(23:30) 뒤 주문 · 체결되면 캡처를 보내 주세요.")
+            lines.append("오늘 밤 장 시작(23:30) 뒤 순서대로 주문 · 현금이 모자라면 아래 순위부터 건너뛰기\n체결되면 캡처를 보내 주세요.")
             msgs.append("\n".join(lines))
     state["ai"] = {"pos": new, "closed": done}
     return msgs
