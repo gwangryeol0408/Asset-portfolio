@@ -1,0 +1,226 @@
+"""Portfolio backtest (US): 6 slots, day by day, with and without replacing holdings by new candidates.
+
+Until now every test scored trades one by one. This one runs an account: candidates come from the same scan as
+production (trend / high-prob entries, market switch = S&P 500 50MA > 200MA), ranked like the app's '오늘' list
+(high-prob bonus, momentum percentile, stretched penalty; the fundamentals bonus is not available historically).
+Each new position gets equity / 6. Costs: 0.07% fee + 0.10% slippage per side.
+
+Exit sets
+  simple (live AI account, 1 share): stop -8% (all), sold 20% below the high since buying (high-prob: 25%,
+         plus 30-session time stop if not +3%), max hold 1y (high-prob 6m)
+  staged: stop -5/-8/-12% 1/3 each, 1/3 at +15/+30% (high-prob +5/+10%), rest as above
+Rotation variants (only when all slots are full, only while the market switch is on, best candidate first)
+  see VARIANTS below.
+Writes app/data/research_rotation.json
+"""
+import bisect
+import json
+import os
+import sys
+from collections import defaultdict
+from datetime import datetime, timezone
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import backtest_grid as G  # noqa: E402
+import backtest_regime as RG  # noqa: E402
+import backtest_volume as BV  # noqa: E402
+import fetch_screen as FS  # noqa: E402
+
+SLOTS, COST = 6, 0.0017
+HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
+
+VARIANTS = {"기준: 교체 없음": {}}
+VARIANTS["A 최하위 수익 종목 → 1위 후보 (매번)"] = {"rot": "worst", "every": 1}
+VARIANTS["A 최하위 수익 종목 → 1위 후보 (주 1회)"] = {"rot": "worst", "every": 5}
+VARIANTS["A 최하위 수익 종목 → 1위 후보 (월 1회)"] = {"rot": "worst", "every": 21}
+for n in (10, 20, 40, 60):
+    for x in (0, 3, 5):
+        VARIANTS[f"B {n}일 이상 보유 & +{x}% 미만만 교체"] = {"rot": "stale", "n": n, "x": x, "every": 1}
+for m in (0.5, 1.0, 2.0):
+    VARIANTS[f"C 후보 점수가 +{m} 이상 높을 때 교체"] = {"rot": "rank", "m": m, "every": 1}
+VARIANTS["D 50일선 아래로 꺾인 종목 → 후보 (후보 있을 때)"] = {"rot": "ma50", "every": 1}
+VARIANTS["D' 50일선 아래면 후보 없어도 매도"] = {"rot": "ma50", "every": 1, "force": True}
+VARIANTS["E 손실 중(−3% 미만) 종목만 교체"] = {"rot": "loss", "x": -3, "every": 1}
+VARIANTS["F B(20일,+3%) + 주 1회 제한"] = {"rot": "stale", "n": 20, "x": 3, "every": 5}
+VARIANTS["F B(40일,+5%) + 월 1회 제한"] = {"rot": "stale", "n": 40, "x": 5, "every": 21}
+
+
+def rank_of(f):
+    st = f["atrp"] > 0 and f["ext"] / f["atrp"] >= 5
+    return (2 if f["kind"] == "hp" else 0) + f["mp"] / 100 + (-1.5 if st else 0.5)
+
+
+def run(bars, cands, gate, exitset, v, dates):
+    idx = {k: {x[0]: i for i, x in enumerate(b)} for k, b in bars.items()}
+    css = {k: np.concatenate([[0], np.cumsum([x[4] for x in b])]) for k, b in bars.items()}
+    cash, pos, trades, curve, last_rot = 1.0, {}, [], [], -999
+    for di, ts in enumerate(dates):
+        d = datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
+        # 1) exits on today's bar
+        for k in list(pos):
+            p = pos[k]
+            i = idx[k].get(ts)
+            if i is None:
+                continue
+            o, hi, lo, c = bars[k][i][1:5]
+            p["days"] += 1
+            sold = []
+            if exitset == "staged":
+                while p["stops"] and lo <= p["stops"][0][0]:
+                    lv, fr = p["stops"].pop(0)
+                    sold.append((min(lv, o), min(fr, p["left"]) if p["stops"] else p["left"], "손절"))
+                    p["left"] -= sold[-1][1]
+                while p["left"] > 1e-9 and p["tps"] and hi >= p["tps"][0][0]:
+                    lv, fr = p["tps"].pop(0)
+                    sold.append((max(lv, o), min(fr, p["left"]), "익절"))
+                    p["left"] -= sold[-1][1]
+            elif lo <= p["e"] * 0.92:
+                sold.append((min(p["e"] * 0.92, o), p["left"], "손절"))
+                p["left"] = 0
+            p["pk"] = max(p["pk"], hi)
+            if p["left"] > 1e-9:
+                g = 0.25 if p["kind"] == "hp" else 0.20
+                why = ("보호선" if c < p["pk"] * (1 - g) else
+                       "시간" if p["kind"] == "hp" and p["days"] == 30 and c < p["e"] * 1.03 else
+                       "만기" if p["days"] >= (126 if p["kind"] == "hp" else 252) else "")
+                if not why and v.get("rot") == "ma50" and v.get("force") and i >= 50 and c < (css[k][i + 1] - css[k][i - 49]) / 50:
+                    why = "50일선"
+                if why:
+                    sold.append((c, p["left"], why))
+                    p["left"] = 0
+            for px, fr, _ in sold:
+                cash += p["q"] * fr * px * (1 - COST)
+                p["got"] += p["q"] * fr * px * (1 - COST)
+            if p["left"] <= 1e-9:
+                trades.append({"d0": p["d0"], "d1": d, "ret": (p["got"] / p["cost"] - 1) * 100, "kind": p["kind"]})
+                del pos[k]
+
+        def mark():
+            v_ = cash
+            for k_, p_ in pos.items():
+                j = idx[k_].get(ts)
+                px_ = bars[k_][j][4] if j is not None else p_["lastc"]
+                p_["lastc"] = px_
+                v_ += p_["q"] * p_["left"] * px_
+            return v_
+
+        eq = mark()
+        # 2) entries / rotation on scan days while the switch is on
+        cl = [f for f in cands.get(d, []) if f["t"] not in pos and idx[f["t"]].get(ts) is not None]
+        if cl and gate(d):
+            cl.sort(key=lambda f: -f["rank"])
+            for f in cl:
+                if len(pos) >= SLOTS:
+                    rot = v.get("rot")
+                    if not rot or di - last_rot < v.get("every", 1):
+                        break
+                    held = []
+                    for k_, p_ in pos.items():
+                        j = idx[k_].get(ts)
+                        if j is None:
+                            continue
+                        c_ = bars[k_][j][4]
+                        r_ = (c_ / p_["e"] - 1) * 100
+                        ok = (rot == "worst" or (rot == "stale" and p_["days"] >= v["n"] and r_ < v["x"])
+                              or (rot == "rank" and f["rank"] >= p_["rank"] + v["m"])
+                              or (rot == "loss" and r_ < v["x"])
+                              or (rot == "ma50" and j >= 50 and c_ < (css[k_][j + 1] - css[k_][j - 49]) / 50))
+                        if ok:
+                            held.append((r_ if rot != "rank" else p_["rank"], k_, c_))
+                    if not held:
+                        break
+                    _, k_, c_ = min(held)
+                    p_ = pos.pop(k_)
+                    cash += p_["q"] * p_["left"] * c_ * (1 - COST)
+                    p_["got"] += p_["q"] * p_["left"] * c_ * (1 - COST)
+                    trades.append({"d0": p_["d0"], "d1": d, "ret": (p_["got"] / p_["cost"] - 1) * 100, "kind": p_["kind"], "rot": 1})
+                    last_rot = di
+                i = idx[f["t"]][ts]
+                e = bars[f["t"]][i][4]
+                amt = min(eq / SLOTS * (0.5 if f["st"] else 1), cash)
+                if amt <= eq * 0.02:
+                    break
+                cash -= amt
+                q = amt * (1 - COST) / e
+                tp = (5, 10) if f["kind"] == "hp" else (15, 30)
+                pos[f["t"]] = {"e": e, "q": q, "left": 1.0, "pk": e, "days": 0, "kind": f["kind"], "d0": d, "rank": f["rank"],
+                               "cost": amt, "got": 0.0, "lastc": e,
+                               "stops": [(e * .95, 1 / 3), (e * .92, 1 / 3), (e * .88, 1 / 3)],
+                               "tps": [(e * (1 + tp[0] / 100), 1 / 3), (e * (1 + tp[1] / 100), 1 / 3)]}
+        curve.append((d, mark(), len(pos)))
+    return curve, trades
+
+
+def summarize(curve, trades):
+    out = {}
+    for name, a, b in (("전체", "0000", "9999"),) + HALVES:
+        cv = [(d, v, n) for d, v, n in curve if a <= d <= b]
+        if len(cv) < 250:
+            continue
+        vals = np.array([v for _, v, _ in cv])
+        yrs = len(cv) / 252
+        peak = np.maximum.accumulate(vals)
+        tr = [t for t in trades if a <= t["d1"] <= b]
+        rr = np.array([t["ret"] for t in tr]) if tr else np.array([0.0])
+        out[name] = {"cagr": round(((vals[-1] / vals[0]) ** (1 / yrs) - 1) * 100, 2), "mdd": round(float((vals / peak - 1).min() * 100), 1),
+                     "trades": len(tr), "perYear": round(len(tr) / yrs, 1), "win": round(float((rr > 0).mean() * 100), 1),
+                     "mean": round(float(rr.mean()), 2), "big": round(float((rr <= -10).mean() * 100), 1),
+                     "rot": sum(1 for t in tr if t.get("rot")), "inv": round(float(np.mean([n for _, _, n in cv]) / SLOTS * 100), 0)}
+    return out
+
+
+def main():
+    us, _ = FS.universes()
+    bars = BV.download(us)
+    print("bars", len(bars), flush=True)
+    # candidate scan: production features only (the exits are simulated in the account loop)
+    G.EXITS = [("x", {"h": 1})]
+    G.simulate = lambda b, cs, i, atr, rule: (0.0, 1) if i + 1 < len(b) else None
+    Fl, _ = G.collect(bars)
+    F = {k: np.array([f[k] for f in Fl]) for k in ("mp", "dd", "br", "ext", "atrp", "sepa", "brk", "pull")}
+    with np.errstate(invalid="ignore"):
+        m_hp = G.mask_for(F, BV.ENTRIES["us"]["hp"][0])
+        m_tr = G.mask_for(F, BV.ENTRIES["us"]["trend"][0])
+    cands = defaultdict(list)
+    for j, f in enumerate(Fl):
+        kind = "hp" if m_hp[j] else "tr" if m_tr[j] else None
+        if not kind:
+            continue
+        f = dict(f, kind=kind)
+        f["st"] = kind == "tr" and f["atrp"] > 0 and f["ext"] / f["atrp"] >= 5
+        f["rank"] = rank_of(f)
+        cands[f["d"]].append(f)
+    print("candidates", sum(len(x) for x in cands.values()), "days", len(cands), flush=True)
+    px = RG.series(RG.IDX["us"])
+    fl = RG.features(px)
+    fk = sorted(fl)
+
+    def gate(d):
+        k = bisect.bisect_right(fk, d) - 1
+        return k >= 0 and fl[fk[k]]["golden"]
+    ref = max(bars, key=lambda k: len(bars[k]))
+    dates = [x[0] for x in bars[ref]][260:]
+    # S&P 500 buy-and-hold for reference
+    spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
+    res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
+           "rows": {}}
+    for ex in ("simple", "staged"):
+        for name, v in VARIANTS.items():
+            if ex == "staged" and v and not name.startswith(("B 20일 이상 보유 & +3%", "B 40일 이상 보유 & +5%", "A 최하위 수익 종목 → 1위 후보 (주 1회)", "D 50일선")):
+                continue
+            curve, trades = run(bars, cands, gate, ex, v, dates)
+            s = summarize(curve, trades)
+            res["rows"][f"{ex}|{name}"] = s
+            a = s.get("전체", {})
+            print(ex, name, "CAGR", a.get("cagr"), "MDD", a.get("mdd"), "n", a.get("trades"), "/yr", a.get("perYear"), "win", a.get("win"),
+                  "mean", a.get("mean"), "big", a.get("big"), "rot", a.get("rot"), "inv", a.get("inv"),
+                  {h: (s[h]["cagr"], s[h]["mdd"]) for h, _, _ in HALVES if h in s}, flush=True)
+    print("SPX", res["spx"], flush=True)
+    with open("app/data/research_rotation.json", "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == "__main__":
+    main()
