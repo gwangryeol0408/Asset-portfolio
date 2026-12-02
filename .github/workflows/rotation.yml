@@ -7,6 +7,10 @@ on:
         description: comma list of slot counts (empty = rotation test)
         required: false
         default: ''
+      exec:
+        description: '1 = intraday vs close-judged exits'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -24,6 +28,7 @@ jobs:
       - run: python scripts/backtest_rotation.py
         env:
           SLOTS_LIST: ${{ github.event.inputs.slots }}
+          EXEC_TEST: ${{ github.event.inputs.exec }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"

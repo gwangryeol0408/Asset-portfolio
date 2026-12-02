@@ -29,6 +29,8 @@ import backtest_volume as BV  # noqa: E402
 import fetch_screen as FS  # noqa: E402
 
 SLOTS, COST = 6, 0.0017
+CLOSE_EXEC = False
+NEXT_OPEN = False
 HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
 
 VARIANTS = {"기준: 교체 없음": {}}
@@ -67,7 +69,17 @@ def run(bars, cands, gate, exitset, v, dates):
             o, hi, lo, c = bars[k][i][1:5]
             p["days"] += 1
             sold = []
-            if exitset == "staged":
+            opened = []
+            if CLOSE_EXEC:
+                if p.get("pend"):  # sell at today's open what yesterday's close triggered
+                    for fr, why in p.pop("pend"):
+                        fr = min(fr, p["left"])
+                        opened.append((o, fr, why))
+                        p["left"] -= fr
+                hi = lo = c  # levels are judged on the close only
+            if p["left"] <= 1e-9:
+                pass
+            elif exitset == "staged":
                 while p["stops"] and lo <= p["stops"][0][0]:
                     lv, fr = p["stops"].pop(0)
                     sold.append((min(lv, o), min(fr, p["left"]) if p["stops"] else p["left"], "손절"))
@@ -90,6 +102,12 @@ def run(bars, cands, gate, exitset, v, dates):
                 if why:
                     sold.append((c, p["left"], why))
                     p["left"] = 0
+            if CLOSE_EXEC:  # today's triggers wait for tomorrow's open; they are still held tonight
+                for _, fr, why in sold:
+                    p["left"] += fr
+                    p.setdefault("pend", []).append((fr, why))
+                sold = []
+            sold = opened + sold
             for px, fr, _ in sold:
                 cash += p["q"] * fr * px * (1 - COST)
                 p["got"] += p["q"] * fr * px * (1 - COST)
@@ -139,6 +157,10 @@ def run(bars, cands, gate, exitset, v, dates):
                     last_rot = di
                 i = idx[f["t"]][ts]
                 e = bars[f["t"]][i][4]
+                if NEXT_OPEN:  # orders go in after the close and fill at the next session's open
+                    if i + 1 >= len(bars[f["t"]]):
+                        continue
+                    e = bars[f["t"]][i + 1][1]
                 amt = min(eq / SLOTS * (0.5 if f["st"] else 1), cash)
                 if amt <= eq * 0.02:
                     break
@@ -206,7 +228,22 @@ def main():
     spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
     res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
            "rows": {}}
-    global SLOTS
+    global SLOTS, CLOSE_EXEC, NEXT_OPEN
+    if os.environ.get("EXEC_TEST"):
+        NEXT_OPEN = True  # intraday levels (stop orders) vs close-judged, next-open fills (fractional orders)
+        for n, ex, ce in ((6, "staged", False), (6, "staged", True), (6, "simple", False), (6, "simple", True),
+                          (4, "staged", True), (3, "staged", True), (6, "simple|B10", False), (6, "simple|B10", True)):
+            SLOTS, CLOSE_EXEC = n, ce
+            e_, v_ = (ex.split("|")[0], VARIANTS["B 10일 이상 보유 & +0% 미만만 교체"]) if "|" in ex else (ex, {})
+            curve, trades = run(bars, cands, gate, e_, v_, dates)
+            s = summarize(curve, trades)
+            res["rows"][f"{n}|{ex}|{'close' if ce else 'intraday'}"] = s
+            a = s.get("전체", {})
+            print("exec", n, ex, "종가판단-다음날시가" if ce else "장중-즉시", "CAGR", a.get("cagr"), "MDD", a.get("mdd"), "win", a.get("win"),
+                  "mean", a.get("mean"), "big", a.get("big"), {h: (s[h]["cagr"], s[h]["mdd"]) for h, _, _ in HALVES if h in s}, flush=True)
+        with open("app/data/research_exec.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
     sl_list = [int(x) for x in os.environ.get("SLOTS_LIST", "").split(",") if x]
     if sl_list:  # position-count check: baseline (and the best rotation) at several slot counts
         for n in sl_list:
