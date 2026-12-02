@@ -151,6 +151,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                       "warn": dn != "ok" or (kind == "hp" and ses >= 30 and cur < avg * 1.03), "tp": up > 0, "pend": a.get("pending"), "ses": ses})
     # buy instructions: once per market close, for markets the account trades and whose switch is on
     done = dict(old.get("closed") or {})
+    cand_new = dict(old.get("cand") or {})
     # position size: estimated account value / max positions, recomputed at every buy (compounds gains, shrinks after losses)
     real, book = 0.0, {}
     for t in sorted(cfg.get("trades") or [], key=lambda t: t.get("d", "")):
@@ -180,8 +181,6 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         if prev is None or (gates.get(m) or {}).get("on") is False:
             continue
         free = int(cfg.get("maxPos") or 6) - len(held)  # cash is the user's to manage: size by open slots only
-        if free <= 0:
-            continue
         q = (fund.get("qual") or {}).get(m) or {}
         fi = fund.get("items") or {}
         C = []
@@ -197,33 +196,69 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
             c["st"] = c["kind"] == "tr" and lv.get("ma50") and (x["px"] - lv["ma50"]) / lv["atr"] >= STRETCH_A
             c["rank"] = ((3 + (fs or 50) / 50) if x["t"] in q else 0) + (2 if c["kind"] == "hp" else 0) \
                 + min(x.get("score") or 0, 10) / 10 + (-1.5 if c["st"] else 0.5)
+            amt = slot / 2 if c["st"] else slot
+            c["amt"] = amt
+            c["n"] = int(amt // x["px"]) or (1 if x["px"] <= amt * 1.5 else 0)  # whole shares (Meritz fractional orders are KRW-only)
         C = [c for c in C if c["x"]["t"] not in held]
         C.sort(key=lambda c: -c["rank"])
-        if not C:
-            continue
-        lines = [f"🤖 <b>AI 계좌 · 매수</b>\n{'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준 · 빈자리 {free}\n"
-                 f"종목당 ${slot:,.0f} (추정 총액 ${equity:,.0f} ÷ {int(cfg.get('maxPos') or 6)})"]
-        for i, c in enumerate(C[:free]):
-            x, px = c["x"], c["x"]["px"]
-            amt = slot / 2 if c["st"] else slot
-            n_sh = int(amt // px) or (1 if px <= amt * 1.5 else 0)  # whole shares only (Meritz fractional orders are KRW-only)
-            if not n_sh:
-                lines.append(f"\n<b>{i + 1}. {x['n']} ({x['t']})</b>\n1주 ${px:,.2f}가 종목당 금액보다 너무 커서 건너뛰어요.")
-                continue
-            whole = n_sh < 3
+
+        def tags(c):
+            return " · ".join(t_ for t_ in ("고확률" if c["kind"] == "hp" else "진입 신호", "많이 올라 절반만" if c["st"] else "",
+                                            "좋은 기업" if c["x"]["t"] in q else "") if t_)
+
+        def plan(c, head):
+            x, px, n_sh = c["x"], c["x"]["px"], c["n"]
             t1, t2 = AI_TP[c["kind"]]
             g = 20 if c["kind"] == "tr" or m == "kr" else 25
             tail = "고점 −20%에서 정리" if c["kind"] == "tr" else f"고점 −{g}%에서 정리\n   30거래일 뒤 +3% 미만이면 정리"
-            tags = " · ".join(t_ for t_ in ("고확률" if c["kind"] == "hp" else "진입 신호", "많이 올라 절반만" if c["st"] else "", "좋은 기업" if x["t"] in q else "") if t_)
-            lines.append(f"\n<b>{i + 1}. {x['n']} ({x['t']})</b>\n{tags}\n"
-                         f"• 수량: <b>{n_sh}주</b> (약 ${n_sh * px:,.0f}, 종가 ${px:,.2f})\n"
-                         + (f"• 손절: ${px * .92:,.2f} (−8%)에서 전부\n• 익절: 나눠 팔지 않고 {tail.split(chr(10))[0]}" + (f"\n   30거래일 뒤 +3% 미만이면 정리" if c["kind"] == "hp" else "")
-                            if whole else
-                            f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
-                            f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
-                            f"• 나머지: {tail}"))
-        if len(lines) > 1:
-            lines.append("\n📌 오늘 밤 장 시작 30분 뒤(00:00 무렵) 순서대로 지정가 주문\n현금이 모자라면 아래 순위부터 건너뛰세요.\n체결되면 캡처를 보내 주세요.")
+            return (f"\n<b>{head}{x['n']} ({x['t']})</b>\n{tags(c)}\n"
+                    f"• 수량: <b>{n_sh}주</b> (약 ${n_sh * px:,.0f}, 종가 ${px:,.2f})\n"
+                    + (f"• 손절: ${px * .92:,.2f} (−8%)에서 전부\n• 익절: 나눠 팔지 않고 {tail.split(chr(10))[0]}" + ("\n   30거래일 뒤 +3% 미만이면 정리" if c["kind"] == "hp" else "")
+                       if n_sh < 3 else
+                       f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
+                       f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
+                       f"• 나머지: {tail}"))
+        day_lab = f"{'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준"
+        if free > 0:
+            if not C:
+                continue
+            lines = [f"🤖 <b>AI 계좌 · 매수</b>\n{day_lab} · 빈자리 {free}\n"
+                     f"종목당 ${slot:,.0f} (추정 총액 ${equity:,.0f} ÷ {int(cfg.get('maxPos') or 6)})"]
+            for i, c in enumerate(C[:free]):
+                if not c["n"]:
+                    lines.append(f"\n<b>{i + 1}. {c['x']['n']} ({c['x']['t']})</b>\n1주 ${c['x']['px']:,.2f}가 종목당 금액보다 너무 커서 건너뛰어요.")
+                    continue
+                lines.append(plan(c, f"{i + 1}. "))
+            lines.append("\n📌 오늘 밤 장 시작 30분 뒤(00:00 무렵) 순서대로 지정가 주문\n현금이 모자라면 아래 순위부터 건너뛰세요.\n"
+                         "주문 후 메리츠 감시주문으로 손절을 걸고, 체결 캡처를 보내 주세요.")
+            msgs.append("\n".join(lines))
+            continue
+        # all slots full: rotation B (research_tune.json) - at most one swap a day: the holding that is down the most
+        # after 10+ sessions is replaced by the best new candidate
+        buyable = [c for c in C if c["n"]]
+        stale = sorted([b for b in brief if b["ses"] >= 10 and b["ret"] < 0], key=lambda b: b["ret"])
+        if stale and buyable:
+            o_, c = stale[0], buyable[0]
+            h_ = held[o_["tk"]]
+            msgs.append(f"🔄 <b>AI 계좌 · 교체</b>\n{day_lab}\n\n"
+                        f"<b>매도: {o_['n']} ({o_['tk']})</b>\n{o_['ses']}거래일 보유 · {o_['ret']:+.1f}% 손실 중\n"
+                        f"• {fq(float(h_['qty']))}주 전부 시장가 매도\n• 메리츠 손절 감시주문 취소\n"
+                        + plan(c, "매수: ")
+                        + "\n\n📌 오늘 밤 00:00 무렵 먼저 매도하고, 체결되면 매수하세요.\n"
+                        "매수 후 손절 감시주문을 걸고, 매도·매수 캡처를 보내 주세요.")
+            cand_new[m] = [c_["x"]["t"] for c_ in buyable[:3]]
+            continue
+        # nothing to do: tell only when the top candidates changed since the last close
+        top = [c_["x"]["t"] for c_ in buyable[:3]]
+        cand_new[m] = top
+        if top and top != (old.get("cand") or {}).get(m):
+            lines = [f"🔔 <b>AI 계좌 · 신호 변화</b>\n{day_lab} · 빈자리 없음\n\n오늘 후보 순위"]
+            for i, c_ in enumerate(buyable[:3]):
+                lines.append(f"{i + 1}. <b>{c_['x']['n']}</b> ({c_['x']['t']}) · {tags(c_)}")
+            near = [b for b in brief if b["ret"] < 0]
+            why = ("10거래일 이상 들고 있으면서 손실 중인 종목이 없어서" if not stale else "")
+            lines.append(f"\n✅ 오늘은 할 일이 없어요.\n{why} 교체하지 않아요."
+                         + (f"\n손실 중: {', '.join(b['tk'] + ' ' + format(b['ret'], '+.1f') + '% (' + str(b['ses']) + '일)' for b in near)}" if near else ""))
             msgs.append("\n".join(lines))
     # morning brief: once a day after 07:00 KST on mornings that follow a US session (Tue-Sat)
     kst = datetime.now(timezone.utc) + timedelta(hours=9)
@@ -247,7 +282,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                     far.append(f"손절선까지 {b['dn']:.1f}%".replace('-', '−'))
                 if b["up"] is not None:
                     far.append(f"익절까지 +{b['up']:.1f}%")
-                L_.append(f"{mark} <b>{b['n']}</b> ({b['tk']}) {b['ret']:+.1f}%" + (" · 계획가" if b["pend"] else "") + f"\n    └ {' · '.join(far)}")
+                L_.append(f"{mark} <b>{b['n']}</b> ({b['tk']}) {b['ret']:+.1f}%" + (" · 계획가" if b["pend"] else "") + (" · 🔄 교체 대상" if b["ses"] >= 10 and b["ret"] < 0 else "") + f"\n    └ {' · '.join(far)}")
         else:
             L_.append("보유 종목 없음")
         todo = [b for b in brief if b["warn"] or b["tp"]]
@@ -260,7 +295,7 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
         L_.append(f"🇺🇸 신규 매수: {'허용' if g else '중단' if g is False else '확인 중'} · 다음 종목 ${slot:,.0f}"
                   + (f" · 빈자리 {int(cfg.get('maxPos') or 6) - len(held)}" if len(held) < int(cfg.get('maxPos') or 6) else " · 자리 없음"))
         msgs.append("\n".join(L_))
-    state["ai"] = {"pos": new, "closed": done, "brief": sent}
+    state["ai"] = {"pos": new, "closed": done, "brief": sent, "cand": cand_new}
     return msgs
 
 
