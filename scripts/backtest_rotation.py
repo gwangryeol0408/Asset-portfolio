@@ -206,6 +206,21 @@ def main():
     spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
     res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
            "rows": {}}
+    global SLOTS
+    sl_list = [int(x) for x in os.environ.get("SLOTS_LIST", "").split(",") if x]
+    if sl_list:  # position-count check: baseline (and the best rotation) at several slot counts
+        for n in sl_list:
+            SLOTS = n
+            for ex, name in (("staged", "기준: 교체 없음"), ("simple", "기준: 교체 없음"), ("simple", "B 10일 이상 보유 & +0% 미만만 교체")):
+                curve, trades = run(bars, cands, gate, ex, VARIANTS[name], dates)
+                s = summarize(curve, trades)
+                res["rows"][f"{n}|{ex}|{name}"] = s
+                a = s.get("전체", {})
+                print(f"slots{n}", ex, name, "CAGR", a.get("cagr"), "MDD", a.get("mdd"), "win", a.get("win"), "mean", a.get("mean"),
+                      "inv", a.get("inv"), {h: (s[h]["cagr"], s[h]["mdd"]) for h, _, _ in HALVES if h in s}, flush=True)
+        with open("app/data/research_slots.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
     for ex in ("simple", "staged"):
         for name, v in VARIANTS.items():
             if ex == "staged" and v and not name.startswith(("B 20일 이상 보유 & +3%", "B 40일 이상 보유 & +5%", "A 최하위 수익 종목 → 1위 후보 (주 1회)", "D 50일선")):
