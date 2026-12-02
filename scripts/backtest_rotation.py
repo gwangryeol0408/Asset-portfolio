@@ -30,6 +30,7 @@ import fetch_screen as FS  # noqa: E402
 
 SLOTS, COST = 6, 0.0017
 CLOSE_EXEC = False
+TUNE = None  # simple-rule parameters for the tuning test: {"s": stop %, "g": trail %, "t": full take-profit % or None, "a": trail arms after +a%}
 NEXT_OPEN = False
 HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
 
@@ -88,13 +89,24 @@ def run(bars, cands, gate, exitset, v, dates):
                     lv, fr = p["tps"].pop(0)
                     sold.append((max(lv, o), min(fr, p["left"]), "익절"))
                     p["left"] -= sold[-1][1]
+            elif TUNE:
+                if lo <= p["e"] * (1 - TUNE["s"] / 100):
+                    sold.append((min(p["e"] * (1 - TUNE["s"] / 100), o), p["left"], "손절"))
+                    p["left"] = 0
+                elif TUNE["t"] and hi >= p["e"] * (1 + TUNE["t"] / 100):
+                    sold.append((max(p["e"] * (1 + TUNE["t"] / 100), o), p["left"], "익절"))
+                    p["left"] = 0
             elif lo <= p["e"] * 0.92:
                 sold.append((min(p["e"] * 0.92, o), p["left"], "손절"))
                 p["left"] = 0
             p["pk"] = max(p["pk"], hi)
             if p["left"] > 1e-9:
                 g = 0.25 if p["kind"] == "hp" else 0.20
-                why = ("보호선" if c < p["pk"] * (1 - g) else
+                armed = True
+                if TUNE and exitset == "simple":
+                    g = TUNE["g"] / 100
+                    armed = p["pk"] >= p["e"] * (1 + TUNE["a"] / 100)
+                why = ("보호선" if armed and c < p["pk"] * (1 - g) else
                        "시간" if p["kind"] == "hp" and p["days"] == 30 and c < p["e"] * 1.03 else
                        "만기" if p["days"] >= (126 if p["kind"] == "hp" else 252) else "")
                 if not why and v.get("rot") == "ma50" and v.get("force") and i >= 50 and c < (css[k][i + 1] - css[k][i - 49]) / 50:
@@ -228,7 +240,60 @@ def main():
     spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
     res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
            "rows": {}}
-    global SLOTS, CLOSE_EXEC, NEXT_OPEN
+    global SLOTS, CLOSE_EXEC, NEXT_OPEN, TUNE
+    if os.environ.get("TUNE_TEST"):  # 1-share rule tuning (intraday stops via broker orders, next-open entries, 6 slots)
+        NEXT_OPEN, SLOTS = True, 6
+        grid = [{"s": 8, "g": 20, "t": None, "a": 0}]
+        for s_ in (5, 6, 8, 10):
+            for g_ in (10, 12, 15, 20):
+                for t_ in (None, 15, 20, 30):
+                    grid.append({"s": s_, "g": g_, "t": t_, "a": 0})
+        for s_ in (6, 8):
+            for g_ in (10, 12, 15, 20):
+                for t_ in (None, 20):
+                    grid.append({"s": s_, "g": g_, "t": t_, "a": 10})
+        lab = lambda P: f"손절−{P['s']} 보호선−{P['g']} 익절{'+' + str(P['t']) if P['t'] else '없음'}{' 보호선+10%후' if P['a'] else ''}"
+        rows = {}
+        for P in grid:
+            if lab(P) in rows:
+                continue
+            TUNE = P
+            curve, trades = run(bars, cands, gate, "simple", {}, dates)
+            rows[lab(P)] = summarize(curve, trades)
+        base = rows[lab(grid[0])]
+        H = [h for h, _, _ in HALVES]
+
+        def ok(r):
+            return all(r[h]["cagr"] >= base[h]["cagr"] - 0.3 and r[h]["mdd"] >= base[h]["mdd"] for h in H) and r["전체"]["big"] <= base["전체"]["big"]
+        def show(n, r):
+            a_ = r["전체"]
+            print("tune", n, "CAGR", a_["cagr"], "MDD", a_["mdd"], "win", a_["win"], "mean", a_["mean"], "big", a_["big"], "/yr", a_["perYear"],
+                  {h: (r[h]["cagr"], r[h]["mdd"]) for h in H}, flush=True)
+        show("BASE " + lab(grid[0]), base)
+        good = sorted([(r["전체"]["mdd"], r["전체"]["cagr"], n) for n, r in rows.items() if ok(r)], reverse=True)
+        print("passing", len(good), "of", len(rows), flush=True)
+        for _, _, n in good[:12]:
+            show(n, rows[n])
+        top_cagr = sorted(rows.items(), key=lambda x: -x[1]["전체"]["cagr"])[:5]
+        top_mdd = sorted(rows.items(), key=lambda x: -x[1]["전체"]["mdd"])[:5]
+        for n, r in top_cagr:
+            show("TOPCAGR " + n, r)
+        for n, r in top_mdd:
+            show("TOPMDD " + n, r)
+        # rotation B on the three best passing sets (or the three lowest-drawdown sets)
+        picks = [n for _, _, n in good[:3]] or [n for n, _ in top_mdd[:3]]
+        byname = {lab(P): P for P in grid}
+        for n in picks:
+            TUNE = byname[n]
+            for nn, xx in ((10, 0), (10, 3), (20, 0), (20, 3)):
+                curve, trades = run(bars, cands, gate, "simple", {"rot": "stale", "n": nn, "x": xx, "every": 1}, dates)
+                r = summarize(curve, trades)
+                rows[f"{n} + 교체B {nn}일 +{xx}%"] = r
+                show(f"ROT {n} + B{nn}/{xx}", r)
+        res["rows"] = rows
+        with open("app/data/research_tune.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
     if os.environ.get("EXEC_TEST"):
         NEXT_OPEN = True  # intraday levels (stop orders) vs close-judged, next-open fills (fractional orders)
         for n, ex, ce in ((6, "staged", False), (6, "staged", True), (6, "simple", False), (6, "simple", True),
