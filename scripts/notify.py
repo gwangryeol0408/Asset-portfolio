@@ -198,7 +198,12 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                 + min(x.get("score") or 0, 10) / 10 + (-1.5 if c["st"] else 0.5)
             amt = slot / 2 if c["st"] else slot
             c["amt"] = amt
-            c["n"] = int(amt // x["px"]) or (1 if x["px"] <= amt * 1.5 else 0)  # whole shares (Meritz fractional orders are KRW-only)
+            # whole shares (Meritz fractional orders are KRW-only): cheap stocks get 3+ shares so the staged rule works
+            # (allowing up to 30% over the slot), expensive ones 1-2 shares with the simple rule
+            n_ = int(amt // x["px"])
+            if n_ < 3 and 3 * x["px"] <= amt * 1.3:
+                n_ = 3
+            c["n"] = n_ or (1 if x["px"] <= amt * 1.5 else 0)
         C = [c for c in C if c["x"]["t"] not in held]
         C.sort(key=lambda c: -c["rank"])
 
@@ -215,9 +220,10 @@ def ai_alerts(pf, scr, mk, items, fund, prev, state, gates):
                     f"• 수량: <b>{n_sh}주</b> (약 ${n_sh * px:,.0f}, 종가 ${px:,.2f})\n"
                     + (f"• 손절: ${px * .92:,.2f} (−8%)에서 전부\n• 익절: 나눠 팔지 않고 {tail.split(chr(10))[0]}" + ("\n   30거래일 뒤 +3% 미만이면 정리" if c["kind"] == "hp" else "")
                        if n_sh < 3 else
-                       f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f}\n"
-                       f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f}\n"
-                       f"• 나머지: {tail}"))
+                       f"• 손절: ${px * .95:,.2f} / ${px * .92:,.2f} / ${px * .88:,.2f} ({fq(n_sh / 3)}주씩)\n"
+                       f"• 익절: ${px * (1 + t1 / 100):,.2f} / ${px * (1 + t2 / 100):,.2f} ({fq(n_sh / 3)}주씩)\n"
+                       f"• 나머지: {tail}\n"
+                       f"• 감시주문: 손절 3개를 {fq(n_sh / 3)}주씩 시장가로 걸어 주세요 (익절은 알림으로 알려드려요)"))
         day_lab = f"{'미국' if m == 'us' else '한국'} {day[5:].replace('-', '/')} 종가 기준"
         if free > 0:
             if not C:
