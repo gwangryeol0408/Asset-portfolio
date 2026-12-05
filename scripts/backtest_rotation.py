@@ -32,6 +32,8 @@ SLOTS, COST = 6, 0.0017
 CLOSE_EXEC = False
 TUNE = None  # simple-rule parameters for the tuning test: {"s": stop %, "g": trail %, "t": full take-profit % or None, "a": trail arms after +a%}
 NEXT_OPEN = False
+ATRF = None  # entry filter on ATR%: {"m": "skip"|"half", "x": ATR% threshold}
+NOISE, RNG = 0.0, np.random.default_rng(0)  # random rank jitter to measure path luck
 HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
 
 VARIANTS = {"기준: 교체 없음": {}}
@@ -104,7 +106,7 @@ def run(bars, cands, gate, exitset, v, dates):
                 g = 0.25 if p["kind"] == "hp" else 0.20
                 armed = True
                 if TUNE and exitset == "simple":
-                    g = TUNE["g"] / 100
+                    g = (TUNE.get("h", TUNE["g"]) if p["kind"] == "hp" else TUNE["g"]) / 100
                     armed = p["pk"] >= p["e"] * (1 + TUNE["a"] / 100)
                 why = ("보호선" if armed and c < p["pk"] * (1 - g) else
                        "시간" if p["kind"] == "hp" and p["days"] == 30 and c < p["e"] * 1.03 else
@@ -140,7 +142,8 @@ def run(bars, cands, gate, exitset, v, dates):
         # 2) entries / rotation on scan days while the switch is on
         cl = [f for f in cands.get(d, []) if f["t"] not in pos and idx[f["t"]].get(ts) is not None]
         if cl and gate(d):
-            cl.sort(key=lambda f: -f["rank"])
+            jit = {f["t"]: NOISE * RNG.random() for f in cl}
+            cl.sort(key=lambda f: -(f["rank"] + jit[f["t"]]))
             for f in cl:
                 if len(pos) >= SLOTS:
                     rot = v.get("rot")
@@ -173,7 +176,10 @@ def run(bars, cands, gate, exitset, v, dates):
                     if i + 1 >= len(bars[f["t"]]):
                         continue
                     e = bars[f["t"]][i + 1][1]
-                amt = min(eq / SLOTS * (0.5 if f["st"] else 1), cash)
+                if ATRF and ATRF["m"] == "skip" and f["atrp"] > ATRF["x"]:
+                    continue
+                half = f["st"] or (ATRF and ATRF["m"] == "half" and f["atrp"] > ATRF["x"])
+                amt = min(eq / SLOTS * (0.5 if half else 1), cash)
                 if amt <= eq * 0.02:
                     break
                 cash -= amt
@@ -240,7 +246,45 @@ def main():
     spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
     res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
            "rows": {}}
-    global SLOTS, CLOSE_EXEC, NEXT_OPEN, TUNE
+    global SLOTS, CLOSE_EXEC, NEXT_OPEN, TUNE, ATRF, NOISE, RNG
+    if os.environ.get("ROBUST_TEST"):  # exact live rule as base, tuned sets with the hp +5 gap, ATR entry filter; each run 1 + 12 jittered seeds
+        NEXT_OPEN, SLOTS = True, 6
+        at = np.array([f["atrp"] for x in cands.values() for f in x])
+        print("candidate ATR% pct 25/50/75/90", [round(float(np.percentile(at, q)), 2) for q in (25, 50, 75, 90)], flush=True)
+        cfgs = {"기준(현재 1주 규칙)": (None, {}, None)}
+        for s_, g_, t_ in ((8, 15, 15), (8, 12, 15), (8, 10, 20), (8, 15, None), (6, 12, None), (6, 15, None), (8, 20, 15), (8, 12, 20), (8, 10, 15)):
+            cfgs[f"손절−{s_} 보호선−{g_}(고확률−{g_ + 5}) 익절{'+' + str(t_) if t_ else '없음'}"] = ({"s": s_, "g": g_, "h": g_ + 5, "t": t_, "a": 0}, {}, None)
+        for nn, xx in ((10, 0), (10, 3), (20, 0), (20, 3)):
+            cfgs[f"기준 + 교체B {nn}일 +{xx}%"] = (None, {"rot": "stale", "n": nn, "x": xx, "every": 1}, None)
+            cfgs[f"손절−8 보호선−15 익절+15 + 교체B {nn}일 +{xx}%"] = ({"s": 8, "g": 15, "h": 20, "t": 15, "a": 0}, {"rot": "stale", "n": nn, "x": xx, "every": 1}, None)
+        for m_ in ("skip", "half"):
+            for x_ in (3, 4, 5):
+                cfgs[f"기준 + ATR {x_}% 초과 {'건너뛰기' if m_ == 'skip' else '절반'}"] = (None, {}, {"m": m_, "x": x_})
+        H = [h for h, _, _ in HALVES]
+        rows = {}
+        for name, (tu, v, af) in cfgs.items():
+            TUNE, ATRF = tu, af
+            NOISE = 0.0
+            curve, trades = run(bars, cands, gate, "simple", v, dates)
+            r = summarize(curve, trades)
+            js = []
+            for sd in range(12):
+                NOISE, RNG = 0.3, np.random.default_rng(sd)
+                c2, t2 = run(bars, cands, gate, "simple", v, dates)
+                js.append(summarize(c2, t2))
+            r["jit"] = {h: {"cagrMed": round(float(np.median([j[h]["cagr"] for j in js])), 2),
+                            "cagrP20": round(float(np.percentile([j[h]["cagr"] for j in js], 20)), 2),
+                            "mddMed": round(float(np.median([j[h]["mdd"] for j in js])), 1),
+                            "mddP20": round(float(np.percentile([j[h]["mdd"] for j in js], 20)), 1),
+                            "bigMed": round(float(np.median([j[h]["big"] for j in js])), 1),
+                            "winMed": round(float(np.median([j[h]["win"] for j in js])), 1)} for h in ["전체"] + H}
+            rows[name] = r
+            print("robust", name, "| raw", {h: (r[h]["cagr"], r[h]["mdd"], r[h]["win"], r[h]["big"]) for h in ["전체"] + H},
+                  "| jit", {h: (q["cagrMed"], q["cagrP20"], q["mddMed"], q["mddP20"], q["winMed"], q["bigMed"]) for h, q in r["jit"].items()}, flush=True)
+        res["rows"] = rows
+        with open("app/data/research_2026-12-05.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
     if os.environ.get("TUNE_TEST"):  # 1-share rule tuning (intraday stops via broker orders, next-open entries, 6 slots)
         NEXT_OPEN, SLOTS = True, 6
         grid = [{"s": 8, "g": 20, "t": None, "a": 0}]

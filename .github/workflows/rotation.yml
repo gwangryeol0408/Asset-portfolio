@@ -15,6 +15,10 @@ on:
         description: '1 = intraday vs close-judged exits'
         required: false
         default: ''
+      robust:
+        description: '1 = live-rule base, tuned sets, rotation B, ATR filter, jittered seeds'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -34,6 +38,7 @@ jobs:
           SLOTS_LIST: ${{ github.event.inputs.slots }}
           EXEC_TEST: ${{ github.event.inputs.exec }}
           TUNE_TEST: ${{ github.event.inputs.tune }}
+          ROBUST_TEST: ${{ github.event.inputs.robust }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
