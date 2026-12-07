@@ -1,5 +1,5 @@
 {
- "rev": "2026-12-03T12:50:00+09:00",
+ "rev": "2026-12-07T11:20:00+09:00",
  "note": "보유 내역(Claude가 관리). 계좌번호 등 민감정보는 넣지 않음.",
  "fx": 1342.7,
  "fxAuto": true,
@@ -26,13 +26,31 @@
   {
    "acct": "미래에셋증권",
    "sub": "ISA",
-   "amount": 404402,
-   "asOf": "2026-12-03",
+   "amount": 409645,
+   "asOf": "2026-12-07",
+   "comp": "simple",
+   "cur": "KRW",
+   "kind": "RP",
+   "maturity": "2027-01-07",
+   "name": "ISA 개인 수시형 RP (약정 31일)",
+   "rates": [
+    {
+     "from": "2026-12-07",
+     "rate": 2.85
+    }
+   ],
+   "tax": false
+  },
+  {
+   "acct": "미래에셋증권",
+   "sub": "ISA",
+   "amount": 2337751,
+   "asOf": "2026-12-07",
    "comp": "daily",
    "cur": "KRW",
    "kind": "예수금",
    "maturity": "",
-   "name": "ISA 예수금 (금현물 매도 대금, 12/7 입금 예정)",
+   "name": "ISA 예수금 (삼성전자·LS ELECTRIC 일부 매도 대금, 12/9 입금 예정)",
    "rates": [],
    "tax": true
   }
@@ -118,7 +136,7 @@
    "avg": 288681,
    "cls": "stock",
    "name": "삼성전자",
-   "qty": 34,
+   "qty": 30,
    "reg": "KR",
    "tk": "005930",
    "sub": "ISA"
@@ -128,7 +146,7 @@
    "avg": 218007,
    "cls": "stock",
    "name": "LS ELECTRIC",
-   "qty": 60,
+   "qty": 50,
    "reg": "KR",
    "tk": "010120",
    "sub": "ISA"
