@@ -139,6 +139,14 @@ def run(bars, cands, gate, exitset, v, dates):
             return v_
 
         eq = mark()
+        if v.get("gexit") and pos and not gate(d):
+            for k_ in list(pos):
+                p_ = pos.pop(k_)
+                j = idx[k_].get(ts)
+                c_ = bars[k_][j][4] if j is not None else p_["lastc"]
+                cash += p_["q"] * p_["left"] * c_ * (1 - COST)
+                p_["got"] += p_["q"] * p_["left"] * c_ * (1 - COST)
+                trades.append({"d0": p_["d0"], "d1": d, "ret": (p_["got"] / p_["cost"] - 1) * 100, "kind": p_["kind"]})
         # 2) entries / rotation on scan days while the switch is on
         cl = [f for f in cands.get(d, []) if f["t"] not in pos and idx[f["t"]].get(ts) is not None]
         if cl and gate(d):
@@ -283,6 +291,34 @@ def main():
                   "| jit", {h: (q["cagrMed"], q["cagrP20"], q["mddMed"], q["mddP20"], q["winMed"], q["bigMed"]) for h, q in r["jit"].items()}, flush=True)
         res["rows"] = rows
         with open("app/data/research_2026-12-05.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
+    if os.environ.get("GATE_TEST"):  # market switch variants on the live setup (1-share rule + rotation B, next-open entries)
+        NEXT_OPEN, SLOTS, TUNE = True, 6, {"s": 8, "g": 20, "t": None, "a": 0}
+        G_ = {
+            "현재: 50일선>200일선": lambda f: f["golden"],
+            "지수 200일선 위": lambda f: f["above200"],
+            "50>200 그리고 지수 200일선 위": lambda f: f["golden"] and f["above200"],
+            "50>200 그리고 고점 −10% 이내": lambda f: f["golden"] and f["dd10"],
+            "지수 3개월 상승": lambda f: f["mom3"],
+            "50>200 그리고 3개월 상승": lambda f: f["golden"] and f["mom3"],
+        }
+        rows = {}
+        for gname, fn in G_.items():
+            def g2(d, fn=fn):
+                k = bisect.bisect_right(fk, d) - 1
+                return k >= 0 and fn(fl[fk[k]])
+            for vname, v in (("교체B", {"rot": "stale", "n": 10, "x": 0, "every": 1}),
+                             ("교체B+꺼지면 전량매도", {"rot": "stale", "n": 10, "x": 0, "every": 1, "gexit": 1})):
+                curve, trades = run(bars, cands, g2, "simple", v, dates)
+                r = summarize(curve, trades)
+                rows[f"{gname}|{vname}"] = r
+                a_ = r["전체"]
+                on = sum(1 for d_ in fk if fn(fl[d_])) / len(fk) * 100
+                print("gate", gname, "|", vname, "CAGR", a_["cagr"], "MDD", a_["mdd"], "win", a_["win"], "mean", a_["mean"], "inv", a_["inv"],
+                      "on%", round(on), {h: (r[h]["cagr"], r[h]["mdd"]) for h, _, _ in HALVES if h in r}, flush=True)
+        res["rows"] = rows
+        with open("app/data/research_gate.json", "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
         return
     if os.environ.get("TUNE_TEST"):  # 1-share rule tuning (intraday stops via broker orders, next-open entries, 6 slots)
