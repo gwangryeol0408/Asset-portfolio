@@ -294,7 +294,7 @@ def main():
             json.dump(res, f, ensure_ascii=False, indent=1)
         return
     if os.environ.get("GATE_TEST"):  # market switch variants on the live setup (1-share rule + rotation B, next-open entries)
-        NEXT_OPEN, SLOTS, TUNE = True, 6, {"s": 8, "g": 20, "t": None, "a": 0}
+        NEXT_OPEN, SLOTS = True, 6
         G_ = {
             "현재: 50일선>200일선": lambda f: f["golden"],
             "지수 200일선 위": lambda f: f["above200"],
