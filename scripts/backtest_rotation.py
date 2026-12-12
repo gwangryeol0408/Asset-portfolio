@@ -33,6 +33,7 @@ CLOSE_EXEC = False
 TUNE = None  # simple-rule parameters for the tuning test: {"s": stop %, "g": trail %, "t": full take-profit % or None, "a": trail arms after +a%}
 NEXT_OPEN = False
 ATRF = None  # entry filter on ATR%: {"m": "skip"|"half", "x": ATR% threshold}
+EARN, EDATES = None, {}  # entry filter on the next earnings report: {"m": "skip"|"half", "n": calendar days}; EDATES[t] = (first known, sorted iso dates)
 NOISE, RNG = 0.0, np.random.default_rng(0)  # random rank jitter to measure path luck
 HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
 
@@ -186,7 +187,15 @@ def run(bars, cands, gate, exitset, v, dates):
                     e = bars[f["t"]][i + 1][1]
                 if ATRF and ATRF["m"] == "skip" and f["atrp"] > ATRF["x"]:
                     continue
-                half = f["st"] or (ATRF and ATRF["m"] == "half" and f["atrp"] > ATRF["x"])
+                near = False
+                if EARN and f["t"] in EDATES:
+                    k0, ed = EDATES[f["t"]]
+                    if d >= k0:
+                        j_ = bisect.bisect_right(ed, d)
+                        near = j_ < len(ed) and (datetime.fromisoformat(ed[j_]) - datetime.fromisoformat(d)).days <= EARN["n"]
+                if near and EARN["m"] == "skip":
+                    continue
+                half = f["st"] or (ATRF and ATRF["m"] == "half" and f["atrp"] > ATRF["x"]) or (near and EARN["m"] == "half")
                 amt = min(eq / SLOTS * (0.5 if half else 1), cash)
                 if amt <= eq * 0.02:
                     break
@@ -254,7 +263,56 @@ def main():
     spx = [(d, v) for d, v in px if d >= datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()]
     res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "spx": summarize([(d, v, 0) for d, v in spx], []),
            "rows": {}}
-    global SLOTS, CLOSE_EXEC, NEXT_OPEN, TUNE, ATRF, NOISE, RNG
+    global SLOTS, CLOSE_EXEC, NEXT_OPEN, TUNE, ATRF, NOISE, RNG, EARN, EDATES
+    if os.environ.get("EARN_TEST"):  # skip / halve new buys when an earnings report is due within n calendar days; live 1-share rule, next-open entries
+        NEXT_OPEN, SLOTS = True, 6
+        import time
+        import yfinance as yf
+        tk = sorted({f["t"] for x in cands.values() for f in x})
+        for n_, t_ in enumerate(tk):
+            for _ in range(2):
+                try:
+                    df = yf.Ticker(us[t_]["y"]).get_earnings_dates(limit=100)
+                    ds = sorted({ix.date().isoformat() for ix in df.index}) if df is not None and len(df) else []
+                    if ds:
+                        EDATES[t_] = (ds[0], ds)
+                    break
+                except Exception as e:
+                    print("earn fail", t_, str(e)[:80], flush=True)
+                    time.sleep(3)
+            time.sleep(0.4)
+            if n_ % 100 == 0:
+                print("earn", n_, len(tk), len(EDATES), flush=True)
+        H = [h for h, _, _ in HALVES]
+        allc = [(d_, f["t"]) for d_, x in cands.items() for f in x]
+        cov = {h: round(100 * float(np.mean([t_ in EDATES and EDATES[t_][0] <= d_ for d_, t_ in allc if a <= d_ <= b])), 1) for h, a, b in HALVES}
+        print("earnings tickers", len(EDATES), "of", len(tk), "candidate coverage %", cov, flush=True)
+        cfgs = {"기준(현재 1주 규칙)": None, "실적 3일 이내 매수 건너뛰기": {"m": "skip", "n": 3}, "실적 7일 이내 매수 건너뛰기": {"m": "skip", "n": 7},
+                "실적 14일 이내 매수 건너뛰기": {"m": "skip", "n": 14}, "실적 7일 이내 절반만 매수": {"m": "half", "n": 7},
+                "실적 14일 이내 절반만 매수": {"m": "half", "n": 14}}
+        rows = {}
+        for name, ev in cfgs.items():
+            EARN, TUNE, ATRF, NOISE = ev, None, None, 0.0
+            curve, trades = run(bars, cands, gate, "simple", {}, dates)
+            r = summarize(curve, trades)
+            js = []
+            for sd in range(10):
+                NOISE, RNG = 0.3, np.random.default_rng(sd)
+                c2, t2 = run(bars, cands, gate, "simple", {}, dates)
+                js.append(summarize(c2, t2))
+            r["jit"] = {h: {"cagrMed": round(float(np.median([j[h]["cagr"] for j in js])), 2),
+                            "cagrP20": round(float(np.percentile([j[h]["cagr"] for j in js], 20)), 2),
+                            "mddMed": round(float(np.median([j[h]["mdd"] for j in js])), 1),
+                            "mddP20": round(float(np.percentile([j[h]["mdd"] for j in js], 20)), 1),
+                            "bigMed": round(float(np.median([j[h]["big"] for j in js])), 1),
+                            "winMed": round(float(np.median([j[h]["win"] for j in js])), 1)} for h in ["전체"] + H}
+            rows[name] = r
+            print("earn", name, "| raw", {h: (r[h]["cagr"], r[h]["mdd"], r[h]["win"], r[h]["big"]) for h in ["전체"] + H},
+                  "| jit", {h: (q["cagrMed"], q["cagrP20"], q["mddMed"], q["mddP20"], q["winMed"], q["bigMed"]) for h, q in r["jit"].items()}, flush=True)
+        res["rows"], res["coverage"] = rows, cov
+        with open("app/data/research_2026-12-12.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
     if os.environ.get("ROBUST_TEST"):  # exact live rule as base, tuned sets with the hp +5 gap, ATR entry filter; each run 1 + 12 jittered seeds
         NEXT_OPEN, SLOTS = True, 6
         at = np.array([f["atrp"] for x in cands.values() for f in x])

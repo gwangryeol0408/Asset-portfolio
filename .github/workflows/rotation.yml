@@ -19,6 +19,10 @@ on:
         description: '1 = intraday vs close-judged exits'
         required: false
         default: ''
+      earn:
+        description: '1 = skip/halve buys before earnings'
+        required: false
+        default: ''
       robust:
         description: '1 = live-rule base, tuned sets, rotation B, ATR filter, jittered seeds'
         required: false
@@ -44,6 +48,7 @@ jobs:
           TUNE_TEST: ${{ github.event.inputs.tune }}
           GATE_TEST: ${{ github.event.inputs.gate }}
           ROBUST_TEST: ${{ github.event.inputs.robust }}
+          EARN_TEST: ${{ github.event.inputs.earn }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
