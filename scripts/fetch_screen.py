@@ -13,8 +13,9 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
-SCAN_VER = 6  # 2: KR volume confirmation (app/data/pickvol.json); 3: KR universe fixed to real market-cap ranking
+SCAN_VER = 7  # 2: KR volume confirmation (app/data/pickvol.json); 3: KR universe fixed to real market-cap ranking
 from strategies import STRATEGIES, HP_STATS, VOL_RULE, composite, evaluate, high_prob  # noqa: E402
+import ma_pullback  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "site"
 PREV = os.environ.get("PREV_URL", "").rstrip("/")
@@ -225,6 +226,20 @@ def scan(items, bars, market="us"):
         pick[sd].sort(key=lambda z: (-z["tier"], -z["score"]))
         pick[sd] = pick[sd][:30]
     pick["hp"].sort(key=lambda z: -(z["mp"] or 0))
+    ma3 = {"sig": [], "watch": []}
+    for k, b in bars.items():
+        try:
+            r = ma_pullback.evaluate(b)
+        except Exception:
+            r = None
+        if r:
+            sd = "sig" if "sig" in r else "watch"
+            ma3[sd].append({"t": k, "n": items[k]["n"], "x": items[k]["x"], **r[sd]})
+    ma3["sig"].sort(key=lambda z: (z["ago"], -(z["vr"] or 0)))
+    ma3["watch"].sort(key=lambda z: -(z["vr"] or 0))
+    ma3["sig"], ma3["watch"] = ma3["sig"][:40], ma3["watch"][:40]
+    pick["ma3"] = ma3
+    print(market, "ma3 sig", len(ma3["sig"]), [z["t"] for z in ma3["sig"][:8]], "watch", len(ma3["watch"]), flush=True)
     return {"hpStats": HP_STATS.get(market), "n": len(res), "cut": cut, "q": q, "hits": hits, "agreeBuy": top, "agreeSell": bot, "pick": pick, "regime": rg}
 
 

@@ -647,7 +647,7 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
 </div></header>
 <main class="band"><div class="wrap">
   <div class="gates" id="pkGates"></div>
-  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="today">오늘</button><button data-sub="cand">후보</button><button data-sub="co">기업</button><button data-sub="diag">내 종목</button></nav>
+  <nav class="subnav" id="pkNav" aria-label="추천 보기"><button data-sub="today">오늘</button><button data-sub="cand">후보</button><button data-sub="co">기업</button><button data-sub="ma">이평선</button><button data-sub="diag">내 종목</button></nav>
 
   <section class="sec2 psub" data-sub="today">
     <div class="bar2"><h2>지금 살 종목 · Claude 추천</h2></div>
@@ -682,6 +682,22 @@ input,select,textarea{border-radius:10px;border:1px solid var(--line);background
       <div id="vlList"></div>
       <details class="crit"><summary>선정 기준 보기</summary><div id="vlInfo"></div></details>
     </div>
+  </section>
+
+  <section class="sec2 psub" data-sub="ma">
+    <div class="bar2"><div class="seg" id="maS" role="group" aria-label="목록"><button data-k="sig">진입 신호</button><button data-k="watch">눌림 대기</button></div><div class="seg" id="maM" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button></div></div>
+    <div id="maWarn"></div>
+    <div id="maList"></div>
+    <details class="crit" open><summary>전략 기준 보기 · 5·25·75일선 눌림목</summary><div class="hpinfo">
+      <b>종목 선별</b> 위에서부터 5일선 &gt; 25일선 &gt; 75일선 정배열, 세 선 모두 5일 전보다 상승 · 거래량이 20일 평균보다 많이 터진 종목 우선<br>
+      <b>매수</b> 5일선 아래로 마감한 눌림 뒤, 5일선 위로 다시 마감한 양봉(종가 &gt; 시가)의 종가에 진입 · 5일선 위 음봉은 제외<br>
+      <b>제외</b> 눌림 중 75일선 아래로 종가 마감한 적이 있으면 매수하지 않음<br>
+      <b>손절</b> 눌림 구간의 최저가<br>
+      <b>목표</b> 손익비 3:1 (손절폭의 3배 위) · 목표 아래 장대양봉 고점·60일 고점 같은 저항이 있으면 거기서 절반 익절<br>
+      <b>추적 손절(선택)</b> 손절폭만큼 오르면 손절선을 본전으로, 이후 신고점마다 올리기<br>
+      <b>비중</b> 한 번 틀릴 때 계좌의 2%만 잃도록: 매수 비중 = 2% ÷ 손절폭 (손절폭 5%면 계좌의 40%)<br>
+      <b>매수 전 세 줄</b> ① 왜 사는가 ② 그 이유가 사라지는 손절 자리 ③ 틀리면 계좌의 몇 %를 잃는가</div>
+      <p class="note">영상에서 소개된 전략을 그대로 옮긴 목록이에요. 아직 과거 성과를 검증하지 않았어요. 진입 신호는 신호가 나온 날 종가 기준이라, 하루 이틀 지나면 진입가와 손절폭이 달라져요.</p></details>
   </section>
 
   <section class="sec2 psub" data-sub="diag">
@@ -1529,7 +1545,7 @@ new ResizeObserver(()=>renderMonthly()).observe($('#moA'));
 
 /* picks tab: Claude composite pick + published trading rules on holdings */
 let PKS=ls.get('pk.sub')||'today';
-PKS=({buy:'today',both:'cand',cp:'cand',lt:'co',val:'co',strat:'diag'})[PKS]||PKS;if(!['today','cand','co','diag'].includes(PKS))PKS='today';
+PKS=({buy:'today',both:'cand',cp:'cand',lt:'co',val:'co',strat:'diag'})[PKS]||PKS;if(!['today','cand','co','ma','diag'].includes(PKS))PKS='today';
 let CDK=ls.get('cd.k')||'both',COK=ls.get('co.k')||'lt';
 function pkSub(){document.querySelectorAll('#pkNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===PKS?'true':'false'));
   document.querySelectorAll('#tab-pick .psub').forEach(el=>{if(el.id==='chkSec')return;el.hidden=!el.dataset.sub.split(' ').includes(PKS)});
@@ -1571,7 +1587,7 @@ function stretch(px,lv){if(!lv||!lv.ma50||!lv.atr)return null;const ext=(px/lv.m
 const stretchChip=st=>st?`<span class="w">많이 오름 · 50일선 +${st.ext.toFixed(0)}%</span>`:'';
 const stretchNote=st=>st?`<p class="stn">평소의 <b>절반 비중</b>으로 시작하거나 눌림(50일선 쪽으로 조정)에서 나눠 사는 걸 권해요. 과거에 이런 신호도 평균 수익은 좋았지만, 크게 질 때 손실도 더 컸어요.</p>`:'';
 const agoT=a=>a===0?'오늘':a===1?'1일 전':a+'일 전';
-function renderPick(){
+function renderPick(){setTimeout(renderMA);
   const ST=(SCR&&SCR.strategies)||(SG&&SG.strategies)||[],SN=Object.fromEntries(ST.map(x=>[x.id,x.name]));
   if(!SCS||!SN[SCS])SCS=ST.length?ST[0].id:'';
   const upd=SG&&SG.updated?new Date(SG.updated):null;$('#pkUpd').textContent=upd?`${upd.toLocaleString('ko-KR',{timeZone:KST,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준`:'';
@@ -1677,6 +1693,27 @@ $('#coS').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;C
 $('#cdS').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;CDK=k;ls.set('cd.k',k);if(k!=='both'){CPD=k;ls.set('cp.d',k)}renderPick();pkSub()});
 $('#ltF').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;LTF=f;ls.set('lt.f',f);renderPick()});
 $('#cpM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;CPM=m;ls.set('cp.m',m);renderPick()});
+let MAM=ls.get('ma.m')||'us',MAK=ls.get('ma.k')||'sig';
+$('#maM').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;MAM=m;ls.set('ma.m',m);renderMA()});
+$('#maS').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;MAK=k;ls.set('ma.k',k);renderMA()});
+function renderMA(){const el=$('#maList');if(!el)return;
+  document.querySelectorAll('#maM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===MAM?'true':'false'));
+  document.querySelectorAll('#maS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===MAK?'true':'false'));
+  const sm=SCR&&SCR.m&&SCR.m[MAM],M3=sm&&sm.pick&&sm.pick.ma3,kr=MAM==='kr',my=myTks(),g=sm&&sm.gate;
+  const pf=v=>v==null?'—':kr?'₩'+Math.round(v).toLocaleString('ko-KR'):'$'+(+v).toFixed(2),pc=v=>(v>=0?'+':'')+(+v).toFixed(1)+'%';
+  $('#maWarn').innerHTML=g&&!g.on?`<p class="rgwarn weak">참고: 지금 ${kr?'한국':'미국'} 시장 스위치는 꺼져 있어요 (${esc(g.rule)} 미충족). 이 전략 자체는 시장 스위치를 쓰지 않아요.</p>`:'';
+  if(!M3){el.innerHTML='<p class="note">다음 시장 스캔 후 채워져요.</p>';return}
+  const head=x=>`<div class="top"><div><b>${esc(x.n)}</b>${my.has(String(x.t).toUpperCase())?'<span class="mine">보유</span>':''}<small>${esc(x.t)} · ${esc(x.x)}${x.vr!=null?` · 거래량 ${x.vr.toFixed(1)}배`:''}</small></div>`;
+  const cell=(t,v,sub)=>`<div><small>${t}</small><span class="lvv"><i>${v}</i>${sub?`<small>${sub}</small>`:''}</span></div>`;
+  if(MAK==='sig'){const L=M3.sig||[];
+    el.innerHTML=`<p class="meta" style="margin:8px 0 2px">최근 3거래일 진입 신호 ${L.length}종목 · 거래량 많은 순</p>`+(L.length?L.map(x=>`<div class="cprow">${head(x)}<div class="px"><span class="tier ${x.hit==='손절'?'t3s':x.ago?'t2b':'t3b'}">${x.hit?x.hit+' 도달':x.ago?x.ago+'일 전 신호':'오늘 신호'}</span><div class="n" style="margin-top:4px">${pf(x.now)}${x.ago?` <span class="${x.since>=0?'up':'down'}">${pc(x.since)}</span>`:''}</div></div></div>
+      <div class="chips"><span class="p">눌림 ${x.pb}일</span>${x.vr!=null&&x.vr>=1.5?'<span class="p">거래량 급증</span>':''}<span>비중 계좌의 ${x.w}%</span></div>
+      <div class="lvs">${cell('진입 (신호일 종가)',pf(x.e))}${cell('손절 · 눌림 저점','<span class="down">'+pf(x.sl)+'</span>','−'+x.slp.toFixed(1)+'%')}${cell('목표 3:1','<span class="up">'+pf(x.tp)+'</span>',pc(x.slp*3))}</div>
+      <div class="lvs">${cell('절반 익절 (저항)',x.half?'<span class="up">'+pf(x.half)+'</span>':'없음',x.half?pc((x.half/x.e-1)*100):'목표까지 저항 없음')}${cell('본전 이동',pf(x.be),'이 가격 넘으면 손절→진입가')}${cell('2% 손실 한도',x.w+'%','2% ÷ '+x.slp.toFixed(1)+'%')}</div></div>`).join(''):'<p class="note">최근 3거래일에 조건을 모두 맞춘 종목이 없어요. “눌림 대기”에서 후보를 확인하세요.</p>');}
+  else{const L=M3.watch||[];
+    el.innerHTML=`<p class="meta" style="margin:8px 0 2px">정배열 상승 중 5일선 아래로 눌린 종목 ${L.length}개 · 5일선 위 양봉 마감이 나오면 진입 신호</p>`+(L.length?L.map(x=>`<div class="cprow">${head(x)}<div class="px"><span class="tier t2b">눌림 ${x.pb}일째</span><div class="n" style="margin-top:4px">${pf(x.px)}</div></div></div>
+      <div class="lvs">${cell('5일선',pf(x.m5),'돌파까지 '+pc(x.gap5))}${cell('현재 눌림 저점','<span class="down">'+pf(x.sl)+'</span>','−'+x.slp.toFixed(1)+'%')}${cell('75일선 (훼손선)',pf(x.m75))}</div></div>`).join(''):'<p class="note">지금 눌림 중인 정배열 종목이 없어요.</p>');}
+}
 
 $('#myStr').addEventListener('click',e=>{const r=e.target.closest('[data-tk]');if(r)openSheet('q',r.dataset.tk)});
 
