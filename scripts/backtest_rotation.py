@@ -35,6 +35,9 @@ NEXT_OPEN = False
 ATRF = None  # entry filter on ATR%: {"m": "skip"|"half", "x": ATR% threshold}
 EARN, EDATES = None, {}  # entry filter on the next earnings report: {"m": "skip"|"half", "n": calendar days}; EDATES[t] = (first known, sorted iso dates)
 NOISE, RNG = 0.0, np.random.default_rng(0)  # random rank jitter to measure path luck
+JIT = None  # fixed jitter per (date, ticker), so every rule faces the same luck
+SELL_OPEN = False  # rotation / switch-off sales fill at the next open (like the buys), not at the signal close
+SECT, _CACHE = {}, {}
 HALVES = (("2008–2016", "2008-01-01", "2016-12-31"), ("2017–2026", "2017-01-01", "2026-12-31"))
 
 VARIANTS = {"기준: 교체 없음": {}}
@@ -59,9 +62,14 @@ def rank_of(f):
 
 
 def run(bars, cands, gate, exitset, v, dates):
-    idx = {k: {x[0]: i for i, x in enumerate(b)} for k, b in bars.items()}
-    css = {k: np.concatenate([[0], np.cumsum([x[4] for x in b])]) for k, b in bars.items()}
-    cash, pos, trades, curve, last_rot = 1.0, {}, [], [], -999
+    if _CACHE.get("id") != id(bars):
+        _CACHE.update(id=id(bars), idx={k: {x[0]: i for i, x in enumerate(b)} for k, b in bars.items()},
+                      css={k: np.concatenate([[0], np.cumsum([x[4] for x in b])]) for k, b in bars.items()})
+    idx, css = _CACHE["idx"], _CACHE["css"]
+    cash, pos, trades, curve, last_rot, buys = 1.0, {}, [], [], -999, []
+
+    def sell_px(k, j):
+        return bars[k][j + 1][1] if SELL_OPEN and j + 1 < len(bars[k]) else bars[k][j][4]
     for di, ts in enumerate(dates):
         d = datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
         # 1) exits on today's bar
@@ -144,16 +152,20 @@ def run(bars, cands, gate, exitset, v, dates):
             for k_ in list(pos):
                 p_ = pos.pop(k_)
                 j = idx[k_].get(ts)
-                c_ = bars[k_][j][4] if j is not None else p_["lastc"]
+                c_ = sell_px(k_, j) if j is not None else p_["lastc"]
                 cash += p_["q"] * p_["left"] * c_ * (1 - COST)
                 p_["got"] += p_["q"] * p_["left"] * c_ * (1 - COST)
                 trades.append({"d0": p_["d0"], "d1": d, "ret": (p_["got"] / p_["cost"] - 1) * 100, "kind": p_["kind"]})
         # 2) entries / rotation on scan days while the switch is on
         cl = [f for f in cands.get(d, []) if f["t"] not in pos and idx[f["t"]].get(ts) is not None]
         if cl and gate(d):
-            jit = {f["t"]: NOISE * RNG.random() for f in cl}
+            jit = {f["t"]: JIT[(d, f["t"])] if JIT else NOISE * RNG.random() for f in cl}
             cl.sort(key=lambda f: -(f["rank"] + jit[f["t"]]))
             for f in cl:
+                if v.get("sec") and sum(1 for k_ in pos if SECT.get(k_) == SECT.get(f["t"])) >= v["sec"]:
+                    continue
+                if v.get("new") and sum(1 for x_ in buys if x_ > di - 5) >= v["new"]:
+                    break
                 if len(pos) >= SLOTS:
                     rot = v.get("rot")
                     if not rot or di - last_rot < v.get("every", 1):
@@ -170,7 +182,7 @@ def run(bars, cands, gate, exitset, v, dates):
                               or (rot == "loss" and r_ < v["x"])
                               or (rot == "ma50" and j >= 50 and c_ < (css[k_][j + 1] - css[k_][j - 49]) / 50))
                         if ok:
-                            held.append((r_ if rot != "rank" else p_["rank"], k_, c_))
+                            held.append((r_ if rot != "rank" else p_["rank"], k_, sell_px(k_, j)))
                     if not held:
                         break
                     _, k_, c_ = min(held)
@@ -200,6 +212,7 @@ def run(bars, cands, gate, exitset, v, dates):
                 if amt <= eq * 0.02:
                     break
                 cash -= amt
+                buys.append(di)
                 q = amt * (1 - COST) / e
                 tp = (5, 10) if f["kind"] == "hp" else (15, 30)
                 pos[f["t"]] = {"e": e, "q": q, "left": 1.0, "pk": e, "days": 0, "kind": f["kind"], "d0": d, "rank": f["rank"],
@@ -228,11 +241,8 @@ def summarize(curve, trades):
     return out
 
 
-def main():
-    us, _ = FS.universes()
-    bars = BV.download(us)
-    print("bars", len(bars), flush=True)
-    # candidate scan: production features only (the exits are simulated in the account loop)
+def prep(bars):
+    """Candidates by date for the current G.OFFSET (production features only; exits are simulated in the account loop)."""
     G.EXITS = [("x", {"h": 1})]
     G.simulate = lambda b, cs, i, atr, rule: (0.0, 1) if i + 1 < len(b) else None
     Fl, _ = G.collect(bars)
@@ -249,6 +259,154 @@ def main():
         f["st"] = kind == "tr" and f["atrp"] > 0 and f["ext"] / f["atrp"] >= 5
         f["rank"] = rank_of(f)
         cands[f["d"]].append(f)
+    return cands
+
+
+W = {}  # shared with the worker processes (fork)
+
+
+def w_prep(o):
+    G.OFFSET = o
+    return dict(prep(W["bars"]))
+
+
+def w_cfg(name):
+    """One rule set over every scan start x luck seed; the first seed of each scan start has no jitter."""
+    global NEXT_OPEN, SLOTS, TUNE, ATRF, EARN, JIT, SELL_OPEN
+    c = W["cfgs"][name]
+    NEXT_OPEN, SLOTS, SELL_OPEN = True, 6, True
+    TUNE, ATRF, EARN = c.get("tune"), c.get("atr"), c.get("earn")
+    gt = W["gates"][c.get("gate", "golden")]
+    out = []
+    for o, cands in enumerate(W["cands"]):
+        for sd in range(W["seeds"]):
+            JIT = W["jit"][o][sd]
+            s = summarize(*run(W["bars"], cands, gt, c.get("ex", "simple"), c.get("v", {}), W["dates"]))
+            out.append({h: [s[h][k] for k in ("cagr", "mdd", "win", "big", "perYear")] for h in s})
+    return name, out
+
+
+def phase_test(bars, us, px, dates):
+    """Every finalist again, averaged over the 3 possible scan starts x luck seeds (a single run swings too much to rank rules)."""
+    import csv
+    import io
+    import multiprocessing as mp
+    import time
+    for r in csv.DictReader(io.StringIO(FS.get(FS.SP500_CSV).decode("utf-8"))):
+        SECT[r["Symbol"].strip()] = r.get("GICS Sector") or "?"
+    for k in bars:
+        SECT.setdefault(k, "NDX")
+    fl = RG.features(px)
+    fk = sorted(fl)
+
+    def mk(fn):
+        ok_ = [bool(fn(fl[x])) for x in fk]
+
+        def g(d):
+            k = bisect.bisect_right(fk, d) - 1
+            return k >= 0 and ok_[k]
+        return g
+    W.update(bars=bars, dates=dates, seeds=int(os.environ.get("SEEDS", "10")),
+             gates={"golden": mk(lambda f: f["golden"]), "both": mk(lambda f: f["golden"] and f["above200"]), "a200": mk(lambda f: f["above200"])})
+    ctx = mp.get_context("fork")
+    with ctx.Pool(3) as p:
+        W["cands"] = p.map(w_prep, range(G.STEP))
+    print("candidates per scan start", [sum(len(x) for x in c.values()) for c in W["cands"]], flush=True)
+    W["jit"] = []
+    for o, cands in enumerate(W["cands"]):
+        rng = np.random.default_rng(100 + o)
+        keys = sorted((d, f["t"]) for d, x in cands.items() for f in x)
+        W["jit"].append([dict.fromkeys(keys, 0.0)] + [dict(zip(keys, 0.3 * rng.random(len(keys)))) for _ in range(W["seeds"] - 1)])
+    B = lambda n, x: {"rot": "stale", "n": n, "x": x, "every": 1}
+    T = lambda s, g, t, a=0: {"s": s, "g": g, "h": g + 5, "t": t, "a": a}
+    base = "기준(1주 규칙)"
+    C = {base: {}}
+    for s_ in (5, 6, 8, 10):
+        for g_ in (10, 12, 15, 20):
+            for t_ in (None, 15, 20, 30):
+                for a_ in (0, 10):
+                    C[f"손절−{s_} 보호선−{g_} 익절{'+' + str(t_) if t_ else '없음'}{' 보호선+10%후' if a_ else ''}"] = {"tune": T(s_, g_, t_, a_)}
+    for n_, x_ in ((10, 0), (10, 3), (20, 0), (20, 3)):
+        C[f"기준 + 교체B {n_}일 +{x_}%"] = {"v": B(n_, x_)}
+        C[f"손절−8 보호선−15 익절없음 + 교체B {n_}일 +{x_}%"] = {"tune": T(8, 15, None), "v": B(n_, x_)}
+        C[f"손절−6 보호선−20 익절없음 + 교체B {n_}일 +{x_}%"] = {"tune": T(6, 20, None), "v": B(n_, x_)}
+    for x_ in (3, 4, 5):
+        C[f"기준 + ATR {x_}% 초과 건너뛰기"] = {"atr": {"m": "skip", "x": x_}}
+        C[f"기준 + ATR {x_}% 초과 절반"] = {"atr": {"m": "half", "x": x_}}
+    if os.environ.get("PHASE_TEST") == "2":
+        import yfinance as yf
+        tk = sorted({f["t"] for c in W["cands"] for x in c.values() for f in x})
+        for t_ in tk:
+            for _ in range(2):
+                try:
+                    df = yf.Ticker(us[t_]["y"]).get_earnings_dates(limit=100)
+                    ds = sorted({ix.date().isoformat() for ix in df.index}) if df is not None and len(df) else []
+                    if ds:
+                        EDATES[t_] = (ds[0], ds)
+                    break
+                except Exception as e:
+                    print("earn fail", t_, str(e)[:80], flush=True)
+                    time.sleep(3)
+            time.sleep(0.3)
+        print("earnings tickers", len(EDATES), "of", len(tk), flush=True)
+        for n_ in (3, 7, 14):
+            C[f"기준 + 실적 {n_}일 이내 건너뛰기"] = {"earn": {"m": "skip", "n": n_}}
+    for n_ in (1, 2, 3):
+        C[f"기준 + 같은 업종 최대 {n_}종목"] = {"v": {"sec": n_}}
+        C[f"기준 + 새 매수 5거래일에 {n_}종목까지"] = {"v": {"new": n_}}
+    C["기준 + 교체B 10일 +0% + 같은 업종 최대 2종목"] = {"v": dict(B(10, 0), sec=2)}
+    for g_, lab in (("golden", "50>200"), ("both", "50>200 & 지수 200일선 위"), ("a200", "지수 200일선 위")):
+        if g_ != "golden":
+            C[f"스위치 {lab}"] = {"gate": g_}
+        C[f"스위치 {lab} + 꺼지면 전량 매도"] = {"gate": g_, "v": {"gexit": 1}}
+        C[f"스위치 {lab} + 꺼지면 전량 매도 + 교체B 10일 +0%"] = {"gate": g_, "v": dict(B(10, 0), gexit=1)}
+    C["3단계 규칙(3주 이상)"] = {"ex": "staged"}
+    C["3단계 규칙(3주 이상) + 교체B 10일 +0%"] = {"ex": "staged", "v": B(10, 0)}
+    W["cfgs"] = C
+    raw = {}
+    _CACHE.clear()
+    run(bars, {}, W["gates"]["golden"], "simple", {}, dates[:2])  # fill the index cache once before forking
+    with ctx.Pool(os.cpu_count()) as p:
+        for n, o in p.imap_unordered(w_cfg, list(C)):
+            raw[n] = o
+            print("done", len(raw), len(C), n, flush=True)
+    H = ["전체"] + [h for h, _, _ in HALVES]
+    A = {n: {h: np.array([x[h] for x in o]) for h in H} for n, o in raw.items()}
+    rows = {}
+    for n in C:
+        r = {}
+        for h in H:
+            a, b = A[n][h], A[base][h]
+            md = np.median(a, axis=0)
+            r[h] = {"cagr": round(float(md[0]), 2), "cagrP20": round(float(np.percentile(a[:, 0], 20)), 2), "mdd": round(float(md[1]), 1),
+                    "mddP20": round(float(np.percentile(a[:, 1], 20)), 1), "win": round(float(md[2]), 1), "big": round(float(md[3]), 1),
+                    "perYear": round(float(md[4]), 1), "dCagr": round(float(np.median(a[:, 0] - b[:, 0])), 2),
+                    "dMdd": round(float(np.median(a[:, 1] - b[:, 1])), 1), "pCagr": round(float((a[:, 0] > b[:, 0]).mean() * 100)),
+                    "pMdd": round(float((a[:, 1] > b[:, 1]).mean() * 100)),
+                    "byStart": [[round(float(z), 1) for z in np.median(q[:, :2], axis=0)] for q in np.split(a, G.STEP)]}
+        r["pass"] = all(r[h]["cagr"] > rows.get(base, r)[h]["cagr"] and r[h]["mdd"] >= rows.get(base, r)[h]["mdd"]
+                        and r[h]["big"] <= rows.get(base, r)[h]["big"] for h in H[1:])
+        rows[n] = r
+        print("phase", "PASS" if r["pass"] else "-", n, {h: tuple(r[h][k] for k in ("cagr", "mdd", "win", "big", "dCagr", "dMdd", "pCagr", "pMdd")) for h in H}, flush=True)
+    print("base by scan start", {h: rows[base][h]["byStart"] for h in H}, flush=True)
+    return rows
+
+
+def main():
+    us, _ = FS.universes()
+    bars = BV.download(us)
+    print("bars", len(bars), flush=True)
+    if os.environ.get("PHASE_TEST"):
+        ref = max(bars, key=lambda k: len(bars[k]))
+        dates = [x[0] for x in bars[ref]][260:]
+        px = RG.series(RG.IDX["us"])
+        d0 = datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()
+        res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "note": "중앙값: 훑는 시작일 3가지 x 순위 흔들기",
+               "spx": summarize([(d, v, 0) for d, v in px if d >= d0], []), "rows": phase_test(bars, us, px, dates)}
+        with open(f"app/data/research_{datetime.now(timezone.utc).date().isoformat()}.json", "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        return
+    cands = prep(bars)
     print("candidates", sum(len(x) for x in cands.values()), "days", len(cands), flush=True)
     px = RG.series(RG.IDX["us"])
     fl = RG.features(px)

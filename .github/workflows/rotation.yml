@@ -27,6 +27,10 @@ on:
         description: '1 = live-rule base, tuned sets, rotation B, ATR filter, jittered seeds'
         required: false
         default: ''
+      phase:
+        description: '1 = all rules averaged over scan starts x seeds, 2 = also earnings dates'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -49,6 +53,7 @@ jobs:
           GATE_TEST: ${{ github.event.inputs.gate }}
           ROBUST_TEST: ${{ github.event.inputs.robust }}
           EARN_TEST: ${{ github.event.inputs.earn }}
+          PHASE_TEST: ${{ github.event.inputs.phase }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"

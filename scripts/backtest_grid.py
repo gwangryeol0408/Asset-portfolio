@@ -17,6 +17,7 @@ import fetch_screen as FS  # noqa: E402
 from backtest_pick import download, pct  # noqa: E402
 
 STEP, COOLDOWN, MAXH = 3, 20, 126
+OFFSET = 0  # scan start shift (0..STEP-1), used to average out which days get scanned
 SPLIT = "2025-07-01"
 
 EXITS = [("hold21", {"h": 21}), ("hold63", {"h": 63}), ("hold126", {"h": 126})]
@@ -74,7 +75,7 @@ def collect(bars):
             cs.append(cs[-1] + x[4])
         css[k] = cs
     F, O, last = [], [], {}
-    for di in range(260, len(dates) - 22, STEP):
+    for di in range(260 + OFFSET, len(dates) - 22, STEP):
         d = dates[di]
         alive = [(k, idx[k][d]) for k in keys if idx[k].get(d, 0) >= 253]
         if len(alive) < 50:
