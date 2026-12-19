@@ -308,13 +308,21 @@ def phase_test(bars, us, px, dates):
         return g
     W.update(bars=bars, dates=dates, seeds=int(os.environ.get("SEEDS", "10")),
              gates={"golden": mk(lambda f: f["golden"]), "both": mk(lambda f: f["golden"] and f["above200"]), "a200": mk(lambda f: f["above200"])})
+    check = os.environ.get("PHASE_TEST") == "3"  # second look at the finalists: fresh luck seeds and neighbouring values
+    cl_ = np.array([v for _, v in px])
+    cs_ = np.concatenate([[0], np.cumsum(cl_)])
+    di_ = {d: i for i, (d, _) in enumerate(px)}
+    for n_ in (100, 150, 200, 250):
+        ab = {d: cl_[di_[d]] > (cs_[di_[d] + 1] - cs_[di_[d] + 1 - n_]) / n_ for d in fk}
+        okn = [bool(fl[d]["golden"] and ab[d]) for d in fk]
+        W["gates"][f"g{n_}"] = lambda d, okn=okn: (lambda k: k >= 0 and okn[k])(bisect.bisect_right(fk, d) - 1)
     ctx = mp.get_context("fork")
     with ctx.Pool(3) as p:
         W["cands"] = p.map(w_prep, range(G.STEP))
     print("candidates per scan start", [sum(len(x) for x in c.values()) for c in W["cands"]], flush=True)
     W["jit"] = []
     for o, cands in enumerate(W["cands"]):
-        rng = np.random.default_rng(100 + o)
+        rng = np.random.default_rng((900 if check else 100) + o)
         keys = sorted((d, f["t"]) for d, x in cands.items() for f in x)
         W["jit"].append([dict.fromkeys(keys, 0.0)] + [dict(zip(keys, 0.3 * rng.random(len(keys)))) for _ in range(W["seeds"] - 1)])
     B = lambda n, x: {"rot": "stale", "n": n, "x": x, "every": 1}
@@ -362,6 +370,15 @@ def phase_test(bars, us, px, dates):
         C[f"스위치 {lab} + 꺼지면 전량 매도 + 교체B 10일 +0%"] = {"gate": g_, "v": dict(B(10, 0), gexit=1)}
     C["3단계 규칙(3주 이상)"] = {"ex": "staged"}
     C["3단계 규칙(3주 이상) + 교체B 10일 +0%"] = {"ex": "staged", "v": B(10, 0)}
+    if check:
+        C = {base: {}, "기준 + 교체B 10일 +0%": {"v": B(10, 0)}}
+        for x_ in (2, 2.5, 3, 3.5, 4):
+            C[f"기준 + ATR {x_}% 초과 건너뛰기"] = {"atr": {"m": "skip", "x": x_}}
+        for n_ in (100, 150, 200, 250):
+            C[f"스위치 50>200 & 지수 {n_}일선 위"] = {"gate": f"g{n_}"}
+        for x_ in (2.5, 3, 3.5):
+            C[f"스위치 50>200 & 지수 200일선 위 + ATR {x_}% 초과 건너뛰기"] = {"gate": "g200", "atr": {"m": "skip", "x": x_}}
+        C["스위치 50>200 & 지수 200일선 위 + 교체B 10일 +0%"] = {"gate": "g200", "v": B(10, 0)}
     W["cfgs"] = C
     raw = {}
     _CACHE.clear()
@@ -403,7 +420,7 @@ def main():
         d0 = datetime.fromtimestamp(dates[0], timezone.utc).date().isoformat()
         res = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "note": "중앙값: 훑는 시작일 3가지 x 순위 흔들기",
                "spx": summarize([(d, v, 0) for d, v in px if d >= d0], []), "rows": phase_test(bars, us, px, dates)}
-        with open(f"app/data/research_{datetime.now(timezone.utc).date().isoformat()}.json", "w", encoding="utf-8") as f:
+        with open(f"app/data/research_{datetime.now(timezone.utc).date().isoformat()}{'b' if os.environ['PHASE_TEST'] == '3' else ''}.json", "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
         return
     cands = prep(bars)

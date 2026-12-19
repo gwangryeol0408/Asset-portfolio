@@ -28,7 +28,7 @@ on:
         required: false
         default: ''
       phase:
-        description: '1 = all rules averaged over scan starts x seeds, 2 = also earnings dates'
+        description: '1 = all rules averaged over scan starts x seeds, 2 = also earnings dates, 3 = finalists with fresh seeds'
         required: false
         default: ''
 
@@ -54,6 +54,7 @@ jobs:
           ROBUST_TEST: ${{ github.event.inputs.robust }}
           EARN_TEST: ${{ github.event.inputs.earn }}
           PHASE_TEST: ${{ github.event.inputs.phase }}
+          SEEDS: ${{ github.event.inputs.phase == '3' && '40' || '10' }}
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
